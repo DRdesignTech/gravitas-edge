@@ -3,8 +3,16 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchOpportunities, fetchVaultById } from '@/lib/services';
-import { Opportunity, OpportunityQuery, PaginatedResult, Vault, Subscription } from '@/lib/types';
+import { Country, State, City } from 'country-state-city';
+import { fetchOpportunities, fetchVaultById, fetchVaultOpportunityCounts } from '@/lib/services';
+import {
+  Opportunity,
+  OpportunityQuery,
+  PaginatedResult,
+  Vault,
+  VaultOpportunityCount,
+  Subscription,
+} from '@/lib/types';
 import {
   Button,
   Pagination,
@@ -185,6 +193,10 @@ function OpportunityPageContent() {
   const [vault, setVault] = useState<Vault | null>(null);
 
   const [search, setSearch] = useState(initialSearch);
+  const [place, setPlace] = useState('');
+  const [placeDropdownOpen, setPlaceDropdownOpen] = useState(false);
+  const [selectedVaultId, setSelectedVaultId] = useState(vaultId);
+  const [vaultCounts, setVaultCounts] = useState<VaultOpportunityCount[]>([]);
   const [category, setCategory] = useState(initialCategory);
   const [employmentType, setEmploymentType] = useState('');
   const [country, setCountry] = useState(initialCountry);
@@ -192,6 +204,98 @@ function OpportunityPageContent() {
   const [page, setPage] = useState(1);
   const [view, setView] = useState<OpportunityView>(readInitialView);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  const allCountries = useMemo(() => Country.getAllCountries(), []);
+  const allStates = useMemo(() => State.getAllStates(), []);
+  const allCities = useMemo(() => City.getAllCities(), []);
+
+  const placeSuggestions = useMemo(() => {
+    const q = place.trim().toLowerCase();
+    if (!q) return [];
+
+    const results: { label: string; sublabel: string; value: string; icon: string }[] = [];
+    const seen = new Set<string>();
+    const countryMap = new Map(allCountries.map((c) => [c.isoCode, c]));
+
+    for (const o of data?.items || []) {
+      for (const raw of [o.location, o.country]) {
+        const val = (raw || '').trim();
+        if (val && val.toLowerCase().includes(q)) {
+          const key = val.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            results.push({ label: val, sublabel: 'Active Location', value: val, icon: '📍' });
+          }
+        }
+        if (results.length >= 30) break;
+      }
+      if (results.length >= 30) break;
+    }
+
+    for (const c of allCountries) {
+      if (c.name.toLowerCase().includes(q)) {
+        const key = c.name.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          results.push({
+            label: c.name,
+            sublabel: 'Country',
+            value: c.name,
+            icon: c.flag || '🌐',
+          });
+        }
+      }
+      if (results.length >= 30) break;
+    }
+
+    if (q.length >= 2 && results.length < 30) {
+      for (const s of allStates) {
+        if (s.name.toLowerCase().includes(q)) {
+          const parent = countryMap.get(s.countryCode);
+          const key = `${s.name.toLowerCase()}|${s.countryCode}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            results.push({
+              label: s.name,
+              sublabel: parent ? parent.name : s.countryCode,
+              value: s.name,
+              icon: parent?.flag || '📍',
+            });
+          }
+        }
+        if (results.length >= 30) break;
+      }
+    }
+
+    if (q.length >= 2 && results.length < 30) {
+      for (const city of allCities) {
+        if (city.name.toLowerCase().includes(q)) {
+          const parent = countryMap.get(city.countryCode);
+          const key = `${city.name.toLowerCase()}|${city.countryCode}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            results.push({
+              label: city.name,
+              sublabel: parent ? parent.name : city.countryCode,
+              value: city.name,
+              icon: parent?.flag || '🏙️',
+            });
+          }
+        }
+        if (results.length >= 30) break;
+      }
+    }
+
+    return results;
+  }, [allCountries, allStates, allCities, data?.items, place]);
+
+  useEffect(() => {
+    fetchVaultOpportunityCounts()
+      .then((rows) => {
+        if (Array.isArray(rows)) setVaultCounts(rows);
+      })
+      .catch(() => {});
+  }, []);
 
   // Prevent background scrolling when mobile filter drawer is open & close on Escape
   useEffect(() => {
@@ -224,10 +328,12 @@ function OpportunityPageContent() {
       const targetCountry = searchParams.get('country') || '';
       const targetCategory = searchParams.get('category') || '';
       const targetSearch = searchParams.get('search') || '';
+      const targetVaultId = searchParams.get('vaultId') || '';
 
       setCountry(targetCountry);
       setCategory(targetCategory);
       setSearch(targetSearch);
+      setSelectedVaultId(targetVaultId);
       setPage(1);
       pendingScroll.current = 0;
     }
@@ -346,19 +452,28 @@ function OpportunityPageContent() {
     }
 
     const { sortBy: apiSortBy, sortOrder: apiSortOrder } = parseSort(sort);
+    const placeText = place.trim();
+    const matchedPlaceCountry = placeText
+      ? allCountries.find((c) => c.name.toLowerCase() === placeText.toLowerCase())
+      : undefined;
+    const effectiveCountry = country || matchedPlaceCountry?.name || '';
+    const effectiveSearch = matchedPlaceCountry
+      ? search
+      : [search.trim(), placeText].filter(Boolean).join(' ');
+
     load({
       page,
       limit: PAGE_SIZE,
-      search,
+      search: effectiveSearch,
       category,
       employmentType,
-      country,
+      country: effectiveCountry,
       sortBy: apiSortBy,
       sortOrder: apiSortOrder,
-      ...(vaultId ? { vaultId } : {}),
+      ...(selectedVaultId ? { vaultId: selectedVaultId } : {}),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, category, employmentType, country, sort, vaultId, load]);
+  }, [page, category, employmentType, country, sort, selectedVaultId, load]);
 
   // Persist the listing context
   useEffect(() => {
@@ -420,21 +535,33 @@ function OpportunityPageContent() {
     e?.preventDefault();
     setPage(1);
     const { sortBy: apiSortBy, sortOrder: apiSortOrder } = parseSort(sort);
+    const placeText = place.trim();
+    const matchedPlaceCountry = placeText
+      ? allCountries.find((c) => c.name.toLowerCase() === placeText.toLowerCase())
+      : undefined;
+    const effectiveCountry = country || matchedPlaceCountry?.name || '';
+    const effectiveSearch = matchedPlaceCountry
+      ? search
+      : [search.trim(), placeText].filter(Boolean).join(' ');
+
     load({
       page: 1,
       limit: PAGE_SIZE,
-      search,
+      search: effectiveSearch,
       category,
       employmentType,
-      country,
+      country: effectiveCountry,
       sortBy: apiSortBy,
       sortOrder: apiSortOrder,
-      ...(vaultId ? { vaultId } : {}),
+      ...(selectedVaultId ? { vaultId: selectedVaultId } : {}),
     });
   };
 
   const clearFilters = () => {
     setSearch('');
+    setPlace('');
+    setPlaceDropdownOpen(false);
+    setSelectedVaultId('');
     setCategory('');
     setEmploymentType('');
     setCountry('');
@@ -453,7 +580,6 @@ function OpportunityPageContent() {
       country: '',
       sortBy: apiSortBy,
       sortOrder: apiSortOrder,
-      ...(vaultId ? { vaultId } : {}),
     });
   };
 
@@ -480,8 +606,17 @@ function OpportunityPageContent() {
   const current = data?.meta.page ?? 1;
   const totalPages = data?.meta.totalPages ?? 1;
   const totalItems = data?.meta.totalItems ?? 0;
-  const hasActiveFilters = Boolean(search || category || employmentType || country);
-  const activeFilterCount = [search, category, employmentType, country].filter(Boolean).length;
+  const hasActiveFilters = Boolean(
+    search || place || selectedVaultId || category || employmentType || country,
+  );
+  const activeFilterCount = [
+    search,
+    place,
+    selectedVaultId,
+    category,
+    employmentType,
+    country,
+  ].filter(Boolean).length;
 
   const handleMobileApply = (e: React.FormEvent) => {
     e.preventDefault();
@@ -496,9 +631,13 @@ function OpportunityPageContent() {
 
   // Available unique countries in current dataset
   const availableCountries = useMemo(() => {
-    const list = Object.keys(COUNTRY_FLAGS);
-    return list.sort();
-  }, []);
+    return allCountries.map((c) => c.name).sort((a, b) => a.localeCompare(b));
+  }, [allCountries]);
+
+  const countryFlagMap = useMemo(
+    () => new Map(allCountries.map((c) => [c.name, c.flag])),
+    [allCountries],
+  );
 
   if (authLoading) {
     return (
@@ -550,13 +689,18 @@ function OpportunityPageContent() {
             </span>
           </div>
 
+          {/* Eyebrow */}
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#F0C27B]/30 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#F0C27B]">
+            <span>🌍 Global Executive Directory</span>
+          </div>
+
           {/* Heading */}
           <h1 className="font-sans text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
             {vaultId
               ? `Opportunities in ${vault?.name ?? 'this vault'}`
               : isSubscriber
               ? 'Subscriber Opportunity Access'
-              : 'Search Opportunities'}
+              : 'Explore Global Opportunities'}
           </h1>
 
           {/* Subtitle */}
@@ -564,126 +708,55 @@ function OpportunityPageContent() {
             {vaultId
               ? 'Every opportunity below belongs to this Vault. Full company, experience, source, contact and application details are unlocked by your active subscription.'
               : isSubscriber
-              ? 'You are viewing the live opportunity database with full subscriber access. Direct recruiter details and application links are unlocked for your active vaults.'
-              : 'Filter live curated roles across every country. Search by Job ID or keyword to jump to a specific listing.'}
+              ? 'You are viewing the live international opportunity database with full subscriber access. Direct recruiter details and application links are unlocked for your active vaults.'
+              : 'Explore live international roles across North America, EMEA, GCC, and APAC. Filter by vault, place, country, or keyword to find your next global mandate.'}
           </p>
 
-          {/* Quick Corridor Filter Shortcuts */}
+          {/* Quick International Corridor Filter Shortcuts */}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[#F0C27B] mr-1">
-              Priority Corridors:
+              Global Corridors:
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                setCountry('United Kingdom');
-                setSearch('London');
-                setPage(1);
-                const params = new URLSearchParams(window.location.search);
-                params.set('country', 'United Kingdom');
-                params.set('search', 'London');
-                params.delete('page');
-                const qs = params.toString();
-                prevSearchParamsRef.current = qs;
-                router.replace(`/opportunities${qs ? `?${qs}` : ''}`, { scroll: false });
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border cursor-pointer ${
-                country === 'United Kingdom' && search === 'London'
-                  ? 'bg-[#D6952F] text-[#061B36] border-[#D6952F] font-bold shadow-md'
-                  : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
-              }`}
-            >
-              <span>🇬🇧 London Roles</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCountry('United Arab Emirates');
-                setSearch('');
-                setPage(1);
-                const params = new URLSearchParams(window.location.search);
-                params.set('country', 'United Arab Emirates');
-                params.delete('search');
-                params.delete('page');
-                const qs = params.toString();
-                prevSearchParamsRef.current = qs;
-                router.replace(`/opportunities${qs ? `?${qs}` : ''}`, { scroll: false });
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border cursor-pointer ${
-                country === 'United Arab Emirates'
-                  ? 'bg-[#D6952F] text-[#061B36] border-[#D6952F] font-bold shadow-md'
-                  : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
-              }`}
-            >
-              <span>🇦🇪 UAE &amp; Dubai</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCountry('Saudi Arabia');
-                setSearch('');
-                setPage(1);
-                const params = new URLSearchParams(window.location.search);
-                params.set('country', 'Saudi Arabia');
-                params.delete('search');
-                params.delete('page');
-                const qs = params.toString();
-                prevSearchParamsRef.current = qs;
-                router.replace(`/opportunities${qs ? `?${qs}` : ''}`, { scroll: false });
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border cursor-pointer ${
-                country === 'Saudi Arabia'
-                  ? 'bg-[#D6952F] text-[#061B36] border-[#D6952F] font-bold shadow-md'
-                  : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
-              }`}
-            >
-              <span>🇸🇦 Saudi &amp; GCC</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCountry('Singapore');
-                setSearch('');
-                setPage(1);
-                const params = new URLSearchParams(window.location.search);
-                params.set('country', 'Singapore');
-                params.delete('search');
-                params.delete('page');
-                const qs = params.toString();
-                prevSearchParamsRef.current = qs;
-                router.replace(`/opportunities${qs ? `?${qs}` : ''}`, { scroll: false });
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border cursor-pointer ${
-                country === 'Singapore'
-                  ? 'bg-[#D6952F] text-[#061B36] border-[#D6952F] font-bold shadow-md'
-                  : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
-              }`}
-            >
-              <span>🇸🇬 Singapore</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCountry('India');
-                setSearch('');
-                setPage(1);
-                const params = new URLSearchParams(window.location.search);
-                params.set('country', 'India');
-                params.delete('search');
-                params.delete('page');
-                const qs = params.toString();
-                prevSearchParamsRef.current = qs;
-                router.replace(`/opportunities${qs ? `?${qs}` : ''}`, { scroll: false });
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border cursor-pointer ${
-                country === 'India'
-                  ? 'bg-[#D6952F] text-[#061B36] border-[#D6952F] font-bold shadow-md'
-                  : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
-              }`}
-            >
-              <span>🇮🇳 India Hubs</span>
-            </button>
-            {(country || search) && (
+            {[
+              { label: '🇬🇧 London & UK', countryVal: 'United Kingdom', searchVal: 'London' },
+              { label: '🇦🇪 UAE & Dubai', countryVal: 'United Arab Emirates', searchVal: '' },
+              { label: '🇸🇦 Saudi & GCC', countryVal: 'Saudi Arabia', searchVal: '' },
+              { label: '🇸🇬 Singapore', countryVal: 'Singapore', searchVal: '' },
+              { label: '🇺🇸 United States', countryVal: 'United States', searchVal: '' },
+              { label: '🇨🇦 Canada', countryVal: 'Canada', searchVal: '' },
+              { label: '🇩🇪 Europe / Germany', countryVal: 'Germany', searchVal: '' },
+            ].map((corridor) => {
+              const active =
+                country === corridor.countryVal &&
+                (!corridor.searchVal || search === corridor.searchVal);
+              return (
+                <button
+                  key={corridor.label}
+                  type="button"
+                  onClick={() => {
+                    setCountry(corridor.countryVal);
+                    setSearch(corridor.searchVal);
+                    setPage(1);
+                    const params = new URLSearchParams(window.location.search);
+                    params.set('country', corridor.countryVal);
+                    if (corridor.searchVal) params.set('search', corridor.searchVal);
+                    else params.delete('search');
+                    params.delete('page');
+                    const qs = params.toString();
+                    prevSearchParamsRef.current = qs;
+                    router.replace(`/opportunities${qs ? `?${qs}` : ''}`, { scroll: false });
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border cursor-pointer ${
+                    active
+                      ? 'bg-[#D6952F] text-[#061B36] border-[#D6952F] font-bold shadow-md'
+                      : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
+                  }`}
+                >
+                  <span>{corridor.label}</span>
+                </button>
+              );
+            })}
+            {hasActiveFilters && (
               <button
                 type="button"
                 onClick={clearFilters}
@@ -759,6 +832,95 @@ function OpportunityPageContent() {
                 />
               </div>
 
+              {/* Vault Selection */}
+              {vaultCounts.length > 0 && (
+                <div>
+                  <label
+                    htmlFor="opp-filter-vault"
+                    className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400"
+                  >
+                    Opportunity Vault
+                  </label>
+                  <select
+                    id="opp-filter-vault"
+                    value={selectedVaultId}
+                    onChange={(e) => {
+                      const nextVault = e.target.value;
+                      setSelectedVaultId(nextVault);
+                      setPage(1);
+                      const params = new URLSearchParams(window.location.search);
+                      if (nextVault) params.set('vaultId', nextVault);
+                      else params.delete('vaultId');
+                      params.delete('page');
+                      const qs = params.toString();
+                      prevSearchParamsRef.current = qs;
+                      router.replace(`/opportunities${qs ? `?${qs}` : ''}`, { scroll: false });
+                    }}
+                    className="w-full rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-2 text-xs font-medium text-[#061B36] focus:border-[#D6952F] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white sm:text-sm"
+                  >
+                    <option value="">All vaults</option>
+                    {vaultCounts.map((vc) => (
+                      <option key={vc.vaultId} value={vc.vaultId}>
+                        {vc.vaultName} ({vc.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Place (Country, State, City) */}
+              <div className="relative">
+                <label
+                  htmlFor="opp-filter-place"
+                  className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400"
+                >
+                  Place (City, State, Country)
+                </label>
+                <input
+                  id="opp-filter-place"
+                  type="text"
+                  placeholder="Type a city, state, or country..."
+                  value={place}
+                  onFocus={() => {
+                    if (place.trim().length > 0) setPlaceDropdownOpen(true);
+                  }}
+                  onBlur={() => {
+                    setTimeout(() => setPlaceDropdownOpen(false), 150);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setPlaceDropdownOpen(false);
+                  }}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPlace(val);
+                    setPlaceDropdownOpen(val.trim().length > 0);
+                  }}
+                  className="w-full rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-2 text-xs font-medium text-[#061B36] placeholder-[#8C9AC0] focus:border-[#D6952F] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white sm:text-sm"
+                />
+                {placeDropdownOpen && place.trim().length > 0 && placeSuggestions.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-52 overflow-y-auto rounded-xl border border-[#E9E5DC] bg-white p-1 shadow-lg dark:border-[#1E3557] dark:bg-[#081B33]">
+                    {placeSuggestions.map((item) => (
+                      <button
+                        key={`${item.label}-${item.sublabel}`}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setPlace(item.value);
+                          setPlaceDropdownOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-[#061B36] hover:bg-[#FAF8F5] dark:text-slate-200 dark:hover:bg-[#13294B]"
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <span className="shrink-0">{item.icon}</span>
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        <span className="shrink-0 text-[10px] text-[#8C9AC0]">{item.sublabel}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Country Selection */}
               <div>
                 <label
@@ -790,7 +952,7 @@ function OpportunityPageContent() {
                   <option value="">All countries</option>
                   {availableCountries.map((c) => (
                     <option key={c} value={c}>
-                      {COUNTRY_FLAGS[c] || '🌐'} {c}
+                      {countryFlagMap.get(c) || COUNTRY_FLAGS[c] || '🌐'} {c}
                     </option>
                   ))}
                 </select>
@@ -929,6 +1091,60 @@ function OpportunityPageContent() {
                       />
                     </div>
 
+                    {/* Vault Selection */}
+                    {vaultCounts.length > 0 && (
+                      <div>
+                        <label
+                          htmlFor="m-filter-vault"
+                          className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400"
+                        >
+                          Opportunity Vault
+                        </label>
+                        <select
+                          id="m-filter-vault"
+                          value={selectedVaultId}
+                          onChange={(e) => {
+                            const nextVault = e.target.value;
+                            setSelectedVaultId(nextVault);
+                            setPage(1);
+                            const params = new URLSearchParams(window.location.search);
+                            if (nextVault) params.set('vaultId', nextVault);
+                            else params.delete('vaultId');
+                            params.delete('page');
+                            const qs = params.toString();
+                            prevSearchParamsRef.current = qs;
+                            router.replace(`/opportunities${qs ? `?${qs}` : ''}`, { scroll: false });
+                          }}
+                          className="w-full rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-2 text-xs font-medium text-[#061B36] focus:border-[#D6952F] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white sm:text-sm"
+                        >
+                          <option value="">All vaults</option>
+                          {vaultCounts.map((vc) => (
+                            <option key={vc.vaultId} value={vc.vaultId}>
+                              {vc.vaultName} ({vc.count})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {/* Place (City, State, Country) */}
+                    <div>
+                      <label
+                        htmlFor="m-filter-place"
+                        className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400"
+                      >
+                        Place (City, State, Country)
+                      </label>
+                      <input
+                        id="m-filter-place"
+                        type="text"
+                        placeholder="Type a city, state, or country..."
+                        value={place}
+                        onChange={(e) => setPlace(e.target.value)}
+                        className="w-full rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-2 text-xs font-medium text-[#061B36] placeholder-[#8C9AC0] focus:border-[#D6952F] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white sm:text-sm"
+                      />
+                    </div>
+
                     {/* Country Selection */}
                     <div>
                       <label
@@ -960,7 +1176,7 @@ function OpportunityPageContent() {
                         <option value="">All countries</option>
                         {availableCountries.map((c) => (
                           <option key={c} value={c}>
-                            {COUNTRY_FLAGS[c] || '🌐'} {c}
+                            {countryFlagMap.get(c) || COUNTRY_FLAGS[c] || '🌐'} {c}
                           </option>
                         ))}
                       </select>
@@ -1094,9 +1310,50 @@ function OpportunityPageContent() {
               </div>
             </div>
 
-            {/* Mobile Active Filter Chips */}
+            {/* Active Filter Chips */}
             {hasActiveFilters && (
-              <div className="flex lg:hidden flex-wrap items-center gap-1.5 mb-5">
+              <div className="flex flex-wrap items-center gap-1.5 mb-5">
+                {selectedVaultId && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F]/10 border border-[#D6952F]/35 px-2.5 py-1 text-[11px] font-semibold text-[#9C6424] dark:text-[#F0C27B]">
+                    Vault:{' '}
+                    {vaultCounts.find((v) => v.vaultId === selectedVaultId)?.vaultName ||
+                      vault?.name ||
+                      'Selected'}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedVaultId('');
+                        setPage(1);
+                        const params = new URLSearchParams(window.location.search);
+                        params.delete('vaultId');
+                        params.delete('page');
+                        const qs = params.toString();
+                        prevSearchParamsRef.current = qs;
+                        router.replace(`/opportunities${qs ? `?${qs}` : ''}`, { scroll: false });
+                      }}
+                      aria-label="Remove vault filter"
+                      className="text-[#9C6424] hover:text-[#061B36] dark:text-[#F0C27B] dark:hover:text-white"
+                    >
+                      <CloseIcon className="h-3 w-3" />
+                    </button>
+                  </span>
+                )}
+                {place && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5] border border-[#E9E5DC] px-2.5 py-1 text-[11px] font-medium text-[#061B36] dark:bg-[#0E2340] dark:border-[#1E3557] dark:text-slate-200">
+                    Place: &ldquo;{place}&rdquo;
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPlace('');
+                        setPage(1);
+                      }}
+                      aria-label="Remove place filter"
+                      className="text-[#8C9AC0] hover:text-[#061B36] dark:hover:text-white"
+                    >
+                      <CloseIcon className="h-3 w-3" />
+                    </button>
+                  </span>
+                )}
                 {search && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5] border border-[#E9E5DC] px-2.5 py-1 text-[11px] font-medium text-[#061B36] dark:bg-[#0E2340] dark:border-[#1E3557] dark:text-slate-200">
                     Keyword: &ldquo;{search}&rdquo;

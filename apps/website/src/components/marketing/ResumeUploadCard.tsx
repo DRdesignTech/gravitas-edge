@@ -134,6 +134,7 @@ export default function ResumeUploadCard({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [error, setError] = useState('');
@@ -289,9 +290,50 @@ export default function ResumeUploadCard({
   };
 
   const canUseExisting = hydrated && Boolean(guestToken && guestResume);
+  const currentStep = successMessage || (canUseExisting && !replacing) ? 3 : file ? 2 : 1;
+
+  const handleDroppedFile = (dropped: File | undefined) => {
+    setIsDragging(false);
+    if (!dropped || submitting) return;
+    const check = isValidFile(dropped);
+    if (!check.valid) {
+      setError(check.message);
+      return;
+    }
+    setError('');
+    setFile(dropped);
+    if (!user && !(replacing && guestToken)) {
+      void autoFillFromResume(dropped);
+    }
+  };
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-6 dark:bg-surface-elevated">
+    <div className="rounded-3xl border border-[#E9E5DC] bg-surface p-6 shadow-[0_18px_40px_-24px_rgba(6,27,54,0.28)] dark:border-[#1E3557] dark:bg-surface-elevated">
+      {/* Live 3-Step Readiness Stepper */}
+      <div className="mb-5 grid grid-cols-3 gap-2 rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-2 dark:border-[#1E3557] dark:bg-[#08172E]">
+        {[
+          { step: 1, label: '1. Drop CV' },
+          { step: 2, label: '2. Auto-Fill' },
+          { step: 3, label: '3. Match Ready' },
+        ].map((item) => {
+          const done = currentStep > item.step;
+          const active = currentStep === item.step;
+          return (
+            <div
+              key={item.step}
+              className={`rounded-xl px-2 py-1.5 text-center text-[11px] font-bold transition-all ${
+                done
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : active
+                    ? 'bg-[#061B36] text-[#F0C27B] shadow-xs dark:bg-[#D6952F] dark:text-[#061B36]'
+                    : 'text-[#8C9AC0]'
+              }`}
+            >
+              {item.label}
+            </div>
+          );
+        })}
+      </div>
       {!hydrated && (
         <div className="space-y-3">
           <div className="h-40 w-full rounded-2xl bg-surface-muted" />
@@ -373,14 +415,46 @@ export default function ResumeUploadCard({
 
       {hydrated && !successMessage && (!canUseExisting || replacing) && (
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Clean bordered upload panel */}
-          <div className="rounded-2xl border border-dashed border-line bg-surface-muted/60 p-6 text-center dark:bg-surface">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-surface text-[#061B36] shadow-sm dark:bg-brand-950 dark:text-brand-300">
-              <DocumentIcon className="h-7 w-7" />
-            </span>
-            <p className="mt-4 text-base font-bold text-content">{heading}</p>
-            <p className="mt-1 text-sm leading-relaxed text-content-muted">{description}</p>
-            <p className="mt-2 text-xs text-content-faint">{ACCEPTED_LABEL}</p>
+          {/* Compact Horizontal Drag-and-Drop Bar */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!submitting) setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              handleDroppedFile(e.dataTransfer.files?.[0]);
+            }}
+            className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border-2 border-dashed p-4 transition-all duration-200 ${
+              isDragging
+                ? 'scale-[1.01] border-[#D6952F] bg-[#FFF9EC] shadow-md dark:bg-[#13294B]'
+                : file
+                  ? 'border-emerald-500/60 bg-emerald-500/[0.06]'
+                  : 'border-[#D6952F]/40 bg-[#FAF8F5] hover:border-[#D6952F] dark:bg-[#08172E]'
+            }`}
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm ${
+                  file
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-[#061B36] text-[#F0C27B]'
+                }`}
+              >
+                <DocumentIcon className="h-6 w-6" />
+              </span>
+              <div className="min-w-0 text-left">
+                <p className="truncate text-sm font-extrabold text-[#061B36] dark:text-white">
+                  {file ? file.name : isDragging ? 'Drop your resume here…' : heading}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-[#5B6479] dark:text-slate-400">
+                  {file
+                    ? `${formatFileSize(file.size)} · Ready to submit`
+                    : `${ACCEPTED_LABEL} · Drag & drop or browse`}
+                </p>
+              </div>
+            </div>
 
             <input
               ref={fileInputRef}
@@ -391,22 +465,15 @@ export default function ResumeUploadCard({
               className="sr-only"
               aria-label="Choose resume file (PDF, DOC, DOCX, max 5MB)"
             />
-            <Button
+            <button
               type="button"
-              variant="primary"
-              className="mt-4"
               onClick={() => fileInputRef.current?.click()}
               disabled={submitting}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#061B36] px-4 py-2.5 text-xs font-bold text-[#F0C27B] shadow-xs transition hover:bg-[#102E57] disabled:opacity-60 cursor-pointer"
             >
               <UploadIcon className="h-4 w-4" />
-              Choose File
-            </Button>
-
-            {file && (
-              <p className="mt-3 text-sm font-medium text-content">
-                {file.name} · {formatFileSize(file.size)}
-              </p>
-            )}
+              <span>{file ? 'Change File' : 'Browse CV'}</span>
+            </button>
           </div>
 
           {error && (
@@ -416,21 +483,24 @@ export default function ResumeUploadCard({
           )}
 
           {!user && !(replacing && guestToken) && (
-            <div className="space-y-2">
-              {(extractingContact || autoFilled) && (
-                <p className="text-xs text-content-muted">
-                  {extractingContact
-                    ? 'Reading your resume to fill these details…'
-                    : 'Details auto-filled from your resume. You can edit them if needed.'}
-                </p>
-              )}
-              <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5]/80 p-4 dark:border-[#1E3557] dark:bg-[#08172E]/80 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
+                  Candidate Contact Details
+                </span>
+                {(extractingContact || autoFilled) && (
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                    {extractingContact ? 'Extracting from CV…' : 'Auto-filled from CV ✓'}
+                  </span>
+                )}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
                 <Input
                   label="Full name"
                   autoComplete="name"
                   value={guestFullName}
                   onChange={(e) => setGuestFullName(e.target.value)}
-                  placeholder="Jane Doe"
+                  placeholder="Alex Morgan"
                   required
                   disabled={submitting}
                 />
@@ -440,7 +510,7 @@ export default function ResumeUploadCard({
                   autoComplete="email"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder="alex@company.com"
                   required
                   disabled={submitting}
                 />
@@ -450,15 +520,14 @@ export default function ResumeUploadCard({
                   autoComplete="tel"
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
+                  placeholder="+44 7700 900077"
                   disabled={submitting}
-                  className="sm:col-span-2"
                 />
               </div>
             </div>
           )}
 
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors">
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E9E5DC] bg-white px-3.5 py-3 transition-colors hover:border-[#D6952F]/50 dark:border-[#1E3557] dark:bg-[#08172E]">
             <input
               type="checkbox"
               checked={resumeConsent}
@@ -467,60 +536,45 @@ export default function ResumeUploadCard({
                 if (e.target.checked) setError('');
               }}
               required
-              className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[#D6952F]"
             />
-            <span className="text-sm leading-relaxed text-content-muted">
+            <span className="text-xs leading-relaxed text-[#5B6479] dark:text-slate-300">
               I have read the{' '}
               <Link
                 href="/candidate-resume-notice"
-                className="font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700 dark:text-brand-400"
+                className="font-semibold text-[#9C6424] underline underline-offset-2 hover:text-[#D6952F] dark:text-[#F0C27B]"
               >
-                Candidate Resume & Recruitment Consulting Notice
+                Candidate Resume &amp; Recruitment Consulting Notice
               </Link>{' '}
-              and understand how my resume and candidate information may be used.
+              and consent to confidential opportunity matching.
             </span>
           </label>
 
-          <Button type="submit" loading={submitting} className="w-full sm:w-auto">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-6 py-3.5 text-sm font-extrabold text-[#061B36] shadow-md transition hover:from-[#E3A944] hover:to-[#D6952F] disabled:opacity-60 cursor-pointer"
+          >
             <UploadIcon className="h-4 w-4" />
-            {submitting ? 'Uploading…' : replacing ? 'Replace Resume' : 'Upload Resume'}
-          </Button>
+            <span>{submitting ? 'Uploading…' : replacing ? 'Replace Resume' : 'Submit Executive Profile'}</span>
+          </button>
 
           {!user && !replacing && (
-            <p className="text-xs text-content-faint">
-              Already have an account?{' '}
-              <Link
-                href="/login"
-                className="font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700 dark:text-brand-400"
-              >
-                Sign in
-              </Link>{' '}
-              to save directly to your profile.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#5B6479] dark:text-slate-400">
+              <span>Encrypted · Shared only with consent</span>
+              <span>
+                Have an account?{' '}
+                <Link
+                  href="/login"
+                  className="font-bold text-[#9C6424] underline underline-offset-2 hover:text-[#D6952F] dark:text-[#F0C27B]"
+                >
+                  Sign in
+                </Link>
+              </span>
+            </div>
           )}
         </form>
       )}
-
-      {/* Benefit items */}
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {BENEFITS.map((benefit) => (
-          <div
-            key={benefit}
-            className="flex min-w-0 items-center gap-2.5 rounded-xl border border-line bg-surface-muted/50 px-3 py-2.5 dark:bg-surface"
-          >
-            <BenefitCheck />
-            <span className="min-w-0 break-words text-sm font-semibold leading-tight text-content">
-              {benefit}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {/* Supporting text */}
-      <p className="mt-4 text-xs leading-relaxed text-content-faint">
-        Your resume is used only for future opportunity matching and is never shared without your
-        consent.
-      </p>
     </div>
   );
 }

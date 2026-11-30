@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Opportunity, Vault } from '@/lib/types';
+import { Opportunity, PricingGroup, PricingPlan, Vault } from '@/lib/types';
 import { Badge, LockIcon, UnlockIcon } from '@/components/ui';
 import {
   HiSparkles,
@@ -13,6 +13,7 @@ import {
 import {
   titleCase,
   formatDate,
+  formatMoney,
   displayExperience,
   hasExperience,
   isMeaningful,
@@ -661,12 +662,64 @@ function getVaultMeta(name: string): {
   };
 }
 
+const DAYS_PER_MONTH = 30;
+
+function getVaultPricingTags(name: string): string[] {
+  const n = name.toLowerCase();
+  if (n.includes('remote')) return ['Remote', 'Cross-border'];
+  if (n.includes('uae') || n.includes('global')) return ['UAE', 'Global'];
+  if (n.includes('executive')) return ['Executive', 'C-Suite'];
+  if (n.includes('leadership')) return ['Leadership', 'Senior'];
+  if (n.includes('management')) return ['Management', 'Mid-Level'];
+  if (n.includes('early') || n.includes('career')) return ['Early Career', 'Entry-Level'];
+  return ['Curated', 'Access'];
+}
+
+function getLowestMonthlySummary(plans: PricingPlan[]): {
+  discountedMonthly: number;
+  regularMonthly: number;
+  discountPercentage: number;
+} | null {
+  const valid = plans.filter((p) => p.durationDays > 0);
+  if (valid.length === 0) return null;
+
+  let bestPlan = valid[0];
+  let bestDiscounted =
+    ((bestPlan.discountedPrice ?? bestPlan.price) * DAYS_PER_MONTH) / bestPlan.durationDays;
+
+  for (let i = 1; i < valid.length; i++) {
+    const p = valid[i];
+    const monthly = ((p.discountedPrice ?? p.price) * DAYS_PER_MONTH) / p.durationDays;
+    if (monthly < bestDiscounted) {
+      bestDiscounted = monthly;
+      bestPlan = p;
+    }
+  }
+
+  const regularBase = bestPlan.regularPrice > 0 ? bestPlan.regularPrice : bestPlan.price;
+  const regularMonthly = (regularBase * DAYS_PER_MONTH) / bestPlan.durationDays;
+  const discountPercentage =
+    bestPlan.discountPercentage > 0
+      ? Math.round(bestPlan.discountPercentage)
+      : regularMonthly > bestDiscounted
+        ? Math.round(((regularMonthly - bestDiscounted) / regularMonthly) * 100)
+        : 0;
+
+  return {
+    discountedMonthly: bestDiscounted,
+    regularMonthly,
+    discountPercentage,
+  };
+}
+
 export function VaultCard({
   vault: v,
   recommended = false,
+  pricingGroup,
 }: {
   vault: Vault;
   recommended?: boolean;
+  pricingGroup?: PricingGroup;
 }) {
   const unlocked = !v.locked;
   const href = unlocked ? `/opportunities?vaultId=${encodeURIComponent(v.id)}` : `/vaults/${v.id}`;
@@ -674,6 +727,11 @@ export function VaultCard({
     ? 'Browse free preview · Full unlock via subscription'
     : 'Open opportunities included with your plan';
   const meta = getVaultMeta(v.name);
+  const plans = pricingGroup?.plans ?? [];
+  const priceSummary = plans.length > 0 ? getLowestMonthlySummary(plans) : null;
+  const currency = plans[0]?.currency ?? 'INR';
+  const pricingTags = getVaultPricingTags(v.name);
+  const hasHoverPricing = Boolean(pricingGroup);
 
   return (
     <Link
@@ -685,13 +743,14 @@ export function VaultCard({
       }`}
     >
       {recommended && (
-        <span className="absolute left-5 top-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D6952F] via-[#E2A746] to-[#B37E28] px-3 py-1 text-[10px] font-extrabold text-white shadow-md uppercase tracking-wider ring-2 ring-white/80 dark:ring-[#0C1E38]">
+        <span className="absolute left-5 top-3 z-30 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D6952F] via-[#E2A746] to-[#B37E28] px-3 py-1 text-[10px] font-extrabold text-white shadow-md uppercase tracking-wider ring-2 ring-white/80 dark:ring-[#0C1E38]">
           <HiSparkles className="h-3 w-3 text-white" />
           Recommended
         </span>
       )}
 
-      <div>
+      {/* Resting Card Content (unchanged UI, fades out on hover when pricingGroup is present) */}
+      <div className={hasHoverPricing ? 'transition-opacity duration-300 group-hover:opacity-0' : ''}>
         {/* Tailored Card Cover Image */}
         <div className="relative h-36 w-full overflow-hidden bg-[#061B36]">
           <img
@@ -749,7 +808,11 @@ export function VaultCard({
       </div>
 
       {/* Action area: action text + circular arrow */}
-      <div className="relative mx-5 mb-5 mt-5 flex items-center justify-between gap-3 border-t border-[#F0ECE1] pt-3.5 dark:border-white/10">
+      <div
+        className={`relative mx-5 mb-5 mt-5 flex items-center justify-between gap-3 border-t border-[#F0ECE1] pt-3.5 dark:border-white/10 ${
+          hasHoverPricing ? 'transition-opacity duration-300 group-hover:opacity-0' : ''
+        }`}
+      >
         <span className="text-[0.78rem] font-medium leading-relaxed text-[#7A8A9E] dark:text-[#8D9CB0]">
           {actionText}
         </span>
@@ -760,6 +823,94 @@ export function VaultCard({
           <HiArrowRight className="h-4 w-4" />
         </span>
       </div>
+
+      {/* Hover State: Full-Card Flipped Background Image + Plan/Pricing Details */}
+      {hasHoverPricing && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 overflow-hidden opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
+          >
+            <img
+              src={meta.image}
+              alt=""
+              className="h-full w-full object-cover transition-transform duration-700 ease-out [transform:rotateY(0deg)_scale(1)] group-hover:[transform:rotateY(180deg)_scale(1.06)]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#061B36]/95 via-[#061B36]/85 to-[#061B36]/75" />
+          </div>
+
+          <div
+            className={`pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-5 text-white opacity-0 transition-all duration-300 ease-out group-hover:opacity-100 ${
+              recommended ? 'pt-11' : ''
+            }`}
+          >
+            <div>
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="font-['Poppins',system-ui,sans-serif] text-[1.12rem] font-bold leading-snug text-white">
+                  {v.name}
+                </h3>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#F0C27B] border border-[#F0C27B]/40 backdrop-blur-sm">
+                  <VaultGlyph name={v.name} className="h-4 w-4" />
+                </span>
+              </div>
+
+              {v.description && (
+                <p className="mt-2 line-clamp-2 text-[0.82rem] leading-relaxed text-slate-200">
+                  {v.description}
+                </p>
+              )}
+
+              {priceSummary !== null && (
+                <div className="mt-4 rounded-2xl border border-white/15 bg-[#061B36]/70 p-3.5 backdrop-blur-md">
+                  <div className="flex flex-wrap items-baseline gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#F0C27B]">
+                      From
+                    </span>
+                    {priceSummary.regularMonthly > priceSummary.discountedMonthly && (
+                      <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-sm font-bold text-slate-300 line-through decoration-[#F0C27B] decoration-2">
+                        {formatMoney(priceSummary.regularMonthly, currency)}
+                      </span>
+                    )}
+                    <span className="text-xl font-extrabold leading-none text-white">
+                      {formatMoney(priceSummary.discountedMonthly, currency)}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-300">/mo</span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {priceSummary.discountPercentage > 0 && (
+                      <span className="rounded-full border border-[#D6952F]/50 bg-[#D6952F]/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#F0C27B]">
+                        Save {priceSummary.discountPercentage}%
+                      </span>
+                    )}
+                    <span className="text-xs font-semibold text-emerald-400">
+                      {plans.length} {plans.length === 1 ? 'Option' : 'Tiers'}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-3">
+              <div className="flex flex-wrap gap-1.5">
+                {pricingTags.slice(0, 2).map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F] px-3 py-1 text-xs font-bold text-[#061B36] shadow-sm">
+                <span>Explore</span>
+                <HiArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+          </div>
+        </>
+      )}
     </Link>
   );
 }

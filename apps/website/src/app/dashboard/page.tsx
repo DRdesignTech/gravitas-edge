@@ -213,7 +213,7 @@ export default function Dashboard() {
   const roleLine =
     profile?.currentJobTitle || user?.profile?.currentJobTitle || 'Executive Candidate';
   const company = profile?.currentCompany || user?.profile?.currentCompany;
-  const location = profile?.location || user?.profile?.location || 'India';
+  const location = profile?.location || user?.profile?.location || 'Global';
   const profileImg = profile?.profileImg || user?.profile?.profileImg;
   const displayName = fullName || user?.email || 'Candidate';
   const initials = (displayName.trim()[0] || '?').toUpperCase();
@@ -241,14 +241,37 @@ export default function Dashboard() {
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
-  // Filtered opportunities based on quick search chip
+  // Filtered opportunities based on quick international region chip
   const displayedOpportunities = (recent?.items || []).filter((o) => {
+    const country = (o.country || '').trim().toLowerCase();
     const matchesCountry =
       selectedCountry === 'All' ||
-      (selectedCountry === 'India' && o.country === 'India') ||
-      (selectedCountry === 'UAE' &&
-        (o.country === 'United Arab Emirates' || o.country === 'UAE')) ||
-      (selectedCountry === 'Global' && o.country !== 'India' && o.country !== 'UAE');
+      (selectedCountry === 'Global' &&
+        (!country || country.includes('global') || country.includes('remote') || country.includes('international'))) ||
+      (selectedCountry === 'Americas' &&
+        ['united states', 'usa', 'us', 'canada', 'north america', 'americas'].some((c) =>
+          country.includes(c),
+        )) ||
+      (selectedCountry === 'EMEA' &&
+        [
+          'united kingdom',
+          'uk',
+          'united arab emirates',
+          'uae',
+          'saudi',
+          'qatar',
+          'europe',
+          'germany',
+          'switzerland',
+          'france',
+          'netherlands',
+          'emea',
+          'gcc',
+        ].some((c) => country.includes(c))) ||
+      (selectedCountry === 'APAC' &&
+        ['singapore', 'australia', 'japan', 'hong kong', 'india', 'apac', 'asia'].some((c) =>
+          country.includes(c),
+        ));
     const matchesQuery =
       !searchQuery ||
       o.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -533,14 +556,15 @@ export default function Dashboard() {
               />
             </div>
 
-            {/* Filter Pills */}
+            {/* International Region Filter Pills */}
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold text-[#8C9AC0]">Location:</span>
+              <span className="text-[11px] font-semibold text-[#8C9AC0]">Region:</span>
               {[
-                { id: 'All', label: 'All Roles', icon: null },
-                { id: 'India', label: 'India', icon: HiMapPin },
-                { id: 'UAE', label: 'UAE / GCC', icon: HiMapPin },
-                { id: 'Global', label: 'Global', icon: HiGlobeAlt },
+                { id: 'All', label: 'All Regions', icon: null },
+                { id: 'Global', label: 'Global & Remote', icon: HiGlobeAlt },
+                { id: 'Americas', label: 'North America', icon: HiMapPin },
+                { id: 'EMEA', label: 'EMEA & GCC', icon: HiMapPin },
+                { id: 'APAC', label: 'APAC', icon: HiMapPin },
               ].map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
@@ -567,7 +591,7 @@ export default function Dashboard() {
                   Recommended Opportunities
                 </h3>
                 <p className="text-xs text-[#5B6479] dark:text-slate-400">
-                  Pre-market mandates matching your professional profile
+                  Pre-market international mandates matching your professional profile
                 </p>
               </div>
               <Link
@@ -735,7 +759,7 @@ export default function Dashboard() {
             </h3>
             <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
               Get confidential representation by senior executive search partners for director, VP
-              &amp; CXO mandates in India &amp; GCC.
+              &amp; CXO mandates across international &amp; global markets.
             </p>
 
             <ul className="mt-3 space-y-2 text-xs text-slate-200">
@@ -813,7 +837,7 @@ export default function Dashboard() {
                 <span>Referral Earnings</span>
               </div>
               <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                Earn ₹5,000 / ref
+                Global Partner
               </span>
             </div>
 

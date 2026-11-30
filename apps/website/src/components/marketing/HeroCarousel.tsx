@@ -164,7 +164,7 @@ export default function HeroCarousel({
     setCurrentSlideIndex((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
   }, []);
 
-  // When user clicks on hero section category tabs, pause for 3s then automatically resume
+  // When user clicks on hero section category tabs, pause for 6s then automatically resume
   const handleTabClick = (idx: number) => {
     setCurrentSlideIndex(idx);
     setIsPaused(true);
@@ -175,7 +175,7 @@ export default function HeroCarousel({
 
     pauseTimerRef.current = setTimeout(() => {
       setIsPaused(false);
-    }, 3000);
+    }, 6000);
   };
 
   // Clean up any pending pause timer on unmount
@@ -187,14 +187,14 @@ export default function HeroCarousel({
     };
   }, []);
 
-  // Auto-rotate every 1.5 seconds in a continuous circular loop
+  // Auto-rotate every 6 seconds in a continuous circular loop
   // Never pauses for mouse hover or any other page interactions,
-  // except when the user explicitly clicks a category tab (which pauses for 3s).
+  // except when the user explicitly clicks a category tab (which pauses for 6s).
   useEffect(() => {
     if (isPaused) return;
     const timer = setInterval(() => {
       nextSlide();
-    }, 3000);
+    }, 6000);
     return () => clearInterval(timer);
   }, [isPaused, nextSlide]);
 

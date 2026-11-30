@@ -3,6 +3,7 @@ import {
   AiChatAction,
   AiChatMessage,
   AiChatResponse,
+  OpportunityInsightsResponse,
   AvailableCouponsResult,
   CommissionItem,
   CommissionQuery,
@@ -386,7 +387,7 @@ export function fetchVaultOpportunityCounts(): Promise<VaultOpportunityCount[]> 
   return api.get<VaultOpportunityCount[]>('/opportunities/vault-counts');
 }
 
-export type { AiChatAction, AiChatMessage, AiChatResponse };
+export type { AiChatAction, AiChatMessage, AiChatResponse, OpportunityInsightsResponse };
 
 /** Executive AI Chatbot endpoint powered by backend OpenAI gpt-4o-mini integration. */
 export function sendAiChatMessage(
@@ -396,6 +397,15 @@ export function sendAiChatMessage(
   return api.post<AiChatResponse>('/ai/chat', {
     message,
     history,
+  });
+}
+
+/** AI-powered profile enhancement, skills, and course suggestions for an opportunity. */
+export function fetchOpportunityInsights(
+  opportunityId: string,
+): Promise<OpportunityInsightsResponse> {
+  return api.post<OpportunityInsightsResponse>('/ai/opportunity-insights', {
+    opportunityId,
   });
 }
 

@@ -273,6 +273,27 @@ interface WhatsAppChannelProps {
   note?: ReactNode;
 }
 
+const ALERT_TOPICS = [
+  {
+    id: 'executive',
+    label: 'Executive & CXO',
+    sampleTitle: 'Chief Technology Officer · FinTech',
+    sampleMeta: 'London / Hybrid · £180k–£220k + Equity · Direct CTO Search Desk',
+  },
+  {
+    id: 'global',
+    label: 'UAE & Global',
+    sampleTitle: 'VP of Infrastructure · Enterprise SaaS',
+    sampleMeta: 'Dubai DIFC · AED 55k–75k/mo Tax-Free · Direct Partner Contact',
+  },
+  {
+    id: 'remote',
+    label: 'Remote Leadership',
+    sampleTitle: 'Distinguished AI Platform Architect',
+    sampleMeta: 'Global Remote (EMEA / NA) · $210k–$260k · Pre-Market Mandate',
+  },
+] as const;
+
 export default function WhatsAppChannel({
   title = 'Stay Connected to New Opportunities',
   description = 'Get regular updates on new opportunities, key markets and career insights.',
@@ -285,6 +306,7 @@ export default function WhatsAppChannel({
   const [visibleCount, setVisibleCount] = useState(1);
   const [isTyping, setIsTyping] = useState(false);
   const [phoneTilt, setPhoneTilt] = useState({ rx: 0, ry: 0 });
+  const [selectedTopic, setSelectedTopic] = useState<(typeof ALERT_TOPICS)[number]['id']>('executive');
 
   useEffect(() => {
     const el = phoneRef.current;
@@ -605,27 +627,83 @@ export default function WhatsAppChannel({
           </div>
         </div>
 
-        {/* Content */}
-        <ScrollReveal direction="right" delay={100} className="order-2 flex min-w-0 flex-col items-center text-center [overflow-wrap:anywhere]">
-          <h2 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-content sm:text-4xl dark:text-white">
+        {/* Content — Interactive Executive Alert Preview */}
+        <ScrollReveal direction="right" delay={100} className="order-2 flex min-w-0 flex-col items-start text-left [overflow-wrap:anywhere]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            <span className="h-2 w-2 rounded-full bg-[#25D366] animate-pulse" />
+            Live WhatsApp Intelligence
+          </span>
+
+          <h2 className="mt-3 text-3xl font-extrabold leading-[1.15] tracking-tight text-content sm:text-4xl dark:text-white">
             {title}
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
             {description}
           </p>
 
-          <div className="mt-8 grid w-full gap-4 sm:grid-cols-3">
+          {/* Interactive Alert Topic Switcher + Sample Drop Card */}
+          <div className="mt-6 w-full rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F0ECE1] dark:border-white/10">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
+                Preview Channel Alerts:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {ALERT_TOPICS.map((topic) => {
+                  const active = selectedTopic === topic.id;
+                  return (
+                    <button
+                      key={topic.id}
+                      type="button"
+                      onClick={() => setSelectedTopic(topic.id)}
+                      className={`rounded-full px-3 py-1 text-xs font-bold transition cursor-pointer ${
+                        active
+                          ? 'bg-[#061B36] text-[#F0C27B] shadow-xs dark:bg-[#D6952F] dark:text-[#061B36]'
+                          : 'bg-[#FAF8F5] text-[#5B6479] hover:text-[#061B36] dark:bg-[#08172E] dark:text-slate-300'
+                      }`}
+                    >
+                      {topic.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {(() => {
+              const activeAlert =
+                ALERT_TOPICS.find((t) => t.id === selectedTopic) ?? ALERT_TOPICS[0];
+              return (
+                <div className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                      Sample Alert · {activeAlert.label}
+                    </span>
+                    <span className="rounded-full bg-[#25D366]/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      Instant Drop
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm font-bold text-[#061B36] dark:text-white">
+                    {activeAlert.sampleTitle}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#5B6479] dark:text-slate-300">
+                    {activeAlert.sampleMeta}
+                  </p>
+                </div>
+              );
+            })()}
+          </div>
+
+          <div className="mt-5 grid w-full gap-3 sm:grid-cols-3">
             {benefits.map((benefit) => {
               const Icon = benefit.icon;
               return (
                 <div
                   key={benefit.label}
-                  className="flex h-full flex-col items-center justify-center gap-3 rounded-2xl border border-emerald-100 bg-white/80 p-5 text-center shadow-sm dark:border-emerald-500/20 dark:bg-emerald-500/[0.07]"
+                  className="flex items-center gap-2.5 rounded-xl border border-emerald-100 bg-white/80 px-3.5 py-3 shadow-xs dark:border-emerald-500/20 dark:bg-emerald-500/[0.07]"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
-                    <Icon className="h-5 w-5" />
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
+                    <Icon className="h-4 w-4" />
                   </span>
-                  <span className="text-sm font-semibold leading-tight text-content dark:text-slate-100">
+                  <span className="text-xs font-bold leading-tight text-content dark:text-slate-100">
                     {benefit.label}
                   </span>
                 </div>
@@ -633,16 +711,16 @@ export default function WhatsAppChannel({
             })}
           </div>
 
-          <InfoBanner align="center" className="mt-6 w-full">
+          <InfoBanner align="left" className="mt-5 w-full">
             {CHANNEL_NOTE}
           </InfoBanner>
 
-          <div className="mt-6 flex w-full flex-col items-center gap-3">
+          <div className="mt-6 flex w-full flex-wrap items-center gap-4">
             <a
               href={WHATSAPP_CHANNEL_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-3 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/30 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1DA851] hover:shadow-xl hover:shadow-emerald-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 sm:w-auto sm:px-7 sm:text-base dark:shadow-emerald-500/20"
+              className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1DA851] hover:shadow-xl hover:shadow-emerald-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 sm:w-auto sm:text-base dark:shadow-emerald-500/20"
             >
               <WhatsAppIcon className="h-5 w-5 shrink-0" />
               {actionLabel}

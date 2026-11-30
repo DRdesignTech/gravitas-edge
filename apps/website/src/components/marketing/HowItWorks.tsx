@@ -19,15 +19,15 @@ const DEFAULT_STEPS: HowItWorksStep[] = [
   },
   {
     num: '02',
-    tag: 'Country Filter',
-    title: 'Find relevant countries',
-    description: 'Browse the country directory and filter by city, industry and experience.',
-  },
-  {
-    num: '03',
     tag: 'Vault Access',
     title: 'Choose your vault',
     description: 'Pick regional, global, or combined access that matches your experience.',
+  },
+  {
+    num: '03',
+    tag: 'Unlock Access',
+    title: 'Unlock your vault',
+    description: 'Activate your membership to reveal full role details, hiring contacts, and AI fit insights.',
   },
   {
     num: '04',

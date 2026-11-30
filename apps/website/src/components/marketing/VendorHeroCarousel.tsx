@@ -150,7 +150,7 @@ export default function VendorHeroCarousel({
     setCurrentSlideIndex((prev) => (prev + 1) % VENDOR_HERO_SLIDES.length);
   }, []);
 
-  // When user clicks on hero category tabs, pause for 3s then automatically resume
+  // When user clicks on hero category tabs, pause for 6s then automatically resume
   const handleTabClick = (idx: number) => {
     setCurrentSlideIndex(idx);
     setIsPaused(true);
@@ -161,7 +161,7 @@ export default function VendorHeroCarousel({
 
     pauseTimerRef.current = setTimeout(() => {
       setIsPaused(false);
-    }, 3000);
+    }, 6000);
   };
 
   useEffect(() => {
@@ -172,12 +172,12 @@ export default function VendorHeroCarousel({
     };
   }, []);
 
-  // Auto-rotate every 1.5 seconds in a continuous circular loop
+  // Auto-rotate every 6 seconds in a continuous circular loop
   useEffect(() => {
     if (isPaused) return;
     const timer = setInterval(() => {
       nextSlide();
-    }, 3000);
+    }, 6000);
     return () => clearInterval(timer);
   }, [isPaused, nextSlide]);
 

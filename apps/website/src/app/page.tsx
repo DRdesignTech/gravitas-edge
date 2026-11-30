@@ -21,7 +21,6 @@ import Testimonials from '@/components/marketing/Testimonials';
 import LiveFreePreview from '@/components/marketing/LiveFreePreview';
 import CountryDirectory from '@/components/marketing/CountryDirectory';
 import ResumeUploadCard from '@/components/marketing/ResumeUploadCard';
-import PricingSection from '@/components/marketing/PricingSection';
 import WhatsAppChannel from '@/components/marketing/WhatsAppChannel';
 import FaqSection from '@/components/marketing/FaqSection';
 import { scrollToHash } from '@/lib/scroll';
@@ -72,6 +71,7 @@ export default function Home() {
   const [citiesCount, setCitiesCount] = useState(0);
   const [countryCounts, setCountryCounts] = useState<Record<string, number>>({});
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const [talentTier, setTalentTier] = useState<'executive' | 'leadership' | 'global'>('executive');
 
   const load = () => {
     setLoading(true);
@@ -485,7 +485,11 @@ export default function Home() {
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 pt-5">
               {visibleVaults.map((v, idx) => (
                 <ScrollReveal key={v.id} delay={(idx % 3) * 90} className="h-full">
-                  <VaultCard vault={v} recommended={recommendedVaultIds.has(v.id)} />
+                  <VaultCard
+                    vault={v}
+                    recommended={recommendedVaultIds.has(v.id)}
+                    pricingGroup={pricing.find((g) => g.vault.id === v.id)}
+                  />
                 </ScrollReveal>
               ))}
             </div>
@@ -493,10 +497,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 8. PLANS / PRICING — #plans                                     */}
-      <PricingSection groups={pricing} loading={loading} error={error} onRetry={load} />
-
-      {/* 9. WHATSAPP FREE CONNECTION — #whatsapp-free-2                 */}
+      {/* 8. WHATSAPP FREE CONNECTION — #whatsapp-free-2                 */}
       <section
         id="whatsapp-free-2"
         className="section-glow relative border-t border-line bg-surface-muted"
@@ -513,108 +514,146 @@ export default function Home() {
       {/* 10. UPLOAD RESUME — #upload-resume                              */}
       <section
         id="upload-resume"
-        className="relative overflow-hidden border-t border-line bg-[#FEFDF9] dark:bg-[#06142A] scroll-mt-20"
+        className="relative overflow-hidden border-t border-white/10 bg-gradient-to-br from-[#061B36] via-[#0B2243] to-[#041022] text-white scroll-mt-20"
       >
-        {/* Subtle ambient background glows */}
+        {/* Subtle gold & sapphire ambient glows */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-24 top-1/2 -translate-y-1/2 h-96 w-96 rounded-full bg-[#D6952F]/10 blur-[110px]"
+          className="pointer-events-none absolute -left-24 top-10 h-96 w-96 rounded-full bg-[#D6952F]/15 blur-[120px]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 top-1/3 h-80 w-80 rounded-full bg-brand-600/10 blur-[110px]"
+          className="pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-blue-500/15 blur-[120px]"
         />
 
-        <div className="relative z-10 mx-auto max-w-[1320px] px-5 py-16 sm:py-24">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
-            {/* Left Column: Executive Pitch & 2x2 Bento Benefits */}
-            <div className="lg:col-span-6">
+        <div className="relative z-10 mx-auto max-w-[1280px] px-5 py-16 sm:py-24">
+          {/* Centered Executive Header */}
+          <ScrollReveal className="mx-auto max-w-3xl text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#F0C27B]/35 bg-white/10 px-4 py-1 text-xs font-bold uppercase tracking-widest text-[#F0C27B]">
+              <span>✦</span>
+              <span>Executive Talent Profile</span>
+            </span>
+
+            <h2 className="mt-4 font-serif-heading text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] leading-[1.15]">
+              Upload your resume.{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#F0C27B] to-[#D6952F]">
+                Let the right roles find you.
+              </span>
+            </h2>
+
+            <p className="mt-3 text-sm leading-relaxed text-[#C9D3EA] sm:text-base">
+              Position your profile for pre-market roles across London, UAE, Singapore, North
+              America, and global corridors — no account required to start.
+            </p>
+          </ScrollReveal>
+
+          <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-start">
+            {/* Left Column (5 cols): Interactive Talent Tier & Readiness Preview */}
+            <div className="lg:col-span-5">
               <ScrollReveal direction="left">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#D6952F]/35 bg-[#D6952F]/10 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-[#9C6424] dark:text-[#F0C27B]">
-                  <span className="text-[#D6952F]">✦</span>
-                  <span>Executive Talent Profile</span>
-                </span>
+                <div className="rounded-3xl border border-white/15 bg-white/[0.06] p-6 backdrop-blur-md shadow-xl">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#F0C27B]">
+                      Preview Your Visibility
+                    </span>
+                    <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                      Consent-First
+                    </span>
+                  </div>
 
-                <h2 className="mt-4 font-serif-heading text-3xl font-bold tracking-tight text-[#061B36] dark:text-[#F2F5FA] sm:text-4xl leading-[1.15]">
-                  Upload your resume.{' '}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D6952F] to-[#B37E28]">
-                    Let the right roles find you.
-                  </span>
-                </h2>
+                  {/* Interactive Tier Switcher */}
+                  <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-2xl bg-[#041124]/80 p-1.5 border border-white/10">
+                    {[
+                      { id: 'executive' as const, label: 'Executive' },
+                      { id: 'leadership' as const, label: 'Leadership' },
+                      { id: 'global' as const, label: 'Global / Remote' },
+                    ].map((tab) => {
+                      const active = talentTier === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setTalentTier(tab.id)}
+                          className={`rounded-xl py-2 px-2 text-xs font-bold transition cursor-pointer ${
+                            active
+                              ? 'bg-[#D6952F] text-[#061B36] shadow-sm'
+                              : 'text-[#C9D3EA] hover:text-white'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                <p className="mt-4 text-sm leading-relaxed text-[#5B6479] dark:text-[#93A3BE] sm:text-base max-w-xl">
-                  Make your profile ready for high-impact opportunities across London, UAE, Singapore,
-                  North America, and global corridors. Share your resume once—no account needed to start.
-                </p>
-              </ScrollReveal>
+                  {(() => {
+                    const tierDetails = {
+                      executive: {
+                        heading: 'C-Suite, VP & Board Mandates',
+                        sub: '15+ yrs · Direct Retained Search Desks',
+                        points: [
+                          'Auto-extracts leadership scope & contact details',
+                          'Matched against unadvertised CXO & VP requisitions',
+                          'Priority visibility for London, Dubai & US boards',
+                        ],
+                      },
+                      leadership: {
+                        heading: 'Director & Senior Functional Heads',
+                        sub: '10–15 yrs · Technology, Finance & Strategy',
+                        points: [
+                          'Highlights domain expertise & team scale metrics',
+                          'Instant AI fit scoring on every vault role',
+                          'Update or replace your CV anytime in one click',
+                        ],
+                      },
+                      global: {
+                        heading: 'Cross-Border & Relocation Corridors',
+                        sub: 'International & Remote Leadership Tracks',
+                        points: [
+                          'Signals visa, relocation & multi-market readiness',
+                          'Matches UAE tax-free, UK, Europe & APAC roles',
+                          'Never shared externally without explicit consent',
+                        ],
+                      },
+                    }[talentTier];
 
-              {/* 2x2 Bento Benefit Grid */}
-              <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {[
-                  {
-                    title: 'Smart Role Matching',
-                    desc: 'Get matched with relevant regional and executive opportunities.',
-                  },
-                  {
-                    title: 'Recruiter Ready',
-                    desc: 'Keep your profile accessible for verified hiring desks.',
-                  },
-                  {
-                    title: 'Update Anytime',
-                    desc: 'Upload, replace, or refresh your CV whenever you choose.',
-                  },
-                  {
-                    title: 'Consent-First Privacy',
-                    desc: 'Your data is shared strictly with your explicit consent.',
-                  },
-                ].map((item, idx) => (
-                  <ScrollReveal key={item.title} delay={idx * 80} className="h-full">
-                    <div className="group h-full rounded-2xl border border-[#E9E5DC] dark:border-[#1E3557] bg-white/80 dark:bg-[#0C1E38]/80 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D6952F]/60 hover:shadow-md">
-                      <div className="flex items-start gap-3">
-                        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#061B36] to-[#102E57] text-[#F0C27B] ring-1 ring-[#D6952F]/30">
-                          <CheckAccent className="h-3.5 w-3.5" />
-                        </span>
-                        <div>
-                          <h3 className="text-sm font-bold text-[#061B36] dark:text-[#F2F5FA]">
-                            {item.title}
-                          </h3>
-                          <p className="mt-1 text-xs leading-relaxed text-[#5B6479] dark:text-[#93A3BE]">
-                            {item.desc}
-                          </p>
-                        </div>
+                    return (
+                      <div className="mt-5 rounded-2xl border border-[#F0C27B]/25 bg-[#061B36]/80 p-4">
+                        <p className="text-sm font-bold text-white">{tierDetails.heading}</p>
+                        <p className="mt-0.5 text-xs font-medium text-[#F0C27B]">
+                          {tierDetails.sub}
+                        </p>
+                        <ul className="mt-4 space-y-2.5">
+                          {tierDetails.points.map((pt) => (
+                            <li key={pt} className="flex items-start gap-2.5 text-xs text-[#D8E1F2]">
+                              <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#D6952F]/20 text-[#F0C27B]">
+                                <CheckAccent className="h-2.5 w-2.5" />
+                              </span>
+                              <span>{pt}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                    </div>
-                  </ScrollReveal>
-                ))}
-              </div>
+                    );
+                  })()}
 
-              {/* Trust & Format Strip */}
-              <ScrollReveal delay={200}>
-                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line/70 pt-5 text-xs font-medium text-[#5B6479] dark:text-[#93A3BE]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    No Account Required
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#D6952F]" />
-                    Auto-Extracts Contact Details
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-                    PDF, DOC, DOCX · Max 5 MB
-                  </span>
+                  {/* Bottom Format & Privacy Strip */}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-[11px] font-medium text-[#AEB9D6]">
+                    <span>PDF, DOC, DOCX · Max 5 MB</span>
+                    <span className="text-emerald-300 font-semibold">100% Private</span>
+                  </div>
                 </div>
               </ScrollReveal>
             </div>
 
-            {/* Right Column: Elevated ResumeUploadCard Wrapper */}
-            <div className="lg:col-span-6 relative">
-              <ScrollReveal direction="right" delay={120}>
+            {/* Right Column (7 cols): Elevated Interactive ResumeUploadCard */}
+            <div className="lg:col-span-7 relative">
+              <ScrollReveal direction="right" delay={100}>
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-2 rounded-[2rem] bg-gradient-to-br from-[#D6952F]/20 via-transparent to-[#061B36]/15 blur-xl opacity-70"
+                  className="pointer-events-none absolute -inset-2 rounded-[2rem] bg-gradient-to-br from-[#D6952F]/25 via-transparent to-blue-400/15 blur-xl opacity-80"
                 />
-                <div className="relative">
+                <div className="relative text-[#061B36]">
                   <ResumeUploadCard />
                 </div>
               </ScrollReveal>

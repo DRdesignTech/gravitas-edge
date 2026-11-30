@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 import ScrollReveal from './ScrollReveal';
 
@@ -147,6 +147,10 @@ function TestimonialCard({ item }: { item: TestimonialItem }) {
 
 export default function Testimonials() {
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>(fallbackTestimonials);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -154,6 +158,7 @@ export default function Testimonials() {
       .then((items) => {
         if (active && Array.isArray(items) && items.length > 0) {
           setTestimonials(items);
+          setActiveIndex(0);
         }
       })
       .catch(() => {
@@ -164,12 +169,33 @@ export default function Testimonials() {
     };
   }, []);
 
+  useEffect(() => {
+    if (isPaused || testimonials.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % testimonials.length);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [isPaused, testimonials.length]);
+
+  useEffect(() => {
+    const container = carouselRef.current;
+    const activeCard = itemRefs.current[activeIndex];
+    if (!container || !activeCard) return;
+    const targetLeft =
+      activeCard.offsetLeft - container.clientWidth / 2 + activeCard.clientWidth / 2;
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [activeIndex]);
+
+  const current = testimonials[activeIndex] ?? testimonials[0];
+
   return (
     <section
       id="testimonials"
-      className="relative py-16 lg:py-20 bg-[radial-gradient(900px_300px_at_50%_0%,#F7EFE2_0%,rgba(247,239,226,0)_75%)] dark:bg-transparent"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      className="relative py-16 lg:py-24 bg-[radial-gradient(900px_320px_at_50%_0%,#F7EFE2_0%,rgba(247,239,226,0)_75%)] dark:bg-transparent"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <ScrollReveal className="mx-auto max-w-3xl text-center">
           <span className="inline-block text-[0.75rem] font-bold uppercase tracking-[0.22em] text-[#C8842D] dark:text-[#F0C27B] mb-2.5">
             What our subscribers say
@@ -177,37 +203,142 @@ export default function Testimonials() {
           <h2 className="text-3xl font-bold tracking-tight text-[#061B36] sm:text-4xl lg:text-[2.6rem] leading-[1.15] dark:text-white mb-2">
             What Our Subscribers Say
           </h2>
-          <p className="text-[0.95rem] text-[#1A2236] dark:text-slate-300">
-            Real feedback from professionals.
+          <p className="text-[0.95rem] text-[#5B6479] dark:text-slate-300">
+            Real stories from executives and specialists connecting directly with hiring teams. Click any story below to inspect.
+          </p>
+        </ScrollReveal>
+
+        {current && (
+          <ScrollReveal delay={90}>
+            <div className="mt-10 rounded-3xl border border-[#D6952F]/35 bg-gradient-to-br from-[#061B36] via-[#0A2244] to-[#041226] p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#D6952F]/15 blur-3xl"
+              />
+
+              <div className="relative z-10 flex flex-col justify-between gap-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D6952F] text-sm font-extrabold text-[#061B36] shadow-sm">
+                      {initials(current.name)}
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-base font-bold text-white">{current.name}</span>
+                        {current.badge && (
+                          <span className="rounded-full border border-[#F0C27B]/40 bg-[#D6952F]/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#F0C27B]">
+                            {current.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[#AEB9D6]">{current.role}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="mr-2 hidden sm:flex items-center gap-0.5 text-[#F0C27B]"
+                      role="img"
+                      aria-label="Rated 5 out of 5 stars"
+                    >
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <StarIcon key={i} className="h-3.5 w-3.5" />
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveIndex((prev) => (prev - 1 + testimonials.length) % testimonials.length)
+                      }
+                      aria-label="Previous testimonial"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:border-[#F0C27B] hover:bg-[#D6952F] hover:text-[#061B36] cursor-pointer"
+                    >
+                      ←
+                    </button>
+                    <span className="text-xs font-semibold text-[#AEB9D6] tabular-nums px-1">
+                      {activeIndex + 1} / {testimonials.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveIndex((prev) => (prev + 1) % testimonials.length)}
+                      aria-label="Next testimonial"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:border-[#F0C27B] hover:bg-[#D6952F] hover:text-[#061B36] cursor-pointer"
+                    >
+                      →
+                    </button>
+                  </div>
+                </div>
+
+                <blockquote className="font-serif-heading text-lg sm:text-2xl leading-relaxed text-white/95">
+                  &ldquo;{current.quote}&rdquo;
+                </blockquote>
+
+                {current.linkedinUrl && (
+                  <div>
+                    <a
+                      href={current.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F0C27B] hover:underline"
+                    >
+                      <span>View {current.name}&apos;s LinkedIn →</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            </div>
+          </ScrollReveal>
+        )}
+
+        {/* Interactive Horizontal Carousel of All Subscribers */}
+        {testimonials.length > 1 && (
+          <ScrollReveal delay={140}>
+            <div
+              ref={carouselRef}
+              className="mt-5 flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:thin]"
+            >
+              {testimonials.map((item, idx) => {
+                const isSelected = idx === activeIndex;
+                return (
+                  <button
+                    key={item.name}
+                    ref={(el) => {
+                      itemRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    className={`w-[235px] sm:w-[255px] shrink-0 snap-center rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-[#D6952F] bg-white shadow-md ring-2 ring-[#D6952F]/20 dark:bg-[#0E2340]'
+                        : 'border-[#E9E5DC] bg-white/80 hover:border-[#D6952F]/50 dark:border-[#1E3557] dark:bg-[#0B1C34]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-bold text-[#061B36] dark:text-white">
+                        {item.name}
+                      </span>
+                      {item.badge && (
+                        <span className="shrink-0 rounded-full bg-[#D6952F]/15 px-2 py-0.5 text-[9px] font-bold text-[#9C6424] dark:text-[#F0C27B]">
+                          {item.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[#5B6479] dark:text-slate-400">
+                      {item.role}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </ScrollReveal>
+        )}
+
+        <ScrollReveal delay={180}>
+          <p className="mt-6 text-center text-[0.85rem] text-[#5B6479] dark:text-slate-400">
+            Individual subscriber experiences. Outcomes vary and are not guaranteed.
           </p>
         </ScrollReveal>
       </div>
-
-      {testimonials.length > 0 && (
-        <ScrollReveal delay={120}>
-          <div
-            className="mt-8 overflow-hidden py-3 [mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)]"
-            role="region"
-            aria-label="Subscriber testimonials"
-          >
-            <div className="flex w-max animate-[marquee-scroll_42s_linear_infinite] hover:[animation-play-state:paused]">
-              {[0, 1].map((copy) => (
-                <div key={copy} aria-hidden={copy === 1} className="flex shrink-0 gap-4 pr-4">
-                  {testimonials.map((item) => (
-                    <TestimonialCard key={`${copy}-${item.name}`} item={item} />
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </ScrollReveal>
-      )}
-
-      <ScrollReveal delay={180}>
-        <p className="mt-5 text-center text-[0.85rem] text-[#5B6479] dark:text-slate-400">
-          Individual subscriber experiences. Outcomes vary and are not guaranteed.
-        </p>
-      </ScrollReveal>
     </section>
   );
 }

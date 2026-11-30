@@ -7,5 +7,6 @@ import { AccessModule } from '../access/access.module';
   imports: [AccessModule],
   controllers: [OpportunitiesController],
   providers: [OpportunitiesService],
+  exports: [OpportunitiesService],
 })
 export class OpportunitiesModule {}

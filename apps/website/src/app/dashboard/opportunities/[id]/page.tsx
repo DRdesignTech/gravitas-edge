@@ -2,8 +2,13 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
-import { fetchOpportunities, fetchOpportunity } from '@/lib/services';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  fetchOpportunities,
+  fetchOpportunity,
+  fetchOpportunityInsights,
+  OpportunityInsightsResponse,
+} from '@/lib/services';
 import { Opportunity } from '@/lib/types';
 import { useAuth } from '@/lib/auth';
 import { Button, Card, EmptyState, ErrorState, Skeleton } from '@/components/ui';
@@ -24,6 +29,7 @@ import { buildApplyMailto, extractEmail } from '@job-portal/shared';
 import {
   HiAcademicCap,
   HiArrowLeft,
+  HiArrowPath,
   HiArrowRight,
   HiArrowTopRightOnSquare,
   HiBanknotes,
@@ -40,117 +46,6 @@ import {
   HiUserCircle,
 } from 'react-icons/hi2';
 
-interface CourseRec {
-  title: string;
-  provider: string;
-  duration: string;
-  query: string;
-}
-
-function getRecommendedSkillsAndCourses(o: Opportunity | null): {
-  skills: string[];
-  courses: CourseRec[];
-} {
-  const haystack = `${o?.title || ''} ${o?.industry || ''} ${o?.functionalArea || ''}`.toLowerCase();
-
-  if (haystack.includes('ai') || haystack.includes('ml') || haystack.includes('data') || haystack.includes('cloud') || haystack.includes('tech') || haystack.includes('architect') || haystack.includes('engineer')) {
-    return {
-      skills: [
-        'Enterprise AI Architecture',
-        'Cloud Platform Strategy',
-        'Distributed Systems',
-        'Executive Tech Governance',
-        'MLOps & Scaling',
-        'Stakeholder Alignment',
-      ],
-      courses: [
-        {
-          title: 'Generative AI for Executive Leaders',
-          provider: 'Coursera · DeepLearning.AI',
-          duration: '4 Weeks · Self-paced',
-          query: 'Generative AI for Leaders',
-        },
-        {
-          title: 'Cloud Architecture & Enterprise Security',
-          provider: 'Coursera · Google Cloud',
-          duration: '6 Weeks · Certificate',
-          query: 'Cloud Architecture Enterprise',
-        },
-        {
-          title: 'Technology Strategy & Digital Transformation',
-          provider: 'Coursera · Wharton / INSEAD',
-          duration: '5 Weeks · Executive',
-          query: 'Digital Transformation Strategy',
-        },
-      ],
-    };
-  }
-
-  if (haystack.includes('finance') || haystack.includes('equity') || haystack.includes('bank') || haystack.includes('risk') || haystack.includes('investment') || haystack.includes('cfo')) {
-    return {
-      skills: [
-        'M&A & Capital Allocation',
-        'Board Financial Reporting',
-        'Cross-Border Tax & Risk',
-        'Portfolio Valuation',
-        'Treasury & Liquidity',
-        'Investor Relations',
-      ],
-      courses: [
-        {
-          title: 'Private Equity & Venture Capital Strategy',
-          provider: 'Coursera · Bocconi',
-          duration: '5 Weeks · Certificate',
-          query: 'Private Equity Venture Capital',
-        },
-        {
-          title: 'Corporate Finance & Executive Valuation',
-          provider: 'Coursera · Wharton',
-          duration: '4 Weeks · Self-paced',
-          query: 'Corporate Finance Valuation',
-        },
-        {
-          title: 'Global Financial Risk Management',
-          provider: 'Coursera · New York Institute',
-          duration: '6 Weeks · Executive',
-          query: 'Financial Risk Management',
-        },
-      ],
-    };
-  }
-
-  return {
-    skills: [
-      'P&L Ownership',
-      'Cross-Border Operations',
-      'Boardroom Communication',
-      'Strategic Partnerships',
-      'Change Management',
-      'Executive Decision-Making',
-    ],
-    courses: [
-      {
-        title: 'Global Executive Leadership & Strategy',
-        provider: 'Coursera · University of Michigan',
-        duration: '5 Weeks · Certificate',
-        query: 'Executive Leadership Strategy',
-      },
-      {
-        title: 'Strategic Negotiation & Stakeholder Influence',
-        provider: 'Coursera · Yale / Wharton',
-        duration: '4 Weeks · Self-paced',
-        query: 'Executive Negotiation Strategy',
-      },
-      {
-        title: 'Scaling Global Operations & Governance',
-        provider: 'Coursera · IE Business School',
-        duration: '6 Weeks · Executive',
-        query: 'Global Operations Strategy',
-      },
-    ],
-  };
-}
-
 export default function DashboardOpportunityWorkspacePage() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
@@ -160,6 +55,10 @@ export default function DashboardOpportunityWorkspacePage() {
   const [allOpportunities, setAllOpportunities] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const [insights, setInsights] = useState<OpportunityInsightsResponse | null>(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsError, setInsightsError] = useState('');
 
   const hasVaultAccess = useMemo(() => {
     return Boolean(
@@ -174,6 +73,8 @@ export default function DashboardOpportunityWorkspacePage() {
     let cancelled = false;
     setLoading(true);
     setError('');
+    setInsights(null);
+    setInsightsError('');
 
     Promise.all([
       fetchOpportunity(id),
@@ -196,6 +97,26 @@ export default function DashboardOpportunityWorkspacePage() {
     };
   }, [id]);
 
+  const loadAiInsights = useCallback(async () => {
+    if (!id || !user) return;
+    setInsightsLoading(true);
+    setInsightsError('');
+    try {
+      const data = await fetchOpportunityInsights(id);
+      setInsights(data);
+    } catch (err) {
+      setInsightsError(getErrorMessage(err));
+    } finally {
+      setInsightsLoading(false);
+    }
+  }, [id, user]);
+
+  useEffect(() => {
+    if (!authLoading && opportunity && user) {
+      loadAiInsights();
+    }
+  }, [authLoading, opportunity, user, loadAiInsights]);
+
   const relatedOpportunities = useMemo(() => {
     if (!opportunity) return allOpportunities.slice(0, 8);
     const others = allOpportunities.filter((item) => item.id !== opportunity.id);
@@ -208,11 +129,6 @@ export default function DashboardOpportunityWorkspacePage() {
     scored.sort((a, b) => b.score - a.score);
     return scored.map((s) => s.item).slice(0, 8);
   }, [allOpportunities, opportunity]);
-
-  const { skills, courses } = useMemo(
-    () => getRecommendedSkillsAndCourses(opportunity),
-    [opportunity],
-  );
 
   if (authLoading || loading) {
     return (
@@ -442,9 +358,7 @@ export default function DashboardOpportunityWorkspacePage() {
                       Compensation
                     </span>
                     <span className="block truncate text-xs font-bold text-[#061B36] dark:text-white">
-                      {isMeaningful(opportunity.salary)
-                        ? opportunity.salary
-                        : 'Executive Package'}
+                      {isMeaningful(opportunity.salary) ? opportunity.salary : 'Executive Package'}
                     </span>
                   </div>
                 </div>
@@ -516,7 +430,8 @@ export default function DashboardOpportunityWorkspacePage() {
                         Direct Hiring Contact Protected
                       </span>
                       <p className="mt-1 text-xs text-[#C9D3EA]">
-                        Activate a matching vault plan to reveal verified recruiter emails and apply directly.
+                        Activate a matching vault plan to reveal verified recruiter emails and apply
+                        directly.
                       </p>
                     </div>
                     <Link
@@ -531,7 +446,7 @@ export default function DashboardOpportunityWorkspacePage() {
               </div>
             </section>
 
-            {/* 2. Profile Enhancement Section */}
+            {/* 2. AI Profile Enhancement Section */}
             <section className="rounded-3xl border border-[#E9E5DC] bg-white p-6 shadow-sm sm:p-8 dark:border-[#1E3557] dark:bg-[#0E2340]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E5DC] pb-4 dark:border-[#1E3557]">
                 <div className="flex items-center gap-2.5">
@@ -539,50 +454,200 @@ export default function DashboardOpportunityWorkspacePage() {
                     <HiUserCircle className="h-5 w-5" />
                   </span>
                   <div>
-                    <h2 className="text-base font-extrabold text-[#061B36] dark:text-white">
-                      Profile Enhancement for This Role
-                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-extrabold text-[#061B36] dark:text-white">
+                        AI Profile Enhancement
+                      </h2>
+                      {insights && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#D6952F]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#9C6424] dark:text-[#F0C27B]">
+                          <HiSparkles className="h-3 w-3" />
+                          {insights.source === 'ai' ? 'AI Personalized' : 'Smart Match'}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-[#5B6479] dark:text-slate-400">
-                      Tailor your executive profile and CV before reaching out to the hiring desk.
+                      Tailored to your profile &amp; resume before reaching out to the hiring desk.
                     </p>
                   </div>
                 </div>
-                <Link href="/dashboard/profile">
-                  <Button size="sm" variant="outline" className="text-xs">
-                    Update Profile →
-                  </Button>
-                </Link>
-              </div>
-
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 dark:border-[#1E3557] dark:bg-[#081B33]">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#061B36] dark:text-white">
-                    <HiCheckBadge className="h-4 w-4 text-emerald-600" />
-                    Executive Positioning
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#5B6479] dark:text-slate-300">
-                    Lead your summary with scope matching{' '}
-                    <strong className="text-[#061B36] dark:text-white">
-                      {opportunity.title}
-                    </strong>{' '}
-                    ({opportunity.industry || 'Executive Leadership'}) and quantified P&amp;L or scale outcomes.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 dark:border-[#1E3557] dark:bg-[#081B33]">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#061B36] dark:text-white">
-                    <HiCheckBadge className="h-4 w-4 text-emerald-600" />
-                    Cross-Border Readiness
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#5B6479] dark:text-slate-300">
-                    Highlight international corridor delivery, notice period, and relocation flexibility for{' '}
-                    <strong className="text-[#061B36] dark:text-white">
-                      {opportunity.country || 'Global'}
-                    </strong>
-                    .
-                  </p>
+                <div className="flex items-center gap-2">
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={loadAiInsights}
+                      disabled={insightsLoading}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-[#061B36] transition hover:border-[#D6952F] disabled:opacity-50 dark:border-[#1E3557] dark:bg-[#081B33] dark:text-[#F0C27B] cursor-pointer"
+                    >
+                      <HiArrowPath
+                        className={`h-3.5 w-3.5 ${insightsLoading ? 'animate-spin' : ''}`}
+                      />
+                      {insightsLoading ? 'Analyzing...' : 'Refresh AI'}
+                    </button>
+                  )}
+                  <Link href="/dashboard/profile">
+                    <Button size="sm" variant="outline" className="text-xs">
+                      Update Profile →
+                    </Button>
+                  </Link>
                 </div>
               </div>
+
+              {!user ? (
+                <div className="mt-5 rounded-2xl border border-[#D6952F]/35 bg-[#FFF9ED] p-4 text-xs text-[#4A5568] dark:border-[#D6952F]/25 dark:bg-[#081B33] dark:text-slate-300">
+                  Sign in to generate AI-personalized profile enhancements, skill gaps, and course
+                  recommendations based on your resume.
+                </div>
+              ) : insightsLoading && !insights ? (
+                <div className="mt-5 space-y-3">
+                  <Skeleton className="h-14 rounded-2xl" />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Skeleton className="h-28 rounded-2xl" />
+                    <Skeleton className="h-28 rounded-2xl" />
+                  </div>
+                </div>
+              ) : insightsError && !insights ? (
+                <div className="mt-5">
+                  <ErrorState message={insightsError} onRetry={loadAiInsights} />
+                </div>
+              ) : insights ? (
+                <>
+                  {/* 3-Metric Recruiter Scoreboard: Match %, Improve %, Selection Chance % */}
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.05] p-3.5 dark:border-emerald-500/20 dark:bg-emerald-500/[0.07]">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                        <span>Profile Match</span>
+                        <span className="text-sm font-extrabold">{insights.matchPercentage}%</span>
+                      </div>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-emerald-500/20">
+                        <div
+                          className="h-full rounded-full bg-emerald-500 transition-all duration-700"
+                          style={{ width: `${insights.matchPercentage}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#D6952F]/35 bg-[#D6952F]/[0.06] p-3.5 dark:border-[#D6952F]/25 dark:bg-[#D6952F]/[0.08]">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-[#B37517] dark:text-[#F0C27B]">
+                        <span>Need to Improve</span>
+                        <span className="text-sm font-extrabold">
+                          {insights.improvementNeededPercentage}%
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#D6952F]/20">
+                        <div
+                          className="h-full rounded-full bg-[#D6952F] transition-all duration-700"
+                          style={{ width: `${insights.improvementNeededPercentage}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#061B36]/15 bg-[#061B36]/[0.04] p-3.5 dark:border-white/15 dark:bg-white/[0.05]">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-[#061B36] dark:text-white">
+                        <span>Selection Chance</span>
+                        <span className="text-sm font-extrabold">
+                          {insights.selectionChancePercentage}% · {insights.selectionChanceLabel}
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#061B36]/15 dark:bg-white/15">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#061B36] to-[#D6952F] transition-all duration-700 dark:from-[#D6952F] dark:to-[#F0C27B]"
+                          style={{ width: `${insights.selectionChancePercentage}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="mt-3 rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-3.5 py-2.5 text-xs font-medium text-[#061B36] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-slate-200">
+                    <span className="font-bold text-[#B37517] dark:text-[#F0C27B]">
+                      AI Verdict:{' '}
+                    </span>
+                    {insights.readinessSummary}
+                  </p>
+
+                  {/* Clear 2-Column Comparison: Matching vs Missing in Resume */}
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {/* Matching in Resume */}
+                    <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.04] p-4 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06]">
+                      <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                        <HiCheckBadge className="h-4 w-4 shrink-0" />
+                        Matching in Your Resume
+                      </h3>
+                      <ul className="mt-2.5 space-y-2">
+                        {insights.matchingInResume.map((point) => (
+                          <li
+                            key={point}
+                            className="flex items-start gap-2 text-xs font-medium leading-snug text-[#061B36] dark:text-slate-200"
+                          >
+                            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Missing in Resume */}
+                    <div className="rounded-2xl border border-[#D6952F]/35 bg-[#D6952F]/[0.05] p-4 dark:border-[#D6952F]/25 dark:bg-[#D6952F]/[0.07]">
+                      <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#B37517] dark:text-[#F0C27B]">
+                        <HiSparkles className="h-4 w-4 shrink-0" />
+                        Missing / Add to Resume
+                      </h3>
+                      <ul className="mt-2.5 space-y-2">
+                        {insights.missingInResume.map((point) => (
+                          <li
+                            key={point}
+                            className="flex items-start gap-2 text-xs font-medium leading-snug text-[#061B36] dark:text-slate-200"
+                          >
+                            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D6952F]" />
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* Senior Recruiter Resume Improvement Plan */}
+                  <div className="mt-5">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#061B36] dark:text-[#F0C27B]">
+                      Resume Improvement Plan
+                    </h3>
+                    <div className="mt-3 space-y-3">
+                      {insights.profileEnhancements.map((item) => (
+                        <div
+                          key={item.title}
+                          className="rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 dark:border-[#1E3557] dark:bg-[#081B33]"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#061B36] dark:text-white">
+                              <HiCheckBadge className="h-4 w-4 shrink-0 text-emerald-600" />
+                              <span>{item.title}</span>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                item.impact === 'High'
+                                  ? 'bg-[#D6952F]/15 text-[#9C6424] dark:text-[#F0C27B]'
+                                  : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                              }`}
+                            >
+                              {item.impact} Impact
+                            </span>
+                          </div>
+                          <p className="mt-2 text-xs leading-relaxed text-[#4A5568] dark:text-slate-300">
+                            {item.action}
+                          </p>
+                          {item.exampleText && (
+                            <div className="mt-2.5 rounded-xl border border-dashed border-[#D6952F]/40 bg-white px-3 py-2 text-[11px] leading-relaxed text-[#061B36] dark:border-[#D6952F]/30 dark:bg-[#0E2340] dark:text-slate-200">
+                              <span className="font-bold text-[#B37517] dark:text-[#F0C27B]">
+                                Suggested CV Wording:{' '}
+                              </span>
+                              {item.exampleText}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : null}
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D6952F]/30 bg-[#FFF9ED] p-4 dark:border-[#D6952F]/25 dark:bg-[#081B33]">
                 <div className="flex items-center gap-2.5">
@@ -608,7 +673,7 @@ export default function DashboardOpportunityWorkspacePage() {
           </main>
 
           {/* ───────────────────────────────────────────────────────────
-              RIGHTMOST COLUMN: RECOMMENDED SKILLS & COURSES
+              RIGHTMOST COLUMN: AI RECOMMENDED SKILLS & COURSES
               ─────────────────────────────────────────────────────────── */}
           <aside className="space-y-4 lg:col-span-3 lg:sticky lg:top-20">
             {/* Recommended Skills */}
@@ -622,22 +687,30 @@ export default function DashboardOpportunityWorkspacePage() {
                     Recommended Skills
                   </h3>
                   <p className="text-[11px] text-[#8C9AC0]">
-                    High-signal competencies for this role
+                    AI-matched competencies for this role
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {skills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-semibold text-[#061B36] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-slate-200"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#D6952F]" />
-                    {skill}
-                  </span>
-                ))}
-              </div>
+              {insightsLoading && !insights ? (
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  <Skeleton className="h-7 w-28 rounded-full" />
+                  <Skeleton className="h-7 w-24 rounded-full" />
+                  <Skeleton className="h-7 w-32 rounded-full" />
+                </div>
+              ) : (
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {(insights?.recommendedSkills || []).map((skill) => (
+                    <span
+                      key={skill}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-semibold text-[#061B36] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-slate-200"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#D6952F]" />
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              )}
             </Card>
 
             {/* Recommended Courses */}
@@ -650,36 +723,44 @@ export default function DashboardOpportunityWorkspacePage() {
                   <h3 className="text-sm font-extrabold text-[#061B36] dark:text-white">
                     Recommended Courses
                   </h3>
-                  <p className="text-[11px] text-[#8C9AC0]">
-                    Curated executive upskilling
-                  </p>
+                  <p className="text-[11px] text-[#8C9AC0]">AI-curated executive upskilling</p>
                 </div>
               </div>
 
-              <div className="mt-4 space-y-3">
-                {courses.map((course) => (
-                  <a
-                    key={course.title}
-                    href={`https://www.coursera.org/search?query=${encodeURIComponent(course.query)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group block rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-3.5 transition hover:border-[#D6952F] hover:bg-white dark:border-[#1E3557] dark:bg-[#081B33] dark:hover:bg-[#0C2240]"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-xs font-bold leading-snug text-[#061B36] group-hover:text-[#D6952F] dark:text-white">
-                        {course.title}
+              {insightsLoading && !insights ? (
+                <div className="mt-4 space-y-3">
+                  <Skeleton className="h-24 rounded-2xl" />
+                  <Skeleton className="h-24 rounded-2xl" />
+                </div>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {(insights?.recommendedCourses || []).map((course) => (
+                    <a
+                      key={course.title}
+                      href={`https://www.coursera.org/search?query=${encodeURIComponent(course.searchQuery)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-3.5 transition hover:border-[#D6952F] hover:bg-white dark:border-[#1E3557] dark:bg-[#081B33] dark:hover:bg-[#0C2240]"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-bold leading-snug text-[#061B36] group-hover:text-[#D6952F] dark:text-white">
+                          {course.title}
+                        </p>
+                        <HiArrowTopRightOnSquare className="h-3.5 w-3.5 shrink-0 text-[#8C9AC0] group-hover:text-[#D6952F]" />
+                      </div>
+                      <p className="mt-1 text-[11px] font-medium text-[#5B6479] dark:text-slate-400">
+                        {course.provider}
                       </p>
-                      <HiArrowTopRightOnSquare className="h-3.5 w-3.5 shrink-0 text-[#8C9AC0] group-hover:text-[#D6952F]" />
-                    </div>
-                    <p className="mt-1 text-[11px] font-medium text-[#5B6479] dark:text-slate-400">
-                      {course.provider}
-                    </p>
-                    <span className="mt-2 inline-block rounded-md bg-[#D6952F]/12 px-2 py-0.5 text-[10px] font-bold text-[#9C6424] dark:text-[#F0C27B]">
-                      {course.duration}
-                    </span>
-                  </a>
-                ))}
-              </div>
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-[#5B6479] dark:text-slate-300">
+                        {course.reason}
+                      </p>
+                      <span className="mt-2 inline-block rounded-md bg-[#D6952F]/12 px-2 py-0.5 text-[10px] font-bold text-[#9C6424] dark:text-[#F0C27B]">
+                        {course.duration}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              )}
             </Card>
           </aside>
         </div>

@@ -2,9 +2,10 @@
 
 import { useState, useMemo, useEffect, useCallback, useRef, type MouseEvent } from 'react';
 import Link from 'next/link';
-import { Opportunity, Vault, OpportunityQuery, PaginatedResult } from '@/lib/types';
+import { Country, State, City } from 'country-state-city';
+import { Opportunity, Vault, VaultOpportunityCount, OpportunityQuery, PaginatedResult } from '@/lib/types';
 import { Skeleton, ErrorState } from '@/components/ui';
-import { fetchOpportunities } from '@/lib/services';
+import { fetchOpportunities, fetchVaultOpportunityCounts } from '@/lib/services';
 import Eyebrow from './Eyebrow';
 import ScrollReveal from './ScrollReveal';
 import PreviewOpportunityCard3D from './PreviewOpportunityCard3D';
@@ -23,6 +24,8 @@ import {
   HiGlobeAlt,
   HiBanknotes,
   HiCursorArrowRays,
+  HiMagnifyingGlass,
+  HiChevronDown,
 } from 'react-icons/hi2';
 
 const COUNTRY_FLAGS: Record<string, string> = {
@@ -52,7 +55,6 @@ const TABS: { key: PreviewTab; label: string; badge?: string; icon?: React.React
   {
     key: 'london',
     label: 'London Opportunities',
-    badge: '10 Mandates',
     icon: <HiMapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
   },
   {
@@ -72,266 +74,6 @@ const TABS: { key: PreviewTab; label: string; badge?: string; icon?: React.React
     icon: <HiMapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
   },
 ];
-
-/** Curated London Executive Mandates (MOM Alignment: ~10 London opportunities) */
-const CURATED_LONDON_OPPORTUNITIES = [
-  {
-    id: 'ldn-curated-01',
-    title: 'Director of Artificial Intelligence & Cloud Platforms',
-    company: 'Tier-1 FinTech Group',
-    location: 'Canary Wharf, London',
-    country: 'United Kingdom',
-    employmentType: 'Full-time · Hybrid',
-    industry: 'Technology & Cloud',
-    minExperience: 12,
-    maxExperience: 18,
-    salary: '£145,000 – £175,000 / yr',
-    currency: 'GBP',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'recruitment.exec@fintech-global.co.uk',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
-    experienceText: '12–18 yrs',
-  },
-  {
-    id: 'ldn-curated-02',
-    title: 'VP of Global Quantitative Strategy & Risk Analytics',
-    company: 'Global Investment Bank',
-    location: 'City of London, London',
-    country: 'United Kingdom',
-    employmentType: 'Full-time · On-site',
-    industry: 'Investment Banking',
-    minExperience: 14,
-    maxExperience: 20,
-    salary: '£160,000 – £210,000 / yr',
-    currency: 'GBP',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'emea.talent@ib-investments.co.uk',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-    experienceText: '14+ yrs',
-  },
-  {
-    id: 'ldn-curated-03',
-    title: 'Head of Private Equity & M&A Operations',
-    company: 'Mayfair Asset Management Advisory',
-    location: 'Mayfair, London',
-    country: 'United Kingdom',
-    employmentType: 'Full-time · Hybrid',
-    industry: 'Private Equity',
-    minExperience: 10,
-    maxExperience: 16,
-    salary: '£135,000 – £165,000 / yr',
-    currency: 'GBP',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'careers@mayfaircapital.co.uk',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 36).toISOString(),
-    experienceText: '10–16 yrs',
-  },
-  {
-    id: 'ldn-curated-04',
-    title: 'Principal Enterprise Solutions Architect (Cloud SaaS)',
-    company: 'Enterprise Infrastructure Systems',
-    location: 'Shoreditch, London',
-    country: 'United Kingdom',
-    employmentType: 'Full-time · Hybrid',
-    industry: 'Software & SaaS',
-    minExperience: 8,
-    maxExperience: 15,
-    salary: '£115,000 – £140,000 / yr',
-    currency: 'GBP',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'uk.hiring@cloudscale.io',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(),
-    experienceText: '8–15 yrs',
-  },
-  {
-    id: 'ldn-curated-05',
-    title: 'Senior Legal Counsel (EMEA Commercial & Technology)',
-    company: 'Global Advisory & Tech Partners',
-    location: 'Holborn, London',
-    country: 'United Kingdom',
-    employmentType: 'Full-time · Hybrid',
-    industry: 'Legal & Compliance',
-    minExperience: 9,
-    maxExperience: 15,
-    salary: '£125,000 – £150,000 / yr',
-    currency: 'GBP',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'legal.exec@emeapartners.com',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 60).toISOString(),
-    experienceText: '9+ yrs',
-  },
-  {
-    id: 'ldn-curated-06',
-    title: 'Global Head of Strategic Talent Acquisition',
-    company: 'FTSE 100 Management Consulting',
-    location: 'Westminster, London',
-    country: 'United Kingdom',
-    employmentType: 'Full-time · Hybrid',
-    industry: 'Consulting & Human Capital',
-    minExperience: 10,
-    maxExperience: 17,
-    salary: '£95,000 – £125,000 / yr',
-    currency: 'GBP',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'leadership@ukconsulting.com',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(),
-    experienceText: '10–17 yrs',
-  },
-  {
-    id: 'ldn-curated-07',
-    title: 'Chief of Staff to Group Executive Board',
-    company: 'High-Growth Tech Scale-Up',
-    location: 'Soho, London',
-    country: 'United Kingdom',
-    employmentType: 'Full-time · On-site',
-    industry: 'Executive Leadership',
-    minExperience: 7,
-    maxExperience: 12,
-    salary: '£90,000 – £120,000 / yr',
-    currency: 'GBP',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'board.office@scaleupgrowth.co.uk',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 84).toISOString(),
-    experienceText: '7–12 yrs',
-  },
-  {
-    id: 'ldn-curated-08',
-    title: 'Director of ESG & Sustainable Investments Strategy',
-    company: 'European Institutional Fund',
-    location: 'Victoria, London',
-    country: 'United Kingdom',
-    employmentType: 'Full-time · Hybrid',
-    industry: 'ESG & Sustainability',
-    minExperience: 11,
-    maxExperience: 18,
-    salary: '£120,000 – £145,000 / yr',
-    currency: 'GBP',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'sustainability@eurofund.org',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 96).toISOString(),
-    experienceText: '11+ yrs',
-  },
-  {
-    id: 'ldn-curated-09',
-    title: 'Senior Cybersecurity & CISO Office Advisory Lead',
-    company: 'Global Risk & Assurance Network',
-    location: 'London Bridge, London',
-    country: 'United Kingdom',
-    employmentType: 'Full-time · Hybrid',
-    industry: 'Information Security',
-    minExperience: 9,
-    maxExperience: 16,
-    salary: '£115,000 – £140,000 / yr',
-    currency: 'GBP',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'security.leads@risknetwork.co.uk',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 110).toISOString(),
-    experienceText: '9–16 yrs',
-  },
-  {
-    id: 'ldn-curated-10',
-    title: 'Principal Product Director (Enterprise AI & Workflow)',
-    company: 'Next-Gen Enterprise Automation',
-    location: 'King’s Cross, London',
-    country: 'United Kingdom',
-    employmentType: 'Full-time · Hybrid',
-    industry: 'Product Management',
-    minExperience: 12,
-    maxExperience: 18,
-    salary: '£130,000 – £160,000 / yr',
-    currency: 'GBP',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'product.exec@nextgenautomation.co.uk',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 120).toISOString(),
-    experienceText: '12+ yrs',
-  },
-] as Opportunity[];
-
-/** Curated UAE Executive Roles */
-const CURATED_UAE_OPPORTUNITIES = [
-  {
-    id: 'uae-curated-01',
-    title: 'Head of Private Wealth & Family Office Investments',
-    company: 'DIFC Asset Management Group',
-    location: 'DIFC, Dubai',
-    country: 'United Arab Emirates',
-    employmentType: 'Full-time · On-site',
-    industry: 'Wealth & Asset Management',
-    minExperience: 12,
-    maxExperience: 20,
-    salary: 'AED 50,000 – 75,000 / mo (Tax-Free)',
-    currency: 'AED',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'difc.careers@wealthadvisory.ae',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(),
-    experienceText: '12+ yrs',
-  },
-  {
-    id: 'uae-curated-02',
-    title: 'VP of Energy Transition & Infrastructure Projects',
-    company: 'Sovereign Energy Holding',
-    location: 'Abu Dhabi ADGM',
-    country: 'United Arab Emirates',
-    employmentType: 'Full-time · On-site',
-    industry: 'Energy & Infrastructure',
-    minExperience: 14,
-    maxExperience: 22,
-    salary: 'AED 60,000 – 85,000 / mo (Tax-Free)',
-    currency: 'AED',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'infra.talent@energyholding.ae',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 30).toISOString(),
-    experienceText: '14+ yrs',
-  },
-  {
-    id: 'uae-curated-03',
-    title: 'Senior Director of Digital Transformation & Cloud',
-    company: 'GCC Regional Conglomerate',
-    location: 'Downtown Dubai, Dubai',
-    country: 'United Arab Emirates',
-    employmentType: 'Full-time · Hybrid',
-    industry: 'Enterprise Technology',
-    minExperience: 11,
-    maxExperience: 18,
-    salary: 'AED 45,000 – 65,000 / mo (Tax-Free)',
-    currency: 'AED',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'digital.exec@conglomerategroup.ae',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 42).toISOString(),
-    experienceText: '11–18 yrs',
-  },
-  {
-    id: 'uae-curated-04',
-    title: 'Regional Supply Chain & Trade Logistics Director',
-    company: 'Middle East Logistics Network',
-    location: 'Jebel Ali, Dubai',
-    country: 'United Arab Emirates',
-    employmentType: 'Full-time · On-site',
-    industry: 'Logistics & Supply Chain',
-    minExperience: 12,
-    maxExperience: 19,
-    salary: 'AED 40,000 – 60,000 / mo (Tax-Free)',
-    currency: 'AED',
-    category: 'EXECUTIVE',
-    status: 'ACTIVE',
-    applicationContact: 'careers@tradecorridor.ae',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 55).toISOString(),
-    experienceText: '12+ yrs',
-  },
-] as Opportunity[];
 
 function formatAgo(dateString?: string | null): string {
   if (!dateString) return 'Recent';
@@ -364,11 +106,11 @@ function formatExp(o: Opportunity): string {
 
 const ROI_CARDS = [
   {
-    icon: <HiBanknotes className="h-5 w-5" aria-hidden="true" />,
-    badge: '95% Cost Savings',
-    title: 'Zero 25% Agency Cut',
+    icon: <HiBriefcase className="h-5 w-5" aria-hidden="true" />,
+    badge: 'All-in-One Access',
+    title: 'One Platform, Multiple Opportunities',
     description:
-      'Traditional UK and UAE headhunters charge companies 20%–25% of your annual salary (£30,000+ on a £120k role), slowing hiring decisions. Gravitas Edge connects you directly to corporate hiring directors.',
+      'Access curated leadership, specialist, and executive roles across industries and seniority bands from one unified platform—no need to juggle scattered job boards or agencies.',
   },
   {
     icon: <HiGlobeAlt className="h-5 w-5" aria-hidden="true" />,
@@ -485,113 +227,275 @@ export default function LiveFreePreview({
   onRetry: () => void;
 }) {
   const [activeTab, setActiveTab] = useState<PreviewTab>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [debouncedPlace, setDebouncedPlace] = useState('');
+  const [placeDropdownOpen, setPlaceDropdownOpen] = useState(false);
+  const [selectedVaultId, setSelectedVaultId] = useState<string>('');
+  const [vaultCounts, setVaultCounts] = useState<VaultOpportunityCount[]>([]);
+  const [allPublishedTotal, setAllPublishedTotal] = useState<number | null>(null);
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const [totalMatches, setTotalMatches] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unlockOpportunity, setUnlockOpportunity] = useState<Opportunity | null>(null);
 
-  const inFlightRef = useRef<Promise<void> | null>(null);
+  const requestIdRef = useRef(0);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+  const placeBoxRef = useRef<HTMLDivElement | null>(null);
 
-  const loadOpportunities = useCallback(async (opts: OpportunityQuery) => {
-    if (inFlightRef.current) return;
-
-    setLoading(true);
-    setError(null);
-
-    const promise = fetchOpportunities(opts)
-      .then((data: PaginatedResult<Opportunity>) => {
-        setOpportunities(data.items);
-      })
-      .catch((e) => {
-        setError(e?.message || 'Failed to load opportunities');
-        setOpportunities([]);
-      })
-      .finally(() => {
-        setLoading(false);
-        inFlightRef.current = null;
-      });
-
-    inFlightRef.current = promise;
-    await promise;
+  useEffect(() => {
+    const handleClickOutside = (e: globalThis.MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchDropdownOpen(false);
+      }
+      if (placeBoxRef.current && !placeBoxRef.current.contains(e.target as Node)) {
+        setPlaceDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedPlace(placeQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [placeQuery]);
+
+  useEffect(() => {
+    fetchVaultOpportunityCounts()
+      .then((rows) => {
+        if (Array.isArray(rows)) {
+          setVaultCounts(rows);
+        }
+      })
+      .catch(() => {
+        // Non-blocking: falls back gracefully if counts endpoint is unavailable
+      });
+  }, []);
+
+  const loadOpportunities = useCallback(async (opts: OpportunityQuery) => {
+    const reqId = ++requestIdRef.current;
+    setLoading(true);
+    setError(null);
+
+    try {
+      const data: PaginatedResult<Opportunity> = await fetchOpportunities(opts);
+      if (reqId !== requestIdRef.current) return;
+      setOpportunities(data.items || []);
+      const total = data?.meta?.totalItems ?? null;
+      setTotalMatches(total);
+      if (!opts.search && !opts.vaultId && total !== null) {
+        setAllPublishedTotal(total);
+      }
+    } catch (e: unknown) {
+      if (reqId !== requestIdRef.current) return;
+      setError(e instanceof Error ? e.message : 'Failed to load opportunities');
+      setOpportunities([]);
+      setTotalMatches(null);
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const combinedSearch = [debouncedSearch, debouncedPlace].filter(Boolean).join(' ');
     loadOpportunities({
       page: 1,
-      limit: 30,
+      limit: 18,
+      search: combinedSearch || undefined,
+      vaultId: selectedVaultId || undefined,
       sortBy: 'createdAt',
       sortOrder: 'desc',
     });
-  }, [loadOpportunities]);
+  }, [loadOpportunities, debouncedSearch, debouncedPlace, selectedVaultId]);
 
   const filteredOpportunities = useMemo(() => {
     if (activeTab === 'london') {
-      // 1. Gather any live London opportunities from DB
-      const liveLondon = opportunities.filter((o) => {
-        const country = (o.country || '').toLowerCase();
-        const loc = (o.location || '').toLowerCase();
-        return (
-          country.includes('kingdom') ||
-          country === 'gb' ||
-          country === 'uk' ||
-          loc.includes('london')
-        );
-      });
-      // 2. Combine with curated London roles to ensure exactly ~10 London opportunities are presented as discussed in the MOM
-      const combined = [...liveLondon];
-      const liveIds = new Set(liveLondon.map((o) => o.id));
-      for (const curated of CURATED_LONDON_OPPORTUNITIES) {
-        if (!liveIds.has(curated.id)) {
-          combined.push(curated);
-        }
-        if (combined.length >= 10) break;
-      }
-      return combined.slice(0, 10);
+      return opportunities
+        .filter((o) => {
+          const country = (o.country || '').toLowerCase();
+          const loc = (o.location || '').toLowerCase();
+          return (
+            country.includes('kingdom') ||
+            country === 'gb' ||
+            country === 'uk' ||
+            loc.includes('london')
+          );
+        })
+        .slice(0, 9);
     }
 
     if (activeTab === 'uae') {
-      // 1. Gather any live UAE opportunities from DB
-      const liveUae = opportunities.filter((o) => {
-        const country = (o.country || '').toLowerCase();
-        const loc = (o.location || '').toLowerCase();
-        return (
-          country.includes('emirates') ||
-          country === 'uae' ||
-          country === 'ae' ||
-          loc.includes('dubai') ||
-          loc.includes('abu dhabi')
-        );
-      });
-      // 2. Combine with curated UAE roles
-      const combined = [...liveUae];
-      const liveIds = new Set(liveUae.map((o) => o.id));
-      for (const curated of CURATED_UAE_OPPORTUNITIES) {
-        if (!liveIds.has(curated.id)) {
-          combined.push(curated);
-        }
-      }
-      return combined.slice(0, 8);
-    }
-
-    if (activeTab === 'global') {
-      if (opportunities.length < 6) {
-        return [
-          ...opportunities,
-          ...CURATED_LONDON_OPPORTUNITIES.slice(0, 3),
-          ...CURATED_UAE_OPPORTUNITIES.slice(0, 3),
-        ].slice(0, 9);
-      }
-      return opportunities.slice(0, 9);
+      return opportunities
+        .filter((o) => {
+          const country = (o.country || '').toLowerCase();
+          const loc = (o.location || '').toLowerCase();
+          return (
+            country.includes('emirates') ||
+            country === 'uae' ||
+            country === 'ae' ||
+            loc.includes('dubai') ||
+            loc.includes('abu dhabi')
+          );
+        })
+        .slice(0, 9);
     }
 
     if (activeTab === 'apac') {
       const apacSet = new Set(['singapore', 'india', 'australia', 'japan', 'hong kong', 'malaysia']);
-      return opportunities.filter((o) => apacSet.has((o.country || '').toLowerCase())).slice(0, 6);
+      return opportunities.filter((o) => apacSet.has((o.country || '').toLowerCase())).slice(0, 9);
     }
 
-    // Default 'all':
     return opportunities.slice(0, 9);
   }, [opportunities, activeTab]);
+
+  const allCountries = useMemo(() => Country.getAllCountries(), []);
+  const allStates = useMemo(() => State.getAllStates(), []);
+  const allCities = useMemo(() => City.getAllCities(), []);
+
+  const filteredWorldPlaces = useMemo(() => {
+    const q = placeQuery.trim().toLowerCase();
+    if (!q) return [];
+
+    const results: { label: string; sublabel: string; value: string; icon: string }[] = [];
+    const seen = new Set<string>();
+    const countryMap = new Map(allCountries.map((c) => [c.isoCode, c]));
+
+    // 1. Live places from loaded opportunities (cities, regions, countries)
+    for (const o of opportunities) {
+      for (const raw of [o.location, o.country]) {
+        const val = (raw || '').trim();
+        if (val && val.toLowerCase().includes(q)) {
+          const key = val.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            results.push({
+              label: val,
+              sublabel: 'Active Role Location',
+              value: val,
+              icon: '📍',
+            });
+          }
+        }
+        if (results.length >= 40) break;
+      }
+      if (results.length >= 40) break;
+    }
+
+    // 2. Countries worldwide
+    for (const c of allCountries) {
+      if (c.name.toLowerCase().includes(q)) {
+        const key = c.name.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          results.push({
+            label: c.name,
+            sublabel: 'Country',
+            value: c.name,
+            icon: c.flag || '🌐',
+          });
+        }
+      }
+      if (results.length >= 40) break;
+    }
+
+    // 3. States / Regions & Cities worldwide (2+ chars)
+    if (q.length >= 2 && results.length < 40) {
+      for (const s of allStates) {
+        if (s.name.toLowerCase().includes(q)) {
+          const parent = countryMap.get(s.countryCode);
+          const key = `${s.name.toLowerCase()}|${s.countryCode}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            results.push({
+              label: s.name,
+              sublabel: parent ? parent.name : s.countryCode,
+              value: s.name,
+              icon: parent?.flag || '📍',
+            });
+          }
+        }
+        if (results.length >= 40) break;
+      }
+    }
+
+    if (q.length >= 2 && results.length < 40) {
+      for (const city of allCities) {
+        if (city.name.toLowerCase().includes(q)) {
+          const parent = countryMap.get(city.countryCode);
+          const key = `${city.name.toLowerCase()}|${city.countryCode}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            results.push({
+              label: city.name,
+              sublabel: parent ? parent.name : city.countryCode,
+              value: city.name,
+              icon: parent?.flag || '🏙️',
+            });
+          }
+        }
+        if (results.length >= 40) break;
+      }
+    }
+
+    return results;
+  }, [allCountries, allStates, allCities, opportunities, placeQuery]);
+
+  const searchAllHref = useMemo(() => {
+    const params = new URLSearchParams();
+    if (selectedVaultId) params.set('vaultId', selectedVaultId);
+
+    const roleText = searchQuery.trim();
+    const placeText = placeQuery.trim();
+    const matchedCountry = placeText
+      ? allCountries.find((c) => c.name.toLowerCase() === placeText.toLowerCase())
+      : undefined;
+
+    if (matchedCountry) {
+      params.set('country', matchedCountry.name);
+      if (roleText) params.set('search', roleText);
+    } else {
+      const combined = [roleText, placeText].filter(Boolean).join(' ');
+      if (combined) params.set('search', combined);
+    }
+
+    if (!placeText) {
+      if (activeTab === 'london') params.set('country', 'United Kingdom');
+      else if (activeTab === 'uae') params.set('country', 'United Arab Emirates');
+      else if (activeTab === 'global') params.set('category', 'GLOBAL');
+    }
+
+    const qs = params.toString();
+    return qs ? `/opportunities?${qs}` : '/opportunities';
+  }, [selectedVaultId, searchQuery, placeQuery, activeTab, allCountries]);
+
+  const liveSearchOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const titles: string[] = [];
+    for (const o of opportunities) {
+      const t = (o.title || '').trim();
+      if (t && !seen.has(t.toLowerCase())) {
+        seen.add(t.toLowerCase());
+        titles.push(t);
+      }
+      if (titles.length >= 10) break;
+    }
+    return titles;
+  }, [opportunities]);
 
   return (
     <section id="preview" className="relative py-[72px] bg-[#FEFDF9] dark:bg-[#06142A] scroll-mt-20">
@@ -608,110 +512,343 @@ export default function LiveFreePreview({
             </span>
           </div>
           <h2 className="mt-2 font-bold tracking-[-0.02em] text-[#061B36] dark:text-[#F2F5FA] text-[clamp(1.7rem,3.4vw,2.5rem)] leading-[1.15] mb-2 font-sans">
-            Recently Added Opportunities
+            Explore &amp; Search Opportunities
           </h2>
           <p className="text-[#5B6479] dark:text-[#93A3BE] text-[1.05rem] max-w-[660px] mx-auto leading-[1.55]">
-            A live preview of opportunities active across our career vaults right now. Direct recruiter contacts and full application details unlock with access.
+            Search any live role across our career vaults by title, location, salary, or experience. Select a vault stat card below to filter instantly.
           </p>
         </ScrollReveal>
 
-        {/* Quick Corridor Filter Shortcuts */}
-        <ScrollReveal delay={100}>
-          <div className="flex items-center justify-center gap-2 flex-wrap mt-6 mb-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#D6952F] mr-1">
-            Priority Corridors:
-          </span>
-          <button
-            type="button"
-            onClick={() => setActiveTab('london')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border cursor-pointer ${
-              activeTab === 'london'
-                ? 'bg-[#061B36] text-[#E3B968] border-[#D6952F] shadow-sm dark:bg-[#D6952F] dark:text-[#061B36]'
-                : 'bg-white dark:bg-[#0C1E38] text-content border-line hover:border-[#D6952F]/70'
-            }`}
-          >
-            <HiMapPin
-              className={`h-3.5 w-3.5 shrink-0 ${
-                activeTab === 'london' ? 'text-current' : 'text-[#D6952F]'
-              }`}
-              aria-hidden="true"
-            />
-            <span>London Opportunities (10)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('uae')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border cursor-pointer ${
-              activeTab === 'uae'
-                ? 'bg-[#061B36] text-[#E3B968] border-[#D6952F] shadow-sm dark:bg-[#D6952F] dark:text-[#061B36]'
-                : 'bg-white dark:bg-[#0C1E38] text-content border-line hover:border-[#D6952F]/70'
-            }`}
-          >
-            <HiBuildingOffice2
-              className={`h-3.5 w-3.5 shrink-0 ${
-                activeTab === 'uae' ? 'text-current' : 'text-[#D6952F]'
-              }`}
-              aria-hidden="true"
-            />
-            <span>UAE &amp; GCC (Dubai / ADGM)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('global')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all border cursor-pointer ${
-              activeTab === 'global'
-                ? 'bg-[#061B36] text-[#E3B968] border-[#D6952F] shadow-sm dark:bg-[#D6952F] dark:text-[#061B36]'
-                : 'bg-white dark:bg-[#0C1E38] text-content border-line hover:border-[#D6952F]/70'
-            }`}
-          >
-            <HiGlobeAlt
-              className={`h-3.5 w-3.5 shrink-0 ${
-                activeTab === 'global' ? 'text-current' : 'text-[#D6952F]'
-              }`}
-              aria-hidden="true"
-            />
-            <span>All International</span>
-          </button>
-        </div>
-        </ScrollReveal>
-
-        {/* Filter Segmented Tabs */}
-        <ScrollReveal delay={140}>
-          <div className="flex gap-2 justify-center flex-wrap my-[20px]">
-          {TABS.map((t) => {
-            const isSelected = activeTab === t.key;
-            return (
+        {/* Vault Stat Cards — All Opportunities + Vault Breakdown */}
+        {vaultCounts.length > 0 && (
+          <ScrollReveal delay={70}>
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
               <button
-                key={t.key}
                 type="button"
-                onClick={() => setActiveTab(t.key)}
-                className={`inline-flex items-center gap-2 rounded-xl py-2 px-4 text-xs font-bold transition-all shadow-sm cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#061B36] text-white shadow-md dark:bg-[#D6952F] dark:text-[#061B36]'
-                    : 'bg-white dark:bg-[#0C1E38] border border-[#E9E5DC] dark:border-[#1E3557] text-[#061B36] dark:text-[#F2F5FA] hover:border-[#D6952F]/60 hover:bg-[#F8F7F3] dark:hover:bg-[#10243E]'
+                onClick={() => setSelectedVaultId('')}
+                className={`group relative overflow-hidden rounded-2xl border bg-white px-3.5 py-3.5 text-center transition-all duration-200 cursor-pointer dark:bg-[#0C1E38] ${
+                  selectedVaultId === ''
+                    ? 'border-[#D6952F] ring-2 ring-[#D6952F]/25 shadow-[0_12px_26px_-10px_rgba(214,149,47,0.42)] -translate-y-0.5'
+                    : 'border-[#E9E5DC] hover:border-[#D6952F]/60 hover:-translate-y-0.5 hover:shadow-sm dark:border-[#1E3557]'
                 }`}
               >
-                {isSelected && <span className="h-1.5 w-1.5 rounded-full bg-[#D6952F] dark:bg-[#061B36]" />}
-                {t.icon && (
-                  <span className={isSelected ? 'text-[#E3B968] dark:text-[#061B36]' : 'text-[#D6952F]'}>
-                    {t.icon}
+                <div
+                  className={`absolute inset-x-0 top-0 h-0.5 transition-opacity ${
+                    selectedVaultId === ''
+                      ? 'bg-gradient-to-r from-[#061B36] via-[#D6952F] to-[#061B36] opacity-100'
+                      : 'bg-[#D6952F]/40 opacity-0 group-hover:opacity-100'
+                  }`}
+                />
+                <div className="flex items-center justify-center gap-1.5">
+                  {selectedVaultId === '' && (
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D6952F]" />
+                  )}
+                  <span className="truncate text-[11px] font-bold text-[#061B36] dark:text-white">
+                    All Opportunities
                   </span>
-                )}
-                <span>{t.label}</span>
-                {t.badge && (
-                  <span
-                    className={`ml-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
-                      isSelected
-                        ? 'bg-[#D6952F] text-[#061B36] dark:bg-[#061B36] dark:text-[#E3B968]'
-                        : 'bg-[#D6952F]/15 text-[#D6952F]'
+                </div>
+                <div className="my-2 h-px bg-[#F0ECE1] dark:bg-white/10" />
+                <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#061B36] dark:text-[#F0C27B]">
+                  {(
+                    allPublishedTotal ??
+                    vaultCounts.reduce((sum, item) => sum + item.count, 0)
+                  ).toLocaleString()}
+                </div>
+                <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5B6479] dark:text-slate-400">
+                  TOTAL JOBS
+                </div>
+              </button>
+
+              {vaultCounts.map((vc) => {
+                const isActive = selectedVaultId === vc.vaultId;
+                return (
+                  <button
+                    key={vc.vaultId}
+                    type="button"
+                    onClick={() =>
+                      setSelectedVaultId((prev) => (prev === vc.vaultId ? '' : vc.vaultId))
+                    }
+                    className={`group relative overflow-hidden rounded-2xl border bg-white px-3.5 py-3.5 text-center transition-all duration-200 cursor-pointer dark:bg-[#0C1E38] ${
+                      isActive
+                        ? 'border-[#D6952F] ring-2 ring-[#D6952F]/25 shadow-[0_12px_26px_-10px_rgba(214,149,47,0.42)] -translate-y-0.5'
+                        : 'border-[#E9E5DC] hover:border-[#D6952F]/60 hover:-translate-y-0.5 hover:shadow-sm dark:border-[#1E3557]'
                     }`}
                   >
-                    {t.badge}
-                  </span>
+                    <div
+                      className={`absolute inset-x-0 top-0 h-0.5 transition-opacity ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#061B36] via-[#D6952F] to-[#061B36] opacity-100'
+                          : 'bg-[#D6952F]/40 opacity-0 group-hover:opacity-100'
+                      }`}
+                    />
+                    <div className="flex items-center justify-center gap-1.5">
+                      {isActive && (
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D6952F]" />
+                      )}
+                      <span className="truncate text-[11px] font-bold text-[#061B36] dark:text-white">
+                        {vc.vaultName}
+                      </span>
+                    </div>
+                    <div className="my-2 h-px bg-[#F0ECE1] dark:bg-white/10" />
+                    <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#061B36] dark:text-[#F0C27B]">
+                      {vc.count.toLocaleString()}
+                    </div>
+                    <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5B6479] dark:text-slate-400">
+                      JOBS
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </ScrollReveal>
+        )}
+
+        {/* Unified Search (Searchbar + Viral Role Select Combobox) & Region Filter Console */}
+        <ScrollReveal delay={100} className="relative z-30">
+          <div className="mt-5 mb-7 rounded-2xl border border-[#E9E5DC] bg-white p-3.5 sm:p-4 shadow-sm dark:border-[#1E3557] dark:bg-[#0C1E38]">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div ref={searchBoxRef} className="relative flex-1">
+                <HiMagnifyingGlass
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8C9AC0]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onFocus={() => setSearchDropdownOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setSearchDropdownOpen(false);
+                  }}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setSearchDropdownOpen(true);
+                  }}
+                  placeholder="Search or select a trending role (e.g. CTO, VP Engineering, AI Architect)..."
+                  className="w-full rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] py-2.5 pl-10 pr-16 text-sm font-medium text-[#061B36] placeholder-[#8C9AC0] transition focus:border-[#D6952F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D6952F]/20 dark:border-[#1E3557] dark:bg-[#08172E] dark:text-white dark:focus:bg-[#08172E]"
+                />
+                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setDebouncedSearch('');
+                      }}
+                      aria-label="Clear search"
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-[#8C9AC0] hover:bg-slate-200/70 hover:text-[#061B36] dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                    >
+                      <HiXMark className="h-4 w-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSearchDropdownOpen((prev) => !prev)}
+                    aria-label="Toggle trending opportunities list"
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-[#5B6479] hover:bg-slate-200/70 hover:text-[#061B36] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                  >
+                    <HiChevronDown
+                      className={`h-4 w-4 transition-transform duration-200 ${
+                        searchDropdownOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {searchDropdownOpen && liveSearchOptions.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white shadow-xl dark:border-[#1E3557] dark:bg-[#0C1E38]">
+                    <div className="flex items-center justify-between border-b border-[#F0ECE1] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#9C6424] dark:border-white/10 dark:text-[#F0C27B]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <HiSparkles className="h-3.5 w-3.5 text-[#D6952F]" />
+                        Live Roles in Vaults
+                      </span>
+                      <span className="text-[10px] font-semibold text-[#8C9AC0] normal-case">
+                        Select or type to search
+                      </span>
+                    </div>
+                    <div className="max-h-60 overflow-y-auto p-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1">
+                      {liveSearchOptions.filter(
+                        (opt) =>
+                          !searchQuery.trim() ||
+                          opt.toLowerCase().includes(searchQuery.trim().toLowerCase()),
+                      ).map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery(option);
+                            setDebouncedSearch(option);
+                            setSearchDropdownOpen(false);
+                          }}
+                          className="flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#061B36] transition hover:bg-[#FAF8F5] hover:text-[#B37517] dark:text-slate-200 dark:hover:bg-[#13294B] dark:hover:text-[#F0C27B] cursor-pointer"
+                        >
+                          <span className="truncate">{option}</span>
+                          <HiArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6952F]" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
-              </button>
-            );
-          })}
+              </div>
+
+              {/* Place Searchbar + World Places Select Combobox */}
+              <div ref={placeBoxRef} className="relative sm:w-72 md:w-80">
+                <HiMapPin
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#D6952F]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={placeQuery}
+                  onFocus={() => {
+                    if (placeQuery.trim().length > 0) setPlaceDropdownOpen(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setPlaceDropdownOpen(false);
+                  }}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPlaceQuery(val);
+                    setPlaceDropdownOpen(val.trim().length > 0);
+                  }}
+                  placeholder="Place (country, state, city)..."
+                  className="w-full rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] py-2.5 pl-10 pr-10 text-sm font-medium text-[#061B36] placeholder-[#8C9AC0] transition focus:border-[#D6952F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D6952F]/20 dark:border-[#1E3557] dark:bg-[#08172E] dark:text-white dark:focus:bg-[#08172E]"
+                />
+                {placeQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaceQuery('');
+                      setDebouncedPlace('');
+                      setPlaceDropdownOpen(false);
+                    }}
+                    aria-label="Clear place filter"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full text-[#8C9AC0] hover:bg-slate-200/70 hover:text-[#061B36] dark:hover:bg-white/10 dark:hover:text-white cursor-pointer"
+                  >
+                    <HiXMark className="h-4 w-4" />
+                  </button>
+                )}
+
+                {placeDropdownOpen && placeQuery.trim().length > 0 && (
+                  <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white shadow-xl dark:border-[#1E3557] dark:bg-[#0C1E38]">
+                    <div className="flex items-center justify-between border-b border-[#F0ECE1] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#9C6424] dark:border-white/10 dark:text-[#F0C27B]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <HiGlobeAlt className="h-3.5 w-3.5 text-[#D6952F]" />
+                        All World Places
+                      </span>
+                      <span className="text-[10px] font-semibold text-[#8C9AC0] normal-case">
+                        {allCountries.length} countries
+                      </span>
+                    </div>
+                    <div className="max-h-60 overflow-y-auto p-1.5 space-y-0.5">
+                      {filteredWorldPlaces.length === 0 ? (
+                        <div className="px-3 py-3 text-center text-xs text-[#8C9AC0]">
+                          No matching places found.
+                        </div>
+                      ) : (
+                        filteredWorldPlaces.map((place) => (
+                          <button
+                            key={`${place.label}-${place.sublabel}`}
+                            type="button"
+                            onClick={() => {
+                              setPlaceQuery(place.value);
+                              setDebouncedPlace(place.value);
+                              setPlaceDropdownOpen(false);
+                            }}
+                            className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#061B36] transition hover:bg-[#FAF8F5] hover:text-[#B37517] dark:text-slate-200 dark:hover:bg-[#13294B] dark:hover:text-[#F0C27B] cursor-pointer"
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span className="text-sm leading-none shrink-0">{place.icon}</span>
+                              <span className="truncate">{place.label}</span>
+                            </span>
+                            <span className="shrink-0 text-[10px] font-medium text-[#8C9AC0]">
+                              {place.sublabel}
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {(debouncedSearch || debouncedPlace || selectedVaultId || activeTab !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setDebouncedSearch('');
+                    setPlaceQuery('');
+                    setDebouncedPlace('');
+                    setSelectedVaultId('');
+                    setActiveTab('all');
+                  }}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#D6952F]/40 bg-[#D6952F]/10 px-3.5 py-2.5 text-xs font-bold text-[#9C6424] transition hover:bg-[#D6952F]/20 dark:text-[#F0C27B] cursor-pointer"
+                >
+                  <HiXMark className="h-3.5 w-3.5" />
+                  <span>Reset Filters</span>
+                </button>
+              )}
+            </div>
+
+            {/* Single Unified Region / Corridor Bar */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0ECE1] pt-3 dark:border-white/10">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#8C9AC0]">
+                  Corridor:
+                </span>
+                {TABS.map((t) => {
+                  const isSelected = activeTab === t.key;
+                  return (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => setActiveTab(t.key)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#061B36] text-white shadow-xs dark:bg-[#D6952F] dark:text-[#061B36]'
+                          : 'border border-[#E9E5DC] bg-[#FAF8F5] text-[#4A5568] hover:border-[#D6952F]/60 hover:text-[#061B36] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-slate-300 dark:hover:text-white'
+                      }`}
+                    >
+                      {t.icon && (
+                        <span
+                          className={
+                            isSelected ? 'text-[#E3B968] dark:text-[#061B36]' : 'text-[#D6952F]'
+                          }
+                        >
+                          {t.icon}
+                        </span>
+                      )}
+                      <span>{t.label}</span>
+                      {t.badge && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
+                            isSelected
+                              ? 'bg-[#D6952F] text-[#061B36] dark:bg-[#061B36] dark:text-[#E3B968]'
+                              : 'bg-[#D6952F]/15 text-[#9C6424] dark:text-[#F0C27B]'
+                          }`}
+                        >
+                          {t.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {totalMatches !== null && !loading && (
+                <span className="text-xs font-medium text-[#5B6479] dark:text-slate-400">
+                  Showing{' '}
+                  <strong className="text-[#061B36] dark:text-white">
+                    {filteredOpportunities.length}
+                  </strong>{' '}
+                  of{' '}
+                  <strong className="text-[#061B36] dark:text-white">
+                    {totalMatches.toLocaleString()}
+                  </strong>{' '}
+                  roles
+                </span>
+              )}
+            </div>
           </div>
         </ScrollReveal>
 
@@ -777,7 +914,7 @@ export default function LiveFreePreview({
           </div>
         ) : (
           /* Unique Executive 3D Cards Grid */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredOpportunities.map((o, idx) => (
               <PreviewOpportunityCard3D
                 key={o.id}
@@ -789,6 +926,16 @@ export default function LiveFreePreview({
           </div>
         )}
 
+
+        {/* Search All Opportunities CTA */}
+        <div className="text-center mt-[36px]">
+          <Link
+            href={searchAllHref}
+            className="inline-flex items-center justify-center gap-2 rounded-xl py-3 px-8 font-bold text-sm bg-[#061B36] hover:bg-[#10243E] text-white hover:shadow-[0_8px_24px_-6px_rgba(6,27,54,0.45)] transition-all cursor-pointer no-underline border border-[#D6952F]/40"
+          >
+            Search All Opportunities <HiArrowRight className="h-4 w-4 text-[#D6952F]" />
+          </Link>
+        </div>
         {/* Value-for-Money (ROI) Presentation Card */}
         <ScrollReveal direction="up" delay={80}>
         <div className="mt-14 rounded-3xl border border-[#D6952F]/30 bg-gradient-to-br from-[#061B36] via-[#0A2244] to-[#041226] text-white p-6 sm:p-10 shadow-xl relative overflow-hidden">
@@ -819,11 +966,7 @@ export default function LiveFreePreview({
             ))}
           </div>
 
-          <div className="relative z-10 mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
-            <div className="text-xs text-[#C9D3EA]">
-              <span className="text-emerald-400 font-bold mr-1.5">✓</span>
-              Cost per verified executive opportunity: <strong className="text-white">under $1.50</strong> (over 95% savings vs recruitment agency placement fees)
-            </div>
+          <div className="relative z-10 mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/plans"
               className="inline-flex items-center gap-2 rounded-xl py-2.5 px-6 font-bold text-sm bg-gradient-to-r from-[#D6952F] to-[#C08124] hover:from-[#E0A23D] hover:to-[#CF8F30] text-[#061B36] shadow-md transition-all no-underline"
@@ -834,16 +977,6 @@ export default function LiveFreePreview({
           </div>
         </div>
         </ScrollReveal>
-
-        {/* Search All Opportunities CTA */}
-        <div className="text-center mt-[36px]">
-          <Link
-            href="/opportunities"
-            className="inline-flex items-center justify-center gap-2 rounded-xl py-3 px-8 font-bold text-sm bg-[#061B36] hover:bg-[#10243E] text-white hover:shadow-[0_8px_24px_-6px_rgba(6,27,54,0.45)] transition-all cursor-pointer no-underline border border-[#D6952F]/40"
-          >
-            Search All Opportunities <HiArrowRight className="h-4 w-4 text-[#D6952F]" />
-          </Link>
-        </div>
       </div>
 
       {/* Unlock Role Modal */}

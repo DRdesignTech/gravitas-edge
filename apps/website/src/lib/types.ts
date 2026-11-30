@@ -723,6 +723,35 @@ export interface AiChatResponse {
   suggestions?: string[];
 }
 
+export interface ProfileEnhancementItem {
+  title: string;
+  action: string;
+  exampleText?: string;
+  impact: 'High' | 'Medium';
+}
+
+export interface RecommendedCourseItem {
+  title: string;
+  provider: string;
+  duration: string;
+  searchQuery: string;
+  reason: string;
+}
+
+export interface OpportunityInsightsResponse {
+  source: 'ai' | 'fallback';
+  readinessSummary: string;
+  matchPercentage: number;
+  improvementNeededPercentage: number;
+  selectionChancePercentage: number;
+  selectionChanceLabel: 'Low' | 'Moderate' | 'Strong' | 'High';
+  matchingInResume: string[];
+  missingInResume: string[];
+  profileEnhancements: ProfileEnhancementItem[];
+  recommendedSkills: string[];
+  recommendedCourses: RecommendedCourseItem[];
+}
+
 export type NewsletterSubscriptionStatus = 'SUBSCRIBED' | 'UNSUBSCRIBED';
 
 export interface NewsletterSubscribeResponse {
