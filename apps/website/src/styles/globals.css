@@ -408,6 +408,15 @@
   animation-play-state: paused;
 }
 
+.animate-country-marquee {
+  animation: marquee-scroll 38s linear infinite;
+  will-change: transform;
+}
+.animate-country-marquee:hover,
+.animate-country-marquee:focus-within {
+  animation-play-state: paused;
+}
+
 /* Mobile "Free Preview" — a gold border that is always visible and whose
    highlight continuously travels around all four sides. */
 @property --free-preview-angle {
@@ -794,6 +803,38 @@
   }
 }
 
+@media (max-width: 639px) {
+  .uiverse-parent {
+    height: auto;
+    min-height: 220px;
+  }
+  .uiverse-card {
+    border-radius: 22px;
+    min-height: 220px;
+  }
+  .uiverse-glass {
+    inset: 6px;
+    border-radius: 16px 80px 16px 16px;
+  }
+  .uiverse-content {
+    padding: 20px 16px 0 16px;
+  }
+  .uiverse-content .title {
+    font-size: 16px;
+    padding-right: 54px;
+  }
+  .uiverse-content .text {
+    padding-right: 40px;
+  }
+  .uiverse-bottom {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    padding: 14px 16px 14px;
+  }
+}
+
 @keyframes heroSlideScrollHorizontal {
   0% {
     opacity: 0;
@@ -813,6 +854,7 @@
   .hero-text-animate,
   .btn-shine,
   .animate-marquee,
+  .animate-country-marquee,
   .free-preview-border::before,
   .map-marker-pulse,
   .animate-ripple-wave,

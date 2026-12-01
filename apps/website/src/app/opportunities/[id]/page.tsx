@@ -466,10 +466,39 @@ function CopyEmailButton({ email, className = '' }: { email: string; className?:
 export default function OpportunityPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { hasVaultAccess } = useAuth();
+  const { user, hasVaultAccess } = useAuth();
   const [opportunity, setOpportunity] = useState<Opportunity | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isSaved, setIsSaved] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !params?.id) return;
+    try {
+      const raw = window.localStorage.getItem('ge_saved_opportunities');
+      const list: Opportunity[] = raw ? JSON.parse(raw) : [];
+      setIsSaved(Array.isArray(list) && list.some((item) => item.id === params.id));
+    } catch {
+      setIsSaved(false);
+    }
+  }, [params?.id]);
+
+  const toggleSave = () => {
+    if (!opportunity || typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem('ge_saved_opportunities');
+      const list: Opportunity[] = raw ? JSON.parse(raw) : [];
+      const exists = Array.isArray(list) && list.some((item) => item.id === opportunity.id);
+      const next = exists
+        ? list.filter((item) => item.id !== opportunity.id)
+        : [opportunity, ...(Array.isArray(list) ? list : [])];
+      window.localStorage.setItem('ge_saved_opportunities', JSON.stringify(next));
+      window.dispatchEvent(new Event('ge-saved-jobs-updated'));
+      setIsSaved(!exists);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   /**
    * Prefer a real browser Back when the visitor reached this page from an
@@ -659,12 +688,43 @@ export default function OpportunityPage() {
 
             {o.category && <HeroPill tone="glass">{titleCase(o.category)}</HeroPill>}
             {o.employmentType && <HeroPill tone="glass">{titleCase(o.employmentType)}</HeroPill>}
+            {o.experienceLevels &&
+              o.experienceLevels.length > 0 &&
+              o.experienceLevels.map((lvl) => (
+                <HeroPill key={lvl.id} tone="glass">
+                  {lvl.name}
+                </HeroPill>
+              ))}
           </div>
 
-          {/* Role Title */}
-          <h1 className="mt-5 max-w-4xl font-sans text-3xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-5xl">
-            {o.title}
-          </h1>
+          {/* Role Title & Quick Hero Actions */}
+          <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <h1 className="max-w-4xl font-sans text-3xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-5xl">
+              {o.title}
+            </h1>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={toggleSave}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold backdrop-blur-md transition cursor-pointer ${
+                  isSaved
+                    ? 'border-[#F0C27B] bg-[#F0C27B]/20 text-[#F0C27B]'
+                    : 'border-white/20 bg-white/[0.08] text-white hover:border-[#F0C27B]'
+                }`}
+              >
+                <span>{isSaved ? '★ Saved' : '☆ Save Job'}</span>
+              </button>
+
+              <Link
+                href={user ? `/dashboard/opportunities/${o.id}` : '/login'}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F0C27B]/40 bg-[#F0C27B]/15 px-3.5 py-2 text-xs font-bold text-[#F0C27B] backdrop-blur-md transition hover:bg-[#F0C27B] hover:text-[#061B36] no-underline"
+              >
+                <SparkleIcon className="h-3.5 w-3.5" />
+                <span>AI Analytics</span>
+              </Link>
+            </div>
+          </div>
 
           {/* Company & Compensation Bar */}
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -739,6 +799,32 @@ export default function OpportunityPage() {
             >
               <dl className="grid gap-4 sm:grid-cols-2">
                 <FactTile
+                  icon={<BuildingIcon className="h-5 w-5" />}
+                  label="Organization / Hiring Partner"
+                  value={
+                    companyWithheld ? (
+                      <LockNotice message={lockMessage} />
+                    ) : isMeaningful(o.company) ? (
+                      o.company
+                    ) : (
+                      'Confidential Mandate'
+                    )
+                  }
+                />
+                <FactTile
+                  icon={<CurrencyIcon className="h-5 w-5" />}
+                  label="Compensation & Currency"
+                  value={
+                    isMeaningful(o.salary)
+                      ? o.currency && !o.salary?.toUpperCase().includes(o.currency.toUpperCase())
+                        ? `${o.salary} (${o.currency})`
+                        : o.salary
+                      : isMeaningful(o.currency)
+                        ? `Executive Package (${o.currency})`
+                        : undefined
+                  }
+                />
+                <FactTile
                   icon={<LayersIcon className="h-5 w-5" />}
                   label={L.sector}
                   value={isMeaningful(o.industry) ? o.industry : undefined}
@@ -775,6 +861,20 @@ export default function OpportunityPage() {
                   label={L.experience}
                   value={experienceWithheld ? <LockNotice message={lockMessage} /> : experience}
                 />
+                {!locked && o.experienceLevels && o.experienceLevels.length > 0 && (
+                  <FactTile
+                    icon={<AwardIcon className="h-5 w-5" />}
+                    label="Seniority / Career Tier"
+                    value={o.experienceLevels.map((lvl) => lvl.name).join(' · ')}
+                  />
+                )}
+                {!locked && isMeaningful(o.externalRef) && (
+                  <FactTile
+                    icon={<FileTextIcon className="h-5 w-5" />}
+                    label="External Reference"
+                    value={<span className="font-mono">{o.externalRef}</span>}
+                  />
+                )}
               </dl>
             </ExecutiveSectionCard>
 
@@ -785,7 +885,7 @@ export default function OpportunityPage() {
                 eyebrow="Subscriber Vault Access"
                 title="Full Opportunity Requirements & Contacts Locked"
               >
-                <div className="rounded-xl border border-[#F0C27B]/40 bg-[#FAF8F5] p-4.5 dark:bg-[#081B33]">
+                <div className="rounded-xl border border-[#F0C27B]/40 bg-[#FAF8F5] p-5 dark:bg-[#081B33]">
                   <p className="text-xs sm:text-sm leading-relaxed text-[#5B6479] dark:text-slate-300">
                     Direct hiring partner identity, complete candidate requirements, qualification criteria, and unmediated recruiter contact details are protected under Opportunity Vault subscriptions.
                   </p>
@@ -925,36 +1025,61 @@ export default function OpportunityPage() {
                   </div>
                 </div>
 
-                <div className="p-6">
-                  {applyEmail ? (
-                    <div className="space-y-4">
-                      <a
-                        href={buildApplyMailto(applyEmail, {
-                          title: o.title,
-                          company: revealCompanyExperience ? o.company : undefined,
-                        })}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#061B36] px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#10243E] dark:bg-[#F0C27B] dark:text-[#061B36] dark:hover:bg-[#D6952F] transition-all hover:-translate-y-0.5"
-                      >
-                        <span>Apply via Direct Email</span>
-                        <ArrowRightIcon className="h-4 w-4" />
-                      </a>
+                <div className="p-6 space-y-4">
+                  {applyEmail && (
+                    <a
+                      href={buildApplyMailto(applyEmail, {
+                        title: o.title,
+                        company: revealCompanyExperience ? o.company : undefined,
+                      })}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#061B36] px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#10243E] dark:bg-[#F0C27B] dark:text-[#061B36] dark:hover:bg-[#D6952F] transition-all hover:-translate-y-0.5"
+                    >
+                      <span>Apply via Direct Email</span>
+                      <ArrowRightIcon className="h-4 w-4" />
+                    </a>
+                  )}
 
-                      <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 dark:border-[#1E3557] dark:bg-[#081B33]">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
-                          Recruiter / Mandate Contact
-                        </p>
-                        <a
-                          href={`mailto:${applyEmail}`}
-                          className="mt-1 block break-all text-sm font-bold text-[#061B36] hover:text-[#D6952F] dark:text-white dark:hover:text-[#F0C27B] transition-colors"
-                        >
-                          {applyEmail}
-                        </a>
-                        <CopyEmailButton email={applyEmail} className="mt-3 w-full" />
-                      </div>
+                  {isMeaningful(o.applicationUrl) && (
+                    <a
+                      href={o.applicationUrl!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-6 py-3 text-sm font-bold text-white shadow-sm hover:from-[#E0A33F] hover:to-[#CF8E2E] transition-all no-underline"
+                    >
+                      <span>Open Application Portal</span>
+                      <ArrowRightIcon className="h-4 w-4" />
+                    </a>
+                  )}
+
+                  {applyEmail && (
+                    <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 dark:border-[#1E3557] dark:bg-[#081B33]">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
+                        Direct Recruiter Email
+                      </p>
+                      <a
+                        href={`mailto:${applyEmail}`}
+                        className="mt-1 block break-all text-sm font-bold text-[#061B36] hover:text-[#D6952F] dark:text-white dark:hover:text-[#F0C27B] transition-colors"
+                      >
+                        {applyEmail}
+                      </a>
+                      <CopyEmailButton email={applyEmail} className="mt-3 w-full" />
                     </div>
-                  ) : (
+                  )}
+
+                  {isMeaningful(o.applicationContact) && (
+                    <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 dark:border-[#1E3557] dark:bg-[#081B33]">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
+                        Full Contact &amp; Submission Details
+                      </p>
+                      <p className="mt-1.5 whitespace-pre-line break-words text-xs sm:text-sm font-medium leading-relaxed text-[#061B36] dark:text-slate-200">
+                        {o.applicationContact}
+                      </p>
+                    </div>
+                  )}
+
+                  {!applyEmail && !isMeaningful(o.applicationUrl) && !isMeaningful(o.applicationContact) && (
                     <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 text-xs text-[#5B6479] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-slate-400">
-                      An application email is being verified for this mandate. Please check back shortly or reach out to our team.
+                      An application pathway is being verified for this mandate. Please check back shortly or reach out to our advisory team.
                     </div>
                   )}
                 </div>
@@ -969,6 +1094,16 @@ export default function OpportunityPage() {
             >
               <dl className="space-y-1">
                 <SnapshotRow label="Mandate ID" value={formattedId || o.jobId || 'N/A'} />
+                {!locked && isMeaningful(o.jobId) && o.jobId !== formattedId && (
+                  <SnapshotRow label="Registry Job ID" value={o.jobId} />
+                )}
+                {!locked && isMeaningful(o.externalRef) && (
+                  <SnapshotRow label="External Ref" value={o.externalRef} />
+                )}
+                <SnapshotRow
+                  label="Status"
+                  value={o.status ? titleCase(o.status) : undefined}
+                />
                 <SnapshotRow label="Date Posted" value={formatDate(o.publishedDate)} />
                 <SnapshotRow label="Closing / Expiry" value={formatDate(o.expiryDate)} />
                 <SnapshotRow label="Source" value={source || 'Direct Search Mandate'} />
@@ -976,9 +1111,32 @@ export default function OpportunityPage() {
                   label="Category"
                   value={o.category ? titleCase(o.category) : undefined}
                 />
+                {!locked && isMeaningful(o.currency) && (
+                  <SnapshotRow label="Currency" value={o.currency} />
+                )}
                 <SnapshotRow
                   label={o.vaults && o.vaults.length > 1 ? 'Opportunity Vaults' : 'Opportunity Vault'}
-                  value={o.vaults?.length ? o.vaults.map((v) => v.name).join(', ') : 'Global Access'}
+                  value={
+                    o.vaults?.length ? (
+                      <div className="flex flex-wrap justify-end gap-1.5">
+                        {o.vaults.map((v) => (
+                          <Link
+                            key={v.id}
+                            href={
+                              !locked
+                                ? `/opportunities?vaultId=${encodeURIComponent(v.id)}`
+                                : `/vaults/${v.id}`
+                            }
+                            className="rounded-md bg-[#061B36] px-2 py-0.5 text-[11px] font-semibold text-[#F0C27B] hover:bg-[#102E57] no-underline"
+                          >
+                            {v.name}
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      'Global Access'
+                    )
+                  }
                 />
               </dl>
             </ExecutiveSectionCard>

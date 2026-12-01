@@ -542,107 +542,207 @@ export default function ProfilePage() {
       : 'Experienced Executive';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* ═════════════════════════════════════════════════════════════════
-          3-PANEL RESPONSIVE NAUKRI-STYLE CANDIDATE PROFILE UI
-          Left Panel (3 cols) | Middle Panel (6 cols) | Right Panel (3 cols)
+          1. EXECUTIVE PROFILE HEADER BANNER (ALIGNED WITH DASHBOARD)
           ═════════════════════════════════════════════════════════════════ */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* ─────────────────────────────────────────────────────────────
-            LEFT PANEL: CANDIDATE SNAPSHOT & QUICK TOC NAVIGATOR
-            ───────────────────────────────────────────────────────────── */}
-        <div className="col-span-12 lg:col-span-3 space-y-5 lg:sticky lg:top-24 self-start">
-          {/* Candidate Profile Quick Snapshot Card */}
-          <div className="rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
-            <div className="flex flex-col items-center text-center">
-              <div className="relative">
-                {profileImg ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={getProfileImageUrl(profileImg) ?? undefined}
-                    alt={displayName}
-                    className="h-20 w-20 rounded-full border-2 border-[#D6952F] object-cover shadow-sm"
-                  />
-                ) : (
-                  <div className="h-20 w-20 rounded-full bg-gradient-to-tr from-[#061B36] to-[#13325B] text-white flex items-center justify-center font-bold text-2xl border-2 border-[#D6952F] shadow-sm">
-                    {displayInitial}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => document.getElementById('profile-img-input')?.click()}
-                  title="Upload profile photo"
-                  className="absolute bottom-0 right-0 rounded-full bg-white p-1.5 text-[#061B36] shadow-md border border-[#E9E5DC] hover:bg-slate-50 transition cursor-pointer dark:bg-[#081B33] dark:border-[#1E3557] dark:text-white"
-                >
-                  <HiCamera className="h-3.5 w-3.5" />
-                </button>
+      <section className="relative overflow-hidden rounded-3xl border border-[#DCE5F2] bg-gradient-to-r from-[#EEF4FC] via-[#F7FAFE] to-[#E6EFFB] p-5 sm:p-6 shadow-xs dark:border-[#1E3557] dark:from-[#0B1F3A] dark:via-[#0D2340] dark:to-[#091A31]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-3/5 opacity-70 dark:opacity-45 bg-cover bg-center [mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,0.35)_32%,black_75%)] [-webkit-mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,0.35)_32%,black_75%)]"
+          style={{ backgroundImage: "url('/images/vault_uae_global.jpg')" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#EEF4FC] via-[#F7FAFE]/70 to-transparent dark:from-[#0B1F3A] dark:via-[#0D2340]/70 dark:to-transparent"
+        />
+
+        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
+            <div className="relative shrink-0 self-start">
+              {profileImg ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={getProfileImageUrl(profileImg) ?? undefined}
+                  alt={displayName}
+                  className="h-20 w-20 rounded-2xl border-2 border-[#D6952F] object-cover shadow-sm"
+                />
+              ) : (
+                <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-[#D6952F] bg-gradient-to-tr from-[#061B36] to-[#13325B] text-2xl font-bold text-white shadow-sm">
+                  {displayInitial}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => document.getElementById('profile-img-input')?.click()}
+                title="Upload profile photo"
+                className="absolute -bottom-1.5 -right-1.5 rounded-full border border-[#E9E5DC] bg-white p-1.5 text-[#061B36] shadow-md transition hover:bg-slate-50 cursor-pointer dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white"
+              >
+                <HiCamera className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate font-sans text-xl sm:text-2xl font-extrabold tracking-tight text-[#061B36] dark:text-white">
+                  {displayName}
+                </h1>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <HiShieldCheck className="h-3.5 w-3.5" />
+                  <span>Verified Candidate</span>
+                </span>
               </div>
 
-              <h2 className="mt-3 font-bold text-base text-[#061B36] dark:text-white line-clamp-1">
-                {displayName}
-              </h2>
-
-              <p className="text-xs font-semibold text-[#5B6479] dark:text-slate-300 mt-0.5 line-clamp-1">
+              <p className="mt-0.5 text-xs sm:text-sm font-semibold text-[#334155] dark:text-slate-200">
                 {form.currentJobTitle || 'Executive Candidate'}
+                {form.currentCompany ? ` at ${form.currentCompany}` : ''}
               </p>
 
-              {form.currentCompany && (
-                <p className="text-[11px] text-[#8C9AC0] dark:text-slate-400 mt-0.5">
-                  at {form.currentCompany}
-                </p>
-              )}
-
-              <div className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full dark:bg-emerald-950/60 dark:text-emerald-300">
-                <HiShieldCheck className="h-3.5 w-3.5" />
-                <span>Verified Candidate</span>
-              </div>
-
-              {/* Direct Details List */}
-              <div className="mt-4 pt-3.5 border-t border-[#F0EBE1] dark:border-[#1E3557] w-full text-left space-y-2 text-xs text-[#5B6479] dark:text-slate-300">
-                <div className="flex items-center gap-2">
-                  <HiMapPin className="h-3.5 w-3.5 text-[#D6952F] shrink-0" />
-                  <span className="truncate">{form.location || 'India'}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <HiClock className="h-3.5 w-3.5 text-[#8C9AC0] shrink-0" />
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#4A5568] dark:text-slate-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <HiMapPin className="h-3.5 w-3.5 text-[#D6952F]" />
+                  <span>{form.location || 'Global'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <HiClock className="h-3.5 w-3.5 text-[#8C9AC0]" />
                   <span>{experienceText}</span>
-                </div>
+                </span>
                 {form.phone && (
-                  <div className="flex items-center gap-2">
-                    <HiPhone className="h-3.5 w-3.5 text-[#8C9AC0] shrink-0" />
-                    <span className="truncate">{form.phone}</span>
-                  </div>
+                  <span className="inline-flex items-center gap-1.5">
+                    <HiPhone className="h-3.5 w-3.5 text-[#8C9AC0]" />
+                    <span>{form.phone}</span>
+                  </span>
                 )}
                 {user?.email && (
-                  <div className="flex items-center gap-2">
-                    <HiEnvelope className="h-3.5 w-3.5 text-[#8C9AC0] shrink-0" />
-                    <span className="truncate">{user.email}</span>
-                  </div>
+                  <span className="inline-flex items-center gap-1.5">
+                    <HiEnvelope className="h-3.5 w-3.5 text-[#8C9AC0]" />
+                    <span className="truncate max-w-[220px]">{user.email}</span>
+                  </span>
                 )}
-              </div>
-
-              <div className="mt-3 pt-3 border-t border-[#F0EBE1] dark:border-[#1E3557] w-full flex items-center justify-between text-[11px] text-[#8C9AC0]">
-                <span>Updated recently</span>
-                <Link
-                  href="/dashboard"
-                  className="font-semibold text-[#D6952F] hover:text-[#B87A22] dark:text-[#F0C27B] inline-flex items-center gap-0.5"
-                >
-                  <span>Dashboard</span>
-                  <HiChevronRight className="h-3 w-3" />
-                </Link>
               </div>
             </div>
           </div>
 
-          {/* Quick Section Anchor Navigator (Naukri Quick Links) */}
-          <div className="rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openDrawer('basic-details')}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#061B36] px-4 py-2.5 text-xs font-bold text-[#F0C27B] shadow-2xs transition hover:bg-[#102E57] cursor-pointer"
+            >
+              <HiPencilSquare className="h-3.5 w-3.5" />
+              <span>Edit Basic Details</span>
+            </button>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3EE] bg-white px-4 py-2.5 text-xs font-bold text-[#061B36] shadow-2xs transition hover:border-[#D6952F] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-white no-underline"
+            >
+              <span>Back to Dashboard</span>
+              <HiChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ═════════════════════════════════════════════════════════════════
+          2. 2-COLUMN WORKSPACE: SIDEBAR TOOLS (4) | PROFILE MODULES (8)
+          ═════════════════════════════════════════════════════════════════ */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT STICKY COLUMN: COMPLETENESS + QUICK NAV + ADVISORY */}
+        <div className="col-span-12 lg:col-span-4 space-y-5 lg:sticky lg:top-20 self-start">
+          {/* Profile Completeness & Readiness */}
+          <div className="rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-2xs dark:border-[#1E3557] dark:bg-[#0E2340]">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#061B36] dark:text-white">
+                Profile Completeness
+              </span>
+              <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                {completeness}%
+              </span>
+            </div>
+
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  completeness >= 80
+                    ? 'bg-emerald-500'
+                    : completeness >= 50
+                      ? 'bg-[#D6952F]'
+                      : 'bg-rose-500'
+                }`}
+                style={{ width: `${completeness}%` }}
+              />
+            </div>
+
+            <p className="mt-2.5 text-[11px] leading-relaxed text-[#5B6479] dark:text-slate-400">
+              {completeness < 100
+                ? 'Complete your details & keep an active CV to improve AI match scores and recruiter reachouts.'
+                : 'Your profile is 100% complete and optimized for global mandate matching.'}
+            </p>
+
+            <div className="mt-3.5 space-y-2 border-t border-[#F0EBE1] pt-3 text-[11px] dark:border-[#1E3557]">
+              <div className="flex items-center justify-between text-[#061B36] dark:text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  <HiCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>Personal information</span>
+                </span>
+                <span className="font-bold text-emerald-600">Done</span>
+              </div>
+
+              <div className="flex items-center justify-between text-[#061B36] dark:text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  {latestResume ? (
+                    <HiCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  )}
+                  <span>Active Resume / CV</span>
+                </span>
+                {latestResume ? (
+                  <span className="font-bold text-emerald-600">Done</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('resume-section')}
+                    className="font-bold text-[#D6952F] underline cursor-pointer"
+                  >
+                    +10%
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between text-[#061B36] dark:text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  {form.yearsExperience ? (
+                    <HiCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  )}
+                  <span>Years of experience</span>
+                </span>
+                {form.yearsExperience ? (
+                  <span className="font-bold text-emerald-600">Done</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openDrawer('experience')}
+                    className="font-bold text-[#D6952F] underline cursor-pointer"
+                  >
+                    +10%
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Section Navigator */}
+          {/* <div className="rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-2xs dark:border-[#1E3557] dark:bg-[#0E2340]">
             <h3 className="px-2 pb-2 text-[11px] font-bold uppercase tracking-wider text-[#8C9AC0]">
-              Quick Section Links
+              Profile Sections
             </h3>
             <nav className="space-y-1">
               {[
-                { id: 'basic-details', label: 'Basic Information', icon: HiPencilSquare },
                 { id: 'resume-section', label: 'Resume / CV', icon: HiDocumentText },
+                { id: 'basic-details', label: 'Basic Information', icon: HiPencilSquare },
                 { id: 'experience-section', label: 'Employment Details', icon: HiBriefcase },
                 { id: 'skills-section', label: 'Key Skills', icon: HiBolt },
                 { id: 'preferences-section', label: 'Career Preferences', icon: HiGlobeAlt },
@@ -666,46 +766,40 @@ export default function ProfilePage() {
                 </button>
               ))}
             </nav>
-          </div>
+          </div> */}
 
-          {/* Recruiter Visibility & Reach */}
-          <div className="rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#061B36] dark:text-white uppercase tracking-wider">
-                Recruiter Reach
+          {/* FastForward Executive Advisory */}
+          <div className="rounded-2xl border border-[#D4AF37]/40 bg-gradient-to-br from-[#061B36] to-[#122647] p-5 text-white shadow-sm">
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#F0C27B]">
+                <HiBolt className="h-3 w-3 text-[#F0C27B]" />
+                <span>FastForward Advisory</span>
               </span>
-              <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-full dark:bg-emerald-950/60 dark:text-emerald-400">
-                High Activity
-              </span>
+              <span className="text-[10px] text-slate-400">CXO Retained</span>
             </div>
-
-            <div className="grid grid-cols-3 gap-2 text-center divide-x divide-[#F0EBE1] dark:divide-[#1E3557]">
-              <div>
-                <p className="text-lg font-bold text-[#061B36] dark:text-white">48</p>
-                <p className="text-[10px] text-[#5B6479] dark:text-slate-400 mt-0.5 leading-tight">
-                  Search Views
-                </p>
-              </div>
-              <div className="pl-2">
-                <p className="text-lg font-bold text-[#D6952F] dark:text-[#F0C27B]">14</p>
-                <p className="text-[10px] text-[#5B6479] dark:text-slate-400 mt-0.5 leading-tight">
-                  CV Downloads
-                </p>
-              </div>
-              <div className="pl-2">
-                <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">6</p>
-                <p className="text-[10px] text-[#5B6479] dark:text-slate-400 mt-0.5 leading-tight">
-                  Direct Mandates
-                </p>
-              </div>
-            </div>
+            <h3 className="font-serif text-base font-bold text-white leading-snug">
+              Executive Career Representation
+            </h3>
+            <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
+              Confidential representation by senior search partners for director, VP &amp; CXO
+              mandates across global &amp; international markets.
+            </p>
+            <Link href="/contact" className="mt-4 block">
+              <Button
+                size="sm"
+                className="w-full bg-[#D6952F] hover:bg-[#C8842D] text-[#061B36] font-bold text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                <span>Consult Search Partner</span>
+                <HiArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
           </div>
         </div>
 
         {/* ─────────────────────────────────────────────────────────────
-            MIDDLE PANEL: READ-ONLY DISPLAY MODULES WITH EDIT DRAWERS
+            RIGHT MAIN COLUMN: READ-ONLY DISPLAY MODULES WITH EDIT DRAWERS
             ───────────────────────────────────────────────────────────── */}
-        <div className="col-span-12 lg:col-span-6 space-y-6 min-w-0">
+        <div className="col-span-12 lg:col-span-8 space-y-5 min-w-0">
           {loading ? (
             <div className="space-y-4">
               <Skeleton className="h-40 rounded-2xl" />
@@ -931,7 +1025,7 @@ export default function ProfilePage() {
                       Current Location
                     </span>
                     <p className="text-xs sm:text-sm font-bold text-[#061B36] dark:text-white mt-0.5">
-                      {form.location || 'India'}
+                      {form.location || 'Global'}
                     </p>
                   </div>
                 </div>
@@ -1210,202 +1304,6 @@ export default function ProfilePage() {
             className="hidden"
           />
         </div>
-
-        {/* ─────────────────────────────────────────────────────────────
-            RIGHT PANEL: PROFILE COMPLETENESS & FASTFORWARD SERVICES
-            ───────────────────────────────────────────────────────────── */}
-        <div className="col-span-12 lg:col-span-3 space-y-5 lg:sticky lg:top-24 self-start">
-          {/* Profile Completeness Card (Naukri.com Signature Meter) */}
-          <div className="rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#061B36] dark:text-white">
-                Profile Completeness
-              </span>
-              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                {completeness}%
-              </span>
-            </div>
-
-            {/* Progress Bar */}
-            <div className="mt-2.5 h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  completeness >= 80
-                    ? 'bg-emerald-500'
-                    : completeness >= 50
-                      ? 'bg-[#D6952F]'
-                      : 'bg-rose-500'
-                }`}
-                style={{ width: `${completeness}%` }}
-              />
-            </div>
-
-            <p className="mt-2.5 text-[11px] text-[#5B6479] dark:text-slate-400 leading-relaxed">
-              {completeness < 100
-                ? 'Profiles with full details & active resumes receive 3x more direct recruiter reachouts.'
-                : 'Your profile is 100% complete and optimized for priority mandate matching.'}
-            </p>
-
-            {/* Checklist */}
-            <div className="mt-3.5 space-y-2 border-t border-[#F0EBE1] dark:border-[#1E3557] pt-3 text-[11px]">
-              <div className="flex items-center justify-between text-[#061B36] dark:text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  <HiCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>Personal information</span>
-                </span>
-                <span className="text-emerald-600 font-bold">Done</span>
-              </div>
-
-              <div className="flex items-center justify-between text-[#061B36] dark:text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  {latestResume ? (
-                    <HiCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                  )}
-                  <span>Resume uploaded</span>
-                </span>
-                {latestResume ? (
-                  <span className="text-emerald-600 font-bold">Done</span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('resume-section')}
-                    className="text-[#D6952F] font-bold underline cursor-pointer"
-                  >
-                    +10%
-                  </button>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between text-[#061B36] dark:text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  {form.currentJobTitle ? (
-                    <HiCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                  )}
-                  <span>Current designation</span>
-                </span>
-                {form.currentJobTitle ? (
-                  <span className="text-emerald-600 font-bold">Done</span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => openDrawer('experience')}
-                    className="text-[#D6952F] font-bold underline cursor-pointer"
-                  >
-                    +15%
-                  </button>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between text-[#061B36] dark:text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  {form.yearsExperience ? (
-                    <HiCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                  )}
-                  <span>Years of experience</span>
-                </span>
-                {form.yearsExperience ? (
-                  <span className="text-emerald-600 font-bold">Done</span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => openDrawer('experience')}
-                    className="text-[#D6952F] font-bold underline cursor-pointer"
-                  >
-                    +10%
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Gravitas FastForward Advisory (Naukri FastForward Equivalent) */}
-          <div className="rounded-2xl border border-[#D4AF37]/50 bg-gradient-to-br from-[#070C1B] to-[#122244] p-5 text-white shadow-md relative overflow-hidden">
-            <div className="flex items-center justify-between mb-3">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#F0C27B] bg-white/10 px-2.5 py-1 rounded-full">
-                <HiBolt className="h-3 w-3 text-[#F0C27B] shrink-0" />
-                <span>FastForward Advisory</span>
-              </span>
-              <span className="text-[10px] text-slate-400">CXO Retained</span>
-            </div>
-
-            <h3 className="font-serif text-lg font-bold text-white leading-snug">
-              Executive Career Representation
-            </h3>
-            <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
-              Get confidential representation by senior executive search partners for director, VP
-              &amp; CXO mandates in India &amp; GCC.
-            </p>
-
-            <ul className="mt-3 space-y-2 text-xs text-slate-200">
-              <li className="flex items-center gap-2">
-                <HiSparkles className="h-3.5 w-3.5 text-[#F0C27B] shrink-0" />
-                <span>Direct hiring manager introduction</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <HiSparkles className="h-3.5 w-3.5 text-[#F0C27B] shrink-0" />
-                <span>Unadvertised pre-market requisitions</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <HiSparkles className="h-3.5 w-3.5 text-[#F0C27B] shrink-0" />
-                <span>1-on-1 confidential executive advisory</span>
-              </li>
-            </ul>
-
-            <Link href="/contact" className="mt-4 block">
-              <Button
-                size="sm"
-                className="w-full bg-[#D6952F] hover:bg-[#C8842D] text-[#061B36] font-bold text-xs inline-flex items-center justify-center gap-1.5"
-              >
-                <span>Consult Search Partner</span>
-                <HiArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
-          </div>
-
-          {/* Referral Partner Rewards Card */}
-          <div className="rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#061B36] dark:text-white">
-                <HiGift className="h-4 w-4 text-[#D6952F] shrink-0" />
-                <span>Referral Partner</span>
-              </div>
-              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                ₹5,000 / Ref
-              </span>
-            </div>
-
-            <p className="text-[11px] text-[#5B6479] dark:text-slate-400">
-              Invite senior colleagues to join Gravitas Edge and unlock direct wallet rewards.
-            </p>
-
-            <Link href="/refer-and-earn" className="mt-3 block">
-              <Button size="sm" variant="outline" className="w-full text-xs font-semibold">
-                View Partner Program →
-              </Button>
-            </Link>
-          </div>
-
-          {/* Vault Plans Quick Link */}
-          <div className="rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340] text-center">
-            <p className="text-xs font-bold text-[#061B36] dark:text-white">
-              Executive Opportunity Vaults
-            </p>
-            <p className="text-[11px] text-[#5B6479] dark:text-slate-400 mt-1">
-              Apply directly to exclusive unadvertised mandates.
-            </p>
-            <Link href="/plans" className="mt-2.5 block">
-              <Button size="sm" variant="ghost" className="text-xs font-semibold text-[#D6952F] hover:text-[#B87A22]">
-                Explore Vault Subscriptions →
-              </Button>
-            </Link>
-          </div>
-        </div>
       </div>
 
       {/* ═════════════════════════════════════════════════════════════════
@@ -1490,7 +1388,7 @@ export default function ProfilePage() {
                       label="Current Location / City"
                       value={draftForm.location}
                       onChange={(e) => updateDraft('location', e.target.value)}
-                      placeholder="e.g. Bengaluru, India"
+                      placeholder="e.g. London, UK / Dubai, UAE"
                     />
                   </div>
                 )}
@@ -1665,7 +1563,7 @@ export default function ProfilePage() {
                             preferredLocation: e.target.value,
                           })
                         }
-                        placeholder="e.g. India & GCC / UAE"
+                        placeholder="e.g. Global, EMEA & North America"
                         className="w-full rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-3.5 py-2.5 text-xs sm:text-sm font-medium text-[#061B36] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white"
                       />
                     </div>

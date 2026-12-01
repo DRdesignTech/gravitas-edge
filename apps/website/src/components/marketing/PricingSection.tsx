@@ -68,7 +68,7 @@ export default function PricingSection({
 
   return (
     <section id="plans" className="section-glow-navy relative border-t border-line bg-surface">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-24">
         <ScrollReveal>
           <PlansIntro as="h2" />
         </ScrollReveal>
@@ -76,7 +76,7 @@ export default function PricingSection({
         {/* Interactive Category Filter Pills (if multiple categories are available) */}
         {!loading && !error && categories.length > 2 && (
           <ScrollReveal delay={100}>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+            <div className="mt-6 sm:mt-8 flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-2 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {categories.map((cat) => {
               const active = selectedCategory === cat.id;
               const count =
@@ -101,7 +101,7 @@ export default function PricingSection({
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                  className={`inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-full px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                     active
                       ? 'bg-[#061B36] text-white shadow-sm ring-2 ring-[#D6952F]/40 dark:bg-[#1E3557] dark:ring-[#F0C27B]/40'
                       : 'border border-[#E9E5DC] bg-white text-[#5B6479] hover:border-[#D6952F]/40 hover:text-[#061B36] dark:border-[#1E3557] dark:bg-[#0B1E36] dark:text-slate-300 dark:hover:text-white'

@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import InfoBanner from './InfoBanner';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { BRAND_LOGO_SRC } from '@/lib/brand';
 import ScrollReveal from './ScrollReveal';
 
 const WHATSAPP_CHANNEL_URL = 'https://whatsapp.com/channel/0029VbCb0FrAe5VxQRICTf2K';
+const WHATSAPP_CHAT_URL = 'https://wa.me/message/5JALY3QF6BTKC1';
 
-function WhatsAppIcon({ className = 'h-5 w-5' }: { className?: string }) {
+function WhatsAppIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.87 9.87 0 004.74 1.21c5.46 0 9.9-4.45 9.9-9.91 0-2.65-1.03-5.14-2.9-7.01A9.83 9.83 0 0012.04 2zm0 18.15a8.2 8.2 0 01-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.21 8.21 0 01-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 012.41 5.83c0 4.54-3.69 8.23-8.23 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29z" />
@@ -14,126 +15,15 @@ function WhatsAppIcon({ className = 'h-5 w-5' }: { className?: string }) {
   );
 }
 
-function CheckCircleIcon({ className = 'h-4 w-4' }: { className?: string }) {
+function VerifiedBadgeIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8.5 12.25l2.5 2.5 4.5-5" />
-    </svg>
-  );
-}
-
-function LayersIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3l9 5-9 5-9-5 9-5z" />
-      <path d="M3 13l9 5 9-5" />
-    </svg>
-  );
-}
-
-function BellIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-      <path d="M13.7 21a2 2 0 01-3.4 0" />
-    </svg>
-  );
-}
-
-function BoltIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M13 2L4.5 13.5H11L9.5 22 19.5 10.5H13L15 2h-2z" />
-    </svg>
-  );
-}
-
-function MicIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="9" y="2.5" width="6" height="11.5" rx="3" />
-      <path d="M5 11a7 7 0 0014 0" />
-      <path d="M12 18v3" />
-    </svg>
-  );
-}
-
-function CellularIcon({ className = 'h-2.5 w-3.5' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 17 10" fill="currentColor" aria-hidden="true">
-      <rect x="0" y="7" width="2.5" height="3" rx="0.5" />
-      <rect x="4.5" y="5" width="2.5" height="5" rx="0.5" />
-      <rect x="9" y="2.5" width="2.5" height="7.5" rx="0.5" />
-      <rect x="13.5" y="0" width="2.5" height="10" rx="0.5" />
-    </svg>
-  );
-}
-
-function BatteryIcon({ className = 'h-2.5 w-5' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 12" fill="currentColor" aria-hidden="true">
-      <rect
-        x="1"
-        y="1"
-        width="19"
-        height="10"
-        rx="3"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <rect x="3" y="3" width="13" height="6" rx="1.5" fill="currentColor" />
-      <path d="M21 4.5v3a1.5 1.5 0 001.5-1.5 1.5 1.5 0 00-1.5-1.5z" fill="currentColor" />
-    </svg>
-  );
-}
-
-function VerifiedBadgeIcon({ className = 'h-3 w-3' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="#25D366" aria-hidden="true">
+    <svg className={className} viewBox="0 0 24 24" fill="#00A884" aria-hidden="true">
       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-4-4 1.41-1.41L11 14.17l6.59-6.59L19 9l-8 8z" />
     </svg>
   );
 }
 
-function DoubleCheckIcon({ className = 'h-2.5 w-3' }: { className?: string }) {
+function DoubleCheckIcon({ className = 'h-3 w-3.5' }: { className?: string }) {
   return (
     <svg
       className={className}
@@ -151,118 +41,298 @@ function DoubleCheckIcon({ className = 'h-2.5 w-3' }: { className?: string }) {
   );
 }
 
-function ChevronLeftIcon({ className = 'h-4 w-4' }: { className?: string }) {
+function SearchIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg
       className={className}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2.5}
+      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
+      <circle cx="11" cy="11" r="7" />
+      <path d="M21 21l-4.35-4.35" />
+    </svg>
+  );
+}
+
+function ChatBubbleIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 9H7V9h10v2zm-4 4H7v-2h6v2z" />
+    </svg>
+  );
+}
+
+function ChannelsIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path strokeLinecap="round" d="M8 12h8M12 8v8" />
+    </svg>
+  );
+}
+
+function PinIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M16 3H8v2l2 2v5l-2 2v2h3v5l1 1 1-1v-5h3v-2l-2-2V7l2-2V3z" />
+    </svg>
+  );
+}
+
+function PhoneIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
+    </svg>
+  );
+}
+
+function StatusRingIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <path strokeLinecap="round" d="M12 3a9 9 0 018.485 6M20.485 15A9 9 0 0112 21M3.515 15A9 9 0 013.515 9" />
+      <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function UsersIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+    </svg>
+  );
+}
+
+function MoreDotsIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="5" r="1.75" />
+      <circle cx="12" cy="12" r="1.75" />
+      <circle cx="12" cy="19" r="1.75" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
+function ChevronLeftIcon({ className = 'h-5 w-5' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M15 19l-7-7 7-7" />
     </svg>
   );
 }
 
-function VideoIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
+function GravitasAvatar({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+  const dims =
+    size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-11 w-11' : 'h-10 w-10';
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
+    <div
+      className={`${dims} shrink-0 overflow-hidden rounded-full border border-[#D6952F]/40 bg-white p-0.5 shadow-2xs`}
     >
-      <path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-    </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={BRAND_LOGO_SRC}
+        alt="Gravitas Edge Consulting"
+        className="h-full w-full rounded-full object-contain"
+      />
+    </div>
   );
 }
 
-function PlusIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  );
-}
+type FeedMessage = {
+  id: string;
+  tag: string;
+  title: string;
+  details: string[];
+  image?: string;
+  time: string;
+  forwards?: number;
+  outgoing?: boolean;
+};
 
-function CameraIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-      <path d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-    </svg>
-  );
-}
+type ThreadItem = {
+  id: string;
+  kind: 'channel' | 'chat';
+  name: string;
+  subtitle: string;
+  lastTime: string;
+  unread: number;
+  followers: string;
+  pinnedText?: string;
+  isDiscover?: boolean;
+  messages: FeedMessage[];
+};
 
-const benefits = [
-  { label: 'New Opportunities', icon: CheckCircleIcon },
-  { label: 'Market Updates', icon: BoltIcon },
-  { label: 'Career Insights', icon: LayersIcon },
-];
-
-const CHANNEL_NOTE =
-  'This is an update channel only. Full opportunity details and direct hiring contacts are available through the Opportunity Vaults.';
-
-const floatingBadges = [
-  { label: 'Real-time Updates', icon: BoltIcon, position: '-left-7 top-[24px]', delay: '0s' },
-  { label: 'Selected Opportunities', icon: CheckCircleIcon, position: '-right-7 top-[132px]', delay: '0.8s' },
-  { label: 'Vault Activity', icon: LayersIcon, position: '-left-7 bottom-[126px]', delay: '1.6s' },
-  { label: 'Be the First to Know', icon: BellIcon, position: '-right-7 bottom-[22px]', delay: '2.4s' },
-];
-
-const CHAT_MESSAGES = [
+const THREADS: ThreadItem[] = [
   {
-    id: 'msg-1',
-    type: 'incoming' as const,
-    tag: 'Opportunity Updates',
-    text: 'Selected opportunity updates, shared as they are sourced.',
-    time: '09:42',
+    id: 'gravitas-official',
+    kind: 'channel',
+    name: 'Gravitas Edge Official',
+    subtitle: 'VP Operations · Dubai DIFC — Direct pathway live',
+    lastTime: '2:40 pm',
+    unread: 3,
+    followers: '14.2K followers',
+    pinnedText:
+      'Pinned: Official Gravitas Edge updates — full opportunity details and direct hiring contacts are available through Opportunity Vaults.',
+    messages: [
+      {
+        id: 'go-1',
+        tag: 'UAE & Global Vault',
+        title: 'VP Operations · Dubai DIFC — Pre-Market Executive Mandate',
+        image: '/images/vault_uae_global.jpg',
+        details: [
+          'Sector: Enterprise FinTech & Logistics',
+          'Experience: 12–18+ Years Leadership',
+          'Compensation: AED 55,000 – 75,000 / month (Tax-Free)',
+        ],
+        time: '2:35 pm',
+        forwards: 44,
+      },
+      {
+        id: 'go-2',
+        tag: 'Opportunity Alert',
+        title: 'Selected direct hiring-team pathways added across India, UAE & Remote',
+        details: [
+          'Verified mandates curated directly from search committees & retained partners.',
+        ],
+        time: '2:40 pm',
+        forwards: 19,
+      },
+    ],
   },
   {
-    id: 'msg-2',
-    type: 'outgoing' as const,
-    text: 'New or updated application routes as they become available.',
-    time: '09:43',
+    id: 'gravitas-executive',
+    kind: 'channel',
+    name: 'Gravitas Executive & CXO',
+    subtitle: 'Chief Technology Officer · FinTech (London)',
+    lastTime: '1:15 pm',
+    unread: 2,
+    followers: '8.7K followers',
+    pinnedText:
+      'Pinned: 15+ years CXO, MD, VP & Board mandates across India and Global corridors.',
+    messages: [
+      {
+        id: 'ge-1',
+        tag: 'Executive Vault · 15+ Yrs',
+        title: 'Chief Technology Officer · Series C FinTech',
+        image: '/images/vault_executive.jpg',
+        details: [
+          'Location: London / Hybrid',
+          'Experience: 15+ Years Technology & P&L',
+          'Compensation: £180k – £220k + Equity',
+        ],
+        time: '1:15 pm',
+        forwards: 29,
+      },
+    ],
   },
   {
-    id: 'msg-3',
-    type: 'incoming' as const,
-    tag: 'Vault Activity',
-    text: 'Vault activity and additions, posted here.',
-    time: '09:45',
+    id: 'gravitas-uae',
+    kind: 'channel',
+    name: 'Gravitas UAE & Global',
+    subtitle: '11.4K followers',
+    lastTime: 'Yesterday',
+    unread: 0,
+    followers: '11.4K followers',
+    isDiscover: true,
+    pinnedText:
+      'Pinned: International on-site & relocation mandates across Dubai, GCC, UK, and Singapore.',
+    messages: [
+      {
+        id: 'gu-1',
+        tag: 'GCC · Direct Pathway',
+        title: 'Director of Infrastructure · Enterprise SaaS (Dubai)',
+        details: [
+          'Location: Dubai, UAE',
+          'Experience: 10–15 Years',
+          'Pathway: Direct Talent Partner Contact inside Global Vault',
+        ],
+        time: 'Yesterday',
+        forwards: 36,
+      },
+    ],
   },
   {
-    id: 'msg-4',
-    type: 'incoming' as const,
-    tag: 'Direct Alert · UAE',
-    text: 'VP Operations · Dubai — direct hiring-team pathway just added.',
-    time: '09:46',
+    id: 'gravitas-remote',
+    kind: 'channel',
+    name: 'Gravitas Remote Feed',
+    subtitle: '9.1K followers',
+    lastTime: 'Yesterday',
+    unread: 0,
+    followers: '9.1K followers',
+    isDiscover: true,
+    pinnedText:
+      'Pinned: Cross-border remote roles across Engineering, Product, Finance, and Operations.',
+    messages: [
+      {
+        id: 'gr-1',
+        tag: 'Global Remote',
+        title: 'Distinguished AI Platform Architect · Global Remote',
+        details: [
+          'Time Zone: EMEA / North America overlap',
+          'Compensation: $210k – $260k',
+        ],
+        time: 'Yesterday',
+        forwards: 41,
+      },
+    ],
+  },
+  {
+    id: 'gravitas-support',
+    kind: 'chat',
+    name: 'Gravitas Edge Support',
+    subtitle: 'Ask about Vaults, Plans or your Account',
+    lastTime: 'Online',
+    unread: 1,
+    followers: 'Official WhatsApp Business Chat',
+    pinnedText:
+      'Pinned: Direct WhatsApp Business support — typical response during business hours.',
+    messages: [
+      {
+        id: 'gs-1',
+        tag: 'WhatsApp Business',
+        title: 'Hello! Welcome to Gravitas Edge Consulting.',
+        details: [
+          'Ask us about Opportunity Vaults, plan selection, billing, or Recruitment Vendor Access.',
+        ],
+        time: '10:00 am',
+      },
+    ],
+  },
+  {
+    id: 'gravitas-advisory',
+    kind: 'chat',
+    name: 'Gravitas Vault Advisory',
+    subtitle: 'Free guidance on which Vault fits you',
+    lastTime: 'Online',
+    unread: 0,
+    followers: 'Career & Subscription Advisory',
+    pinnedText:
+      'Pinned: Share your years of experience & target region for a Vault recommendation.',
+    messages: [
+      {
+        id: 'ga-1',
+        tag: 'Advisory Desk',
+        title: 'Not sure which Opportunity Vault matches your profile?',
+        details: [
+          'Tell us your experience band (0–5, 5–10, 10–15, 15+ yrs) and target market (India, UAE/Global, Remote).',
+        ],
+        time: '10:05 am',
+      },
+    ],
   },
 ];
 
@@ -273,472 +343,679 @@ interface WhatsAppChannelProps {
   note?: ReactNode;
 }
 
-const ALERT_TOPICS = [
-  {
-    id: 'executive',
-    label: 'Executive & CXO',
-    sampleTitle: 'Chief Technology Officer · FinTech',
-    sampleMeta: 'London / Hybrid · £180k–£220k + Equity · Direct CTO Search Desk',
-  },
-  {
-    id: 'global',
-    label: 'UAE & Global',
-    sampleTitle: 'VP of Infrastructure · Enterprise SaaS',
-    sampleMeta: 'Dubai DIFC · AED 55k–75k/mo Tax-Free · Direct Partner Contact',
-  },
-  {
-    id: 'remote',
-    label: 'Remote Leadership',
-    sampleTitle: 'Distinguished AI Platform Architect',
-    sampleMeta: 'Global Remote (EMEA / NA) · $210k–$260k · Pre-Market Mandate',
-  },
-] as const;
-
 export default function WhatsAppChannel({
   title = 'Stay Connected to New Opportunities',
   description = 'Get regular updates on new opportunities, key markets and career insights.',
   actionLabel = 'Join WhatsApp Channel',
   note,
 }: WhatsAppChannelProps) {
-  const phoneRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
-  // Step 0..4 controls how many messages are shown; typing shows between steps
-  const [visibleCount, setVisibleCount] = useState(1);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
+  const [railMode, setRailMode] = useState<'channels' | 'chats'>('channels');
+  const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
+  const [activeId, setActiveId] = useState<string>('gravitas-official');
+  const [search, setSearch] = useState('');
+  const [chatDraft, setChatDraft] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [phoneTilt, setPhoneTilt] = useState({ rx: 0, ry: 0 });
-  const [selectedTopic, setSelectedTopic] = useState<(typeof ALERT_TOPICS)[number]['id']>('executive');
+  const [customMessages, setCustomMessages] = useState<Record<string, FeedMessage[]>>({});
+
+  const activeThread = useMemo(
+    () => THREADS.find((t) => t.id === activeId) ?? THREADS[0],
+    [activeId],
+  );
+
+  const primaryList = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return THREADS.filter((t) => {
+      if (t.kind !== (railMode === 'chats' ? 'chat' : 'channel')) return false;
+      if (railMode === 'channels' && t.isDiscover) return false;
+      if (!q) return true;
+      return t.name.toLowerCase().includes(q) || t.subtitle.toLowerCase().includes(q);
+    });
+  }, [railMode, search]);
+
+  const discoverChannels = useMemo(() => {
+    if (railMode !== 'channels') return [];
+    const q = search.trim().toLowerCase();
+    return THREADS.filter((t) => {
+      if (t.kind !== 'channel' || !t.isDiscover) return false;
+      if (!q) return true;
+      return t.name.toLowerCase().includes(q) || t.subtitle.toLowerCase().includes(q);
+    });
+  }, [railMode, search]);
+
+  const switchMode = (mode: 'channels' | 'chats') => {
+    setRailMode(mode);
+    setMobileView('list');
+    const first = THREADS.find((t) => t.kind === (mode === 'chats' ? 'chat' : 'channel'));
+    if (first) setActiveId(first.id);
+  };
+
+  const openThread = (id: string) => {
+    setActiveId(id);
+    setMobileView('chat');
+  };
+
+  const handleSendChat = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = chatDraft.trim();
+    if (!text) return;
+    const targetId = activeThread.id;
+    const nowLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const outgoing: FeedMessage = {
+      id: `out-${Date.now()}`,
+      tag: 'You',
+      title: text,
+      details: [],
+      time: nowLabel,
+      outgoing: true,
+    };
+    setCustomMessages((prev) => ({
+      ...prev,
+      [targetId]: [...(prev[targetId] ?? []), outgoing],
+    }));
+    setChatDraft('');
+    setIsTyping(true);
+    window.setTimeout(() => {
+      setIsTyping(false);
+      setCustomMessages((prev) => ({
+        ...prev,
+        [targetId]: [
+          ...(prev[targetId] ?? []),
+          {
+            id: `in-${Date.now()}`,
+            tag: 'Gravitas Edge Support',
+            title: 'Click "Open WhatsApp Chat" to send this directly to our team.',
+            details: ['Our support & advisory team replies on WhatsApp Business.'],
+            time: nowLabel,
+          },
+        ],
+      }));
+    }, 650);
+  };
+
+  const allMessages = [
+    ...activeThread.messages,
+    ...(customMessages[activeThread.id] ?? []),
+  ];
 
   useEffect(() => {
-    const el = phoneRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.2 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // Live looping chat feed with realistic typing indicator
-  useEffect(() => {
-    if (!inView) return;
-
-    let cancelled = false;
-    let timer: number;
-
-    const runCycle = (step: number) => {
-      if (cancelled) return;
-      if (step < CHAT_MESSAGES.length) {
-        setIsTyping(true);
-        timer = window.setTimeout(() => {
-          if (cancelled) return;
-          setIsTyping(false);
-          setVisibleCount(step + 1);
-          timer = window.setTimeout(() => runCycle(step + 1), 1600);
-        }, 1050);
-      } else {
-        // Pause on full conversation, then smoothly replay from message 1
-        timer = window.setTimeout(() => {
-          if (cancelled) return;
-          setVisibleCount(1);
-          timer = window.setTimeout(() => runCycle(1), 900);
-        }, 3200);
-      }
-    };
-
-    timer = window.setTimeout(() => runCycle(1), 900);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [inView]);
+    // Keep clean reset when switching threads
+    setIsTyping(false);
+  }, [activeId]);
 
   return (
-    <div className="relative overflow-hidden rounded-[2rem] border border-emerald-200/70 bg-gradient-to-br from-white via-emerald-50/70 to-emerald-100/40 p-4 shadow-[0_28px_90px_-40px_rgba(16,185,129,0.55)] sm:p-10 lg:rounded-[2.5rem] lg:p-12 dark:border-emerald-500/25 dark:from-[#0B1A14] dark:via-emerald-950/40 dark:to-[#0B1A14] dark:shadow-[0_28px_90px_-40px_rgba(6,27,54,0.7)]">
-      <style>{`
-        @keyframes ge-badge-float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-5px); }
-        }
-        @keyframes ge-msg-pop {
-          0% { opacity: 0; transform: translateY(10px) scale(0.96); }
-          100% { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes ge-typing-dot {
-          0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
-          30% { transform: translateY(-4px); opacity: 1; }
-        }
-        .ge-badge-float {
-          animation: ge-badge-float 3.8s ease-in-out infinite;
-        }
-        .ge-msg-pop {
-          animation: ge-msg-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-        .ge-typing-dot-1 { animation: ge-typing-dot 1.1s infinite 0s; }
-        .ge-typing-dot-2 { animation: ge-typing-dot 1.1s infinite 0.18s; }
-        .ge-typing-dot-3 { animation: ge-typing-dot 1.1s infinite 0.36s; }
-      `}</style>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -left-24 h-72 w-72 rounded-full bg-emerald-100/80 blur-3xl dark:bg-emerald-700/15"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-200/50 blur-3xl dark:bg-emerald-600/20"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-1/3 top-1/2 h-44 w-44 rounded-full bg-emerald-300/25 blur-2xl dark:bg-emerald-500/10"
-      />
+    <div ref={containerRef} className="space-y-8">
+      {/* Section Heading */}
+      <ScrollReveal className="mx-auto max-w-3xl text-center">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#00A884]/30 bg-[#00A884]/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#008069] dark:text-[#25D366]">
+          <span className="h-2 w-2 rounded-full bg-[#25D366] animate-pulse" />
+          Live WhatsApp Intelligence
+        </span>
+        <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#061B36] sm:text-4xl dark:text-white">
+          {title}
+        </h2>
+        <p className="mt-2.5 text-sm sm:text-base text-[#5B6479] dark:text-slate-300">
+          {description}
+        </p>
+      </ScrollReveal>
 
-      <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-12">
-        {/* Larger, live-animated iPhone Prototype (no light-green background box) */}
-        <div
-          ref={phoneRef}
-          className="order-1 relative mx-auto flex w-full max-w-lg items-center justify-center p-4 sm:p-6"
-          style={{ perspective: '1100px' }}
-          onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const px = (e.clientX - rect.left) / rect.width - 0.5;
-            const py = (e.clientY - rect.top) / rect.height - 0.5;
-            setPhoneTilt({ rx: -py * 8, ry: px * 10 });
-          }}
-          onMouseLeave={() => setPhoneTilt({ rx: 0, ry: 0 })}
-        >
-          <div
-            className="relative w-full max-w-[295px] sm:max-w-[330px]"
-            style={{
-              transform: `rotateX(${phoneTilt.rx}deg) rotateY(${phoneTilt.ry}deg)`,
-              transition: 'transform 260ms ease-out',
-            }}
-          >
-            {/* Floating feature pills */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-30 hidden sm:block"
-            >
-              {floatingBadges.map((badge) => {
-                const Icon = badge.icon;
-                return (
-                  <span
-                    key={badge.label}
-                    style={{ animationDelay: badge.delay }}
-                    className={`ge-badge-float absolute z-30 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-100/90 bg-white/95 px-3.5 py-1.5 text-[11px] font-semibold text-[#061B36] shadow-[0_10px_24px_-4px_rgba(6,40,25,0.22)] backdrop-blur-sm dark:border-emerald-500/25 dark:bg-[#0C2118] dark:text-emerald-100 ${badge.position}`}
-                  >
-                    <Icon className="h-3.5 w-3.5 text-[#25D366]" />
-                    {badge.label}
-                  </span>
-                );
-              })}
-            </div>
+      {/* Dark-Mode web.whatsapp.com Window (Full Width & Fixed Height) */}
+      <ScrollReveal delay={80}>
+        <div className="w-full overflow-hidden rounded-2xl border border-[#222E35] bg-[#111B21] text-[#E9EDEF] shadow-[0_24px_60px_-20px_rgba(6,27,54,0.45)]">
+          <div className="flex flex-col lg:flex-row lg:h-[640px]">
+            {/* ═══════════════════════════════════════════════════════════
+                1. FAR-LEFT VERTICAL ICON RAIL (Desktop web.whatsapp.com)
+                ═══════════════════════════════════════════════════════════ */}
+            <div className="hidden lg:flex flex-col items-center justify-between border-r border-[#2A3942] bg-[#202C33] w-[60px] py-3.5 shrink-0">
+              <div className="flex lg:flex-col items-center gap-2">
+                {/* Chats Rail Button */}
+                <button
+                  type="button"
+                  onClick={() => switchMode('chats')}
+                  title="Gravitas Chats"
+                  aria-label="Gravitas Chats"
+                  className={`relative flex h-10 w-10 items-center justify-center rounded-full transition cursor-pointer ${
+                    railMode === 'chats'
+                      ? 'bg-[#374248] text-white'
+                      : 'text-[#AEBAC1] hover:bg-[#2A3942]'
+                  }`}
+                >
+                  <ChatBubbleIcon className="h-5 w-5" />
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#25D366]" />
+                </button>
 
-            {/* Flagship iPhone 16/18 Series Hardware Chassis */}
-            <div className="relative">
-              {/* Left Side Hardware Buttons (Action Button, Volume Up, Volume Down) */}
-              <div
-                aria-hidden="true"
-                className="absolute -left-[3.5px] top-[74px] h-[18px] w-[3.5px] rounded-l-sm bg-gradient-to-r from-[#505765] to-[#252A33] shadow-[inset_-1px_0_1px_rgba(255,255,255,0.25)]"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute -left-[3.5px] top-[106px] h-[36px] w-[3.5px] rounded-l-sm bg-gradient-to-r from-[#505765] to-[#252A33] shadow-[inset_-1px_0_1px_rgba(255,255,255,0.25)]"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute -left-[3.5px] top-[150px] h-[36px] w-[3.5px] rounded-l-sm bg-gradient-to-r from-[#505765] to-[#252A33] shadow-[inset_-1px_0_1px_rgba(255,255,255,0.25)]"
-              />
+                {/* Calls (decorative rail icon matching web.whatsapp) */}
+                <a
+                  href={WHATSAPP_CHAT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="WhatsApp Support"
+                  aria-label="WhatsApp Support"
+                  className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full text-[#AEBAC1] transition hover:bg-[#2A3942]"
+                >
+                  <PhoneIcon className="h-5 w-5" />
+                </a>
 
-              {/* Right Side Hardware Buttons (Power/Side Button & Camera Control) */}
-              <div
-                aria-hidden="true"
-                className="absolute -right-[3.5px] top-[100px] h-[46px] w-[3.5px] rounded-r-sm bg-gradient-to-l from-[#505765] to-[#252A33] shadow-[inset_1px_0_1px_rgba(255,255,255,0.25)]"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute -right-[2.5px] top-[198px] h-[30px] w-[2.5px] rounded-r-sm bg-gradient-to-l from-[#383E4A] to-[#1C2027] ring-1 ring-white/10"
-              />
+                {/* Status / Updates (decorative rail icon matching web.whatsapp) */}
+                <button
+                  type="button"
+                  onClick={() => switchMode('channels')}
+                  title="Updates"
+                  aria-label="Updates"
+                  className="hidden sm:flex relative h-10 w-10 items-center justify-center rounded-full text-[#AEBAC1] transition hover:bg-[#2A3942] cursor-pointer"
+                >
+                  <StatusRingIcon className="h-5 w-5" />
+                  <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#25D366]" />
+                </button>
 
-              {/* Titanium Body Outer Rim */}
-              <div className="relative overflow-hidden rounded-[48px] sm:rounded-[52px] p-[8px] sm:p-[9px] bg-gradient-to-b from-[#3E4552] via-[#20252E] to-[#13171E] ring-1 ring-white/20 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.65),0_12px_28px_-6px_rgba(0,0,0,0.4),inset_0_1px_1.5px_rgba(255,255,255,0.45),inset_0_-1px_2px_rgba(0,0,0,0.9)]">
-                {/* Antenna Band Lines */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-0 top-[60px] h-[2px] w-[3px] bg-[#12161D]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-0 top-[60px] h-[2px] w-[3px] bg-[#12161D]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-0 bottom-[60px] h-[2px] w-[3px] bg-[#12161D]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-0 bottom-[60px] h-[2px] w-[3px] bg-[#12161D]"
-                />
+                {/* Channels Rail Button */}
+                <button
+                  type="button"
+                  onClick={() => switchMode('channels')}
+                  title="Gravitas Channels"
+                  aria-label="Gravitas Channels"
+                  className={`relative flex h-10 w-10 items-center justify-center rounded-full transition cursor-pointer ${
+                    railMode === 'channels'
+                      ? 'bg-[#374248] text-white'
+                      : 'text-[#AEBAC1] hover:bg-[#2A3942]'
+                  }`}
+                >
+                  <ChannelsIcon className="h-5 w-5" />
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#25D366]" />
+                </button>
 
-                {/* Inner Bezel & Screen */}
-                <div className="relative overflow-hidden rounded-[40px] sm:rounded-[44px] bg-black ring-1 ring-black flex flex-col select-none shadow-2xl">
-                  {/* Subtle Screen Glass Sheen */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -left-20 -top-32 z-30 h-80 w-60 rotate-12 bg-gradient-to-br from-white/12 via-white/[0.03] to-transparent"
-                  />
+                {/* Communities (switches to channels) */}
+                <button
+                  type="button"
+                  onClick={() => switchMode('channels')}
+                  title="Gravitas Communities"
+                  aria-label="Gravitas Communities"
+                  className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full text-[#AEBAC1] transition hover:bg-[#2A3942] cursor-pointer"
+                >
+                  <UsersIcon className="h-5 w-5" />
+                </button>
+              </div>
 
-                  {/* iOS Status Bar with Dynamic Island */}
-                  <div className="relative z-20 flex h-[38px] items-center justify-between bg-[#075E54] px-5 pt-1.5 text-white">
-                    {/* Time */}
-                    <span className="text-[11px] font-semibold tracking-tight text-white/95">
-                      9:41
-                    </span>
-
-                    {/* Dynamic Island */}
-                    <div className="absolute left-1/2 top-1.5 -translate-x-1/2 h-[22px] w-[86px] rounded-full bg-black flex items-center justify-between px-2.5 shadow-[0_2px_4px_rgba(0,0,0,0.5)] ring-1 ring-white/10">
-                      {/* Front Camera Lens */}
-                      <div className="flex h-2.5 w-2.5 items-center justify-center rounded-full bg-[#080B12] ring-1 ring-[#1C2436]">
-                        <div className="h-1 w-1 rounded-full bg-[#182647] shadow-[0_0_2px_#3B82F6]" />
-                      </div>
-                      {/* TrueDepth Sensor */}
-                      <div className="h-1.5 w-1.5 rounded-full bg-[#0C101A]" />
-                    </div>
-
-                    {/* Connectivity & Battery */}
-                    <div className="flex items-center gap-1.5 text-white/90">
-                      <CellularIcon className="h-2.5 w-3.5 fill-current" />
-                      <span className="text-[9px] font-bold tracking-tighter">5G</span>
-                      <BatteryIcon className="h-2.5 w-5" />
-                    </div>
-                  </div>
-
-                  {/* WhatsApp Channel Header */}
-                  <div className="relative z-20 flex items-center justify-between bg-[#075E54] px-3 pb-2.5 pt-0.5 text-white border-b border-black/10">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <ChevronLeftIcon className="h-4 w-4 shrink-0 text-white" />
-                      <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm ring-1 ring-white/20">
-                        <WhatsAppIcon className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0 leading-tight">
-                        <div className="flex items-center gap-1">
-                          <p className="truncate text-[11px] font-bold text-white">Gravitas Edge</p>
-                          <VerifiedBadgeIcon className="h-3 w-3 shrink-0" />
-                        </div>
-                        <p className="flex items-center gap-1.5 truncate text-[10px] text-white/85">
-                          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#25D366] animate-pulse" />
-                          <span>{isTyping ? 'typing...' : 'WhatsApp Channel · online'}</span>
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2.5 text-white/90">
-                      <VideoIcon className="h-3.5 w-3.5" />
-                      <span className="flex flex-col gap-0.5">
-                        <span className="h-0.5 w-0.5 rounded-full bg-white" />
-                        <span className="h-0.5 w-0.5 rounded-full bg-white" />
-                        <span className="h-0.5 w-0.5 rounded-full bg-white" />
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* WhatsApp Chat Body — fixed height so the phone never shrinks or grows */}
-                  <div className="relative flex h-[400px] sm:h-[430px] flex-col justify-end space-y-2.5 overflow-hidden bg-[#EFEAE2] px-3.5 py-3.5">
-                    {/* Subtle Doodle Wallpaper Texture */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 opacity-[0.06] bg-[radial-gradient(#075E54_1px,transparent_1px)] [background-size:12px_12px]"
-                    />
-
-                    {/* Date Pill */}
-                    <div className="relative z-10 mb-auto flex justify-center">
-                      <span className="rounded-md bg-white/90 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-500 shadow-sm border border-black/5">
-                        Today
-                      </span>
-                    </div>
-
-                    {CHAT_MESSAGES.slice(0, visibleCount).map((m) =>
-                      m.type === 'incoming' ? (
-                        <div key={m.id} className="ge-msg-pop relative z-10 flex justify-start">
-                          <div className="relative max-w-[88%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 shadow-sm border border-slate-100">
-                            <p className="text-[8.5px] font-bold uppercase tracking-wider text-[#128C7E]">
-                              {m.tag}
-                            </p>
-                            <p className="mt-0.5 text-[11.5px] leading-snug text-slate-800 break-words">
-                              {m.text}
-                            </p>
-                            <div className="mt-1 flex items-center justify-end">
-                              <span className="text-[8.5px] text-slate-400">{m.time}</span>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div key={m.id} className="ge-msg-pop relative z-10 flex justify-end">
-                          <div className="relative max-w-[88%] rounded-2xl rounded-tr-sm bg-[#D9FDD3] px-3.5 py-2.5 text-[11.5px] leading-snug text-slate-900 shadow-sm border border-emerald-100/60 break-words">
-                            <p>{m.text}</p>
-                            <div className="mt-1 flex items-center justify-end gap-1">
-                              <span className="text-[8.5px] text-slate-500">{m.time}</span>
-                              <DoubleCheckIcon className="h-2.5 w-3 text-[#53BDEB]" />
-                            </div>
-                          </div>
-                        </div>
-                      ),
-                    )}
-
-                    {/* Live Typing Indicator */}
-                    {isTyping && (
-                      <div className="ge-msg-pop relative z-10 flex justify-start">
-                        <div className="inline-flex items-center gap-1 rounded-2xl rounded-tl-sm border border-slate-100 bg-white px-3.5 py-2.5 shadow-sm">
-                          <span className="ge-typing-dot-1 h-1.5 w-1.5 rounded-full bg-slate-400" />
-                          <span className="ge-typing-dot-2 h-1.5 w-1.5 rounded-full bg-slate-400" />
-                          <span className="ge-typing-dot-3 h-1.5 w-1.5 rounded-full bg-slate-400" />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Input Bar */}
-                  <div className="relative z-20 flex items-center gap-1.5 bg-[#F0F2F5] px-2.5 pt-2 pb-1.5 border-t border-slate-200/70">
-                    <button
-                      type="button"
-                      aria-label="Add attachment"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-200/80"
-                    >
-                      <PlusIcon className="h-4 w-4" />
-                    </button>
-                    <div className="flex h-7 flex-1 items-center justify-between rounded-full bg-white px-3 border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-                      <span className="text-[10px] text-slate-400">Message</span>
-                      <CameraIcon className="h-3.5 w-3.5 text-slate-400" />
-                    </div>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#00A884] text-white shadow-sm">
-                      <MicIcon className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-
-                  {/* iOS Home Indicator Bar */}
-                  <div className="relative z-20 flex justify-center bg-[#F0F2F5] pb-1.5 pt-0.5">
-                    <div className="h-1 w-28 rounded-full bg-slate-900/40" />
-                  </div>
-                </div>
+              <div className="flex lg:flex-col items-center gap-2.5">
+                <GravitasAvatar size="sm" />
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* Content — Interactive Executive Alert Preview */}
-        <ScrollReveal direction="right" delay={100} className="order-2 flex min-w-0 flex-col items-start text-left [overflow-wrap:anywhere]">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-            <span className="h-2 w-2 rounded-full bg-[#25D366] animate-pulse" />
-            Live WhatsApp Intelligence
-          </span>
+            {/* ═══════════════════════════════════════════════════════════
+                2. LEFT LIST PANEL (Mobile App List / Desktop Channels-Chats)
+                ═══════════════════════════════════════════════════════════ */}
+            <aside
+              className={`${
+                mobileView === 'list' ? 'flex' : 'hidden'
+              } lg:flex flex-col border-b lg:border-b-0 lg:border-r border-[#222E35] bg-[#111B21] h-[620px] lg:h-full lg:w-[360px] shrink-0 min-h-0`}
+            >
+              {/* Top Header */}
+              <div className="flex items-center justify-between px-4 pt-4 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="lg:hidden">
+                    <GravitasAvatar size="sm" />
+                  </span>
+                  <h3 className="text-xl font-bold text-[#E9EDEF]">
+                    <span className="lg:hidden">
+                      {railMode === 'chats' ? 'WhatsApp' : 'Updates'}
+                    </span>
+                    <span className="hidden lg:inline">
+                      {railMode === 'chats' ? 'Chats' : 'Channels'}
+                    </span>
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => switchMode(railMode === 'chats' ? 'channels' : 'chats')}
+                  title={railMode === 'chats' ? 'Switch to Channels' : 'Start a Chat'}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#2A3942] text-[#AEBAC1] transition hover:bg-[#202C33] hover:text-white cursor-pointer text-lg leading-none"
+                >
+                  +
+                </button>
+              </div>
 
-          <h2 className="mt-3 text-3xl font-extrabold leading-[1.15] tracking-tight text-content sm:text-4xl dark:text-white">
-            {title}
-          </h2>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-            {description}
-          </p>
+              {/* Rounded Search Bar */}
+              <div className="px-3.5 pb-3">
+                <div className="flex items-center gap-2.5 rounded-full bg-[#202C33] px-3.5 py-2">
+                  <SearchIcon className="h-4 w-4 shrink-0 text-[#8696A0]" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search"
+                    aria-label="Search Gravitas chats and channels"
+                    className="w-full bg-transparent text-xs text-[#E9EDEF] placeholder-[#8696A0] focus:outline-none"
+                  />
+                </div>
+              </div>
 
-          {/* Interactive Alert Topic Switcher + Sample Drop Card */}
-          <div className="mt-6 w-full rounded-2xl border border-[#E9E5DC] bg-white p-4 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F0ECE1] dark:border-white/10">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
-                Preview Channel Alerts:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {ALERT_TOPICS.map((topic) => {
-                  const active = selectedTopic === topic.id;
+              {/* Active Threads (scrollable within fixed height) */}
+              <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#2A3942_transparent]">
+                {primaryList.map((item) => {
+                  const isActive = item.id === activeThread.id;
                   return (
                     <button
-                      key={topic.id}
+                      key={item.id}
                       type="button"
-                      onClick={() => setSelectedTopic(topic.id)}
-                      className={`rounded-full px-3 py-1 text-xs font-bold transition cursor-pointer ${
-                        active
-                          ? 'bg-[#061B36] text-[#F0C27B] shadow-xs dark:bg-[#D6952F] dark:text-[#061B36]'
-                          : 'bg-[#FAF8F5] text-[#5B6479] hover:text-[#061B36] dark:bg-[#08172E] dark:text-slate-300'
+                      onClick={() => openThread(item.id)}
+                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
+                        isActive ? 'bg-[#2A3942]' : 'hover:bg-[#202C33]'
                       }`}
                     >
-                      {topic.label}
+                      <GravitasAvatar size="md" />
+                      <div className="min-w-0 flex-1 border-b border-[#222E35] pb-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 truncate text-[13.5px] font-semibold text-[#E9EDEF]">
+                            <span className="truncate">{item.name}</span>
+                            <VerifiedBadgeIcon className="h-3.5 w-3.5 shrink-0" />
+                          </span>
+                          <span
+                            className={`shrink-0 text-[11px] ${
+                              item.unread > 0 ? 'text-[#00A884] font-semibold' : 'text-[#8696A0]'
+                            }`}
+                          >
+                            {item.lastTime}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 flex items-center justify-between gap-2">
+                          <p className="truncate text-xs text-[#8696A0]">{item.subtitle}</p>
+                          {item.unread > 0 && (
+                            <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#00A884] px-1.5 text-[10px] font-bold text-[#111B21]">
+                              {item.unread}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </button>
                   );
                 })}
-              </div>
-            </div>
 
-            {(() => {
-              const activeAlert =
-                ALERT_TOPICS.find((t) => t.id === selectedTopic) ?? ALERT_TOPICS[0];
-              return (
-                <div className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                      Sample Alert · {activeAlert.label}
-                    </span>
-                    <span className="rounded-full bg-[#25D366]/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                      Instant Drop
-                    </span>
+                {/* More Gravitas Channels (Follow section like screenshot) */}
+                {discoverChannels.length > 0 && (
+                  <div className="pt-3 pb-2">
+                    <p className="px-4 pb-2 text-xs font-medium text-[#8696A0]">
+                      More Gravitas channels to follow
+                    </p>
+                    {discoverChannels.map((ch) => {
+                      const isActive = ch.id === activeThread.id;
+                      return (
+                        <div
+                          key={ch.id}
+                          onClick={() => openThread(ch.id)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openThread(ch.id);
+                            }
+                          }}
+                          className={`flex items-center justify-between gap-3 px-4 py-2.5 transition-colors cursor-pointer ${
+                            isActive ? 'bg-[#2A3942]' : 'hover:bg-[#202C33]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <GravitasAvatar size="md" />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1">
+                                <span className="truncate text-[13px] font-semibold text-[#E9EDEF]">
+                                  {ch.name}
+                                </span>
+                                <VerifiedBadgeIcon className="h-3.5 w-3.5 shrink-0" />
+                              </div>
+                              <p className="text-[11px] text-[#8696A0]">{ch.followers}</p>
+                            </div>
+                          </div>
+
+                          <a
+                            href={WHATSAPP_CHANNEL_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="shrink-0 rounded-full border border-[#2A3942] bg-[#005C4B]/40 px-3.5 py-1 text-xs font-semibold text-[#00A884] transition hover:bg-[#00A884] hover:text-[#111B21] no-underline"
+                          >
+                            Follow
+                          </a>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <p className="mt-1 text-sm font-bold text-[#061B36] dark:text-white">
-                    {activeAlert.sampleTitle}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#5B6479] dark:text-slate-300">
-                    {activeAlert.sampleMeta}
-                  </p>
-                </div>
-              );
-            })()}
-          </div>
+                )}
+              </div>
 
-          <div className="mt-5 grid w-full gap-3 sm:grid-cols-3">
-            {benefits.map((benefit) => {
-              const Icon = benefit.icon;
-              return (
-                <div
-                  key={benefit.label}
-                  className="flex items-center gap-2.5 rounded-xl border border-emerald-100 bg-white/80 px-3.5 py-3 shadow-xs dark:border-emerald-500/20 dark:bg-emerald-500/[0.07]"
+              {/* Mobile Android / iOS WhatsApp Bottom Navigation Bar */}
+              <div className="grid grid-cols-4 border-t border-[#222E35] bg-[#111B21] px-2 py-1.5 lg:hidden shrink-0">
+                <button
+                  type="button"
+                  onClick={() => switchMode('chats')}
+                  className="flex flex-col items-center gap-1 py-1 cursor-pointer"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
-                    <Icon className="h-4 w-4" />
+                  <span
+                    className={`relative flex h-8 w-16 items-center justify-center rounded-full transition ${
+                      railMode === 'chats'
+                        ? 'bg-[#005C4B]/70 text-[#25D366]'
+                        : 'text-[#AEBAC1]'
+                    }`}
+                  >
+                    <ChatBubbleIcon className="h-5 w-5 shrink-0" />
+                    <span className="absolute right-3 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#25D366] px-1 text-[9px] font-bold text-[#111B21]">
+                      1
+                    </span>
                   </span>
-                  <span className="text-xs font-bold leading-tight text-content dark:text-slate-100">
-                    {benefit.label}
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      railMode === 'chats' ? 'text-white' : 'text-[#8696A0]'
+                    }`}
+                  >
+                    Chats
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => switchMode('channels')}
+                  className="flex flex-col items-center gap-1 py-1 cursor-pointer"
+                >
+                  <span
+                    className={`relative flex h-8 w-16 items-center justify-center rounded-full transition ${
+                      railMode === 'channels'
+                        ? 'bg-[#005C4B]/70 text-[#25D366]'
+                        : 'text-[#AEBAC1]'
+                    }`}
+                  >
+                    <StatusRingIcon className="h-5 w-5 shrink-0" />
+                    <span className="absolute right-4 top-1.5 h-1.5 w-1.5 rounded-full bg-[#25D366]" />
+                  </span>
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      railMode === 'channels' ? 'text-white' : 'text-[#8696A0]'
+                    }`}
+                  >
+                    Updates
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => switchMode('channels')}
+                  className="flex flex-col items-center gap-1 py-1 cursor-pointer"
+                >
+                  <span className="flex h-8 w-16 items-center justify-center rounded-full text-[#AEBAC1]">
+                    <UsersIcon className="h-5 w-5 shrink-0" />
+                  </span>
+                  <span className="text-[11px] font-medium text-[#8696A0]">
+                    Communities
+                  </span>
+                </button>
+
+                <a
+                  href={WHATSAPP_CHAT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-1 py-1 no-underline"
+                >
+                  <span className="flex h-8 w-16 items-center justify-center rounded-full text-[#AEBAC1]">
+                    <PhoneIcon className="h-5 w-5 shrink-0" />
+                  </span>
+                  <span className="text-[11px] font-medium text-[#8696A0]">
+                    Calls
+                  </span>
+                </a>
+              </div>
+            </aside>
+
+            {/* ═══════════════════════════════════════════════════════════
+                3. RIGHT CONVERSATION PANE (Fixed height, inner scroll)
+                ═══════════════════════════════════════════════════════════ */}
+            <div
+              className={`${
+                mobileView === 'chat' ? 'flex' : 'hidden'
+              } lg:flex relative flex-1 flex-col h-[620px] lg:h-full min-h-0 min-w-0 bg-[#0B141A]`}
+            >
+              {/* Subtle Dark WhatsApp Doodle Pattern */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-[0.04]"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(#E9EDEF 1px, transparent 1px), radial-gradient(#00A884 1px, transparent 1px)',
+                  backgroundSize: '28px 28px',
+                  backgroundPosition: '0 0, 14px 14px',
+                }}
+              />
+
+              {/* Top Bar */}
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-[#222E35] bg-[#202C33] px-3 py-2.5 sm:px-5">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobileView('list')}
+                    aria-label="Back to list"
+                    className="flex lg:hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#E9EDEF] hover:bg-[#2A3942] cursor-pointer"
+                  >
+                    <ChevronLeftIcon className="h-5 w-5" />
+                  </button>
+                  <GravitasAvatar size="md" />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-bold text-[#E9EDEF]">
+                        {activeThread.name}
+                      </span>
+                      <VerifiedBadgeIcon className="h-4 w-4 shrink-0" />
+                    </div>
+                    <p className="truncate text-[11px] text-[#8696A0]">
+                      {isTyping ? (
+                        <span className="text-[#00A884] font-semibold">typing...</span>
+                      ) : (
+                        activeThread.followers
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {activeThread.kind === 'channel' ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRailMode('chats');
+                          setActiveId('gravitas-support');
+                        }}
+                        className="rounded-full border border-[#2A3942] bg-[#111B21] px-3 py-1.5 text-xs font-semibold text-[#E9EDEF] transition hover:border-[#00A884] cursor-pointer"
+                      >
+                        Open Chat
+                      </button>
+                      <a
+                        href={WHATSAPP_CHANNEL_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#00A884] px-4 py-1.5 text-xs font-bold text-[#111B21] transition hover:bg-[#25D366] no-underline"
+                      >
+                        <WhatsAppIcon className="h-3.5 w-3.5" />
+                        <span>Follow</span>
+                      </a>
+                    </>
+                  ) : (
+                    <a
+                      href={WHATSAPP_CHAT_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#00A884] px-4 py-1.5 text-xs font-bold text-[#111B21] transition hover:bg-[#25D366] no-underline"
+                    >
+                      <WhatsAppIcon className="h-3.5 w-3.5" />
+                      <span>Open WhatsApp Chat</span>
+                    </a>
+                  )}
+                  <span
+                    aria-hidden="true"
+                    className="hidden sm:flex h-8 w-8 items-center justify-center rounded-full text-[#AEBAC1] hover:bg-[#2A3942]"
+                  >
+                    <MoreDotsIcon className="h-4 w-4" />
                   </span>
                 </div>
-              );
-            })}
-          </div>
+              </div>
 
-          <InfoBanner align="left" className="mt-5 w-full">
-            {CHANNEL_NOTE}
-          </InfoBanner>
+              {/* Pinned Banner Strip (matching screenshot) */}
+              {(activeThread.pinnedText || note) && (
+                <div className="relative z-10 flex items-center gap-2 border-b border-[#222E35] bg-[#182229]/95 px-4 py-2 text-[11.5px] text-[#D1D7DB]">
+                  <PinIcon className="h-3.5 w-3.5 shrink-0 text-[#8696A0]" />
+                  <span className="truncate">
+                    {note ?? activeThread.pinnedText}
+                  </span>
+                </div>
+              )}
 
-          <div className="mt-6 flex w-full flex-wrap items-center gap-4">
-            <a
-              href={WHATSAPP_CHANNEL_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1DA851] hover:shadow-xl hover:shadow-emerald-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 sm:w-auto sm:text-base dark:shadow-emerald-500/20"
-            >
-              <WhatsAppIcon className="h-5 w-5 shrink-0" />
-              {actionLabel}
-              <span
-                aria-hidden="true"
-                className="transition-transform duration-300 group-hover:translate-x-0.5"
+              {/* Message Feed (Fixed height parent, inner scroll) */}
+              <div
+                ref={feedRef}
+                className="relative z-10 flex-1 min-h-0 space-y-4 overflow-y-auto px-4 py-5 sm:px-10 [scrollbar-width:thin] [scrollbar-color:#2A3942_transparent]"
               >
-                →
-              </span>
-            </a>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Free to join · No spam · Unsubscribe anytime
-            </p>
-          </div>
+                {allMessages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.outgoing ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[92%] sm:max-w-[520px] overflow-hidden rounded-xl shadow-md ${
+                        msg.outgoing
+                          ? 'rounded-tr-none bg-[#005C4B] text-[#E9EDEF]'
+                          : 'rounded-tl-none bg-[#202C33] text-[#E9EDEF]'
+                      }`}
+                    >
+                      {msg.image && (
+                        <div className="relative h-44 w-full overflow-hidden bg-[#061B36]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={msg.image}
+                            alt={msg.title}
+                            className="h-full w-full object-cover opacity-90"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#061B36]/90 via-[#061B36]/30 to-transparent" />
+                          <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#00A884] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#111B21]">
+                              {msg.tag}
+                            </span>
+                            <GravitasAvatar size="sm" />
+                          </div>
+                        </div>
+                      )}
 
-          {note && <p className="mt-4 text-sm font-medium text-content-muted">{note}</p>}
-        </ScrollReveal>
-      </div>
+                      <div className="p-3.5">
+                        {!msg.image && (
+                          <span className="inline-block rounded bg-[#111B21]/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#00A884]">
+                            {msg.tag}
+                          </span>
+                        )}
+                        <p className="mt-1.5 text-[13.5px] font-bold leading-snug text-white">
+                          {msg.title}
+                        </p>
+                        {msg.details.length > 0 && (
+                          <div className="mt-2 space-y-1 text-xs text-[#D1D7DB]">
+                            {msg.details.map((line) => (
+                              <p key={line}>{line}</p>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="mt-2.5 flex items-center justify-between gap-3 text-[10.5px] text-[#8696A0]">
+                          {msg.forwards ? (
+                            <span>↪ {msg.forwards}</span>
+                          ) : (
+                            <span />
+                          )}
+                          <span className="inline-flex items-center gap-1">
+                            <span>{msg.time}</span>
+                            <DoubleCheckIcon className="h-3 w-3.5 text-[#53BDEB]" />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {isTyping && (
+                  <div className="flex justify-start">
+                    <div className="inline-flex items-center gap-1.5 rounded-xl rounded-tl-none bg-[#202C33] px-4 py-2.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#8696A0] animate-bounce [animation-delay:0ms]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#8696A0] animate-bounce [animation-delay:150ms]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#8696A0] animate-bounce [animation-delay:300ms]" />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Floating Scroll-to-Bottom Pill (matching web.whatsapp.com) */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (feedRef.current) {
+                    feedRef.current.scrollTo({ top: feedRef.current.scrollHeight, behavior: 'smooth' });
+                  }
+                }}
+                aria-label="Scroll to latest messages"
+                className="absolute bottom-20 right-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-[#2A3942] bg-[#202C33] text-[#AEBAC1] shadow-lg transition hover:bg-[#2A3942] hover:text-white cursor-pointer"
+              >
+                <ChevronDownIcon className="h-4 w-4" />
+                {activeThread.unread > 0 && (
+                  <span className="absolute -top-1.5 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#00A884] px-1 text-[9px] font-bold text-[#111B21]">
+                    {activeThread.unread}
+                  </span>
+                )}
+              </button>
+
+              {/* Bottom Bar */}
+              {activeThread.kind === 'chat' ? (
+                <form
+                  onSubmit={handleSendChat}
+                  className="relative z-10 flex flex-wrap sm:flex-nowrap items-center gap-2.5 border-t border-[#222E35] bg-[#202C33] px-4 py-2.5 sm:px-5"
+                >
+                  <input
+                    type="text"
+                    value={chatDraft}
+                    onChange={(e) => setChatDraft(e.target.value)}
+                    placeholder={`Type a message to ${activeThread.name}...`}
+                    aria-label={`Type a message to ${activeThread.name}`}
+                    className="flex-1 min-w-[180px] rounded-xl bg-[#2A3942] px-4 py-2 text-xs text-[#E9EDEF] placeholder-[#8696A0] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!chatDraft.trim()}
+                    className="shrink-0 rounded-xl bg-[#00A884] px-4 py-2 text-xs font-bold text-[#111B21] transition hover:bg-[#25D366] disabled:opacity-50 cursor-pointer"
+                  >
+                    Send
+                  </button>
+                  <a
+                    href={WHATSAPP_CHAT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#25D366] px-4 py-2 text-xs font-extrabold text-[#111B21] transition hover:bg-[#20BD5A] no-underline"
+                  >
+                    <WhatsAppIcon className="h-4 w-4" />
+                    <span>Continue on WhatsApp</span>
+                  </a>
+                </form>
+              ) : (
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#222E35] bg-[#202C33] px-4 py-3 sm:px-5">
+                  <p className="text-xs text-[#8696A0]">
+                    Official Gravitas Edge channel · Instant opportunity &amp; market alerts
+                  </p>
+                  <a
+                    href={WHATSAPP_CHANNEL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#00A884] px-5 py-2 text-xs font-extrabold text-[#111B21] transition hover:bg-[#25D366] no-underline"
+                  >
+                    <WhatsAppIcon className="h-4 w-4" />
+                    <span>{actionLabel}</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </ScrollReveal>
     </div>
   );
 }

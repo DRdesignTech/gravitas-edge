@@ -37,7 +37,6 @@ import { formatDate, formatMoney, titleCase } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errors';
 import {
   HiGift,
-  HiCurrencyRupee,
   HiUserGroup,
   HiCheckCircle,
   HiClock,
@@ -357,40 +356,51 @@ export default function ReferralsPage() {
 
   return (
     <div className="space-y-6">
-      {/* ── Executive Page Header ────────────────────────── */}
-      <div className="flex flex-col justify-between gap-4 border-b border-line pb-6 sm:flex-row sm:items-end">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C8943E]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#C8943E]">
+      {/* ── Executive Header Banner ────────────────────────── */}
+      <div className="relative overflow-hidden rounded-3xl border border-[#DCE5F2] bg-gradient-to-r from-[#EEF4FC] via-[#F7FAFE] to-[#E6EFFB] p-5 sm:p-6 shadow-xs dark:border-[#1E3557] dark:from-[#0B1F3A] dark:via-[#0D2340] dark:to-[#091A31]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-3/5 opacity-70 dark:opacity-45 bg-cover bg-center [mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,0.35)_32%,black_75%)] [-webkit-mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,0.35)_32%,black_75%)]"
+          style={{ backgroundImage: "url('/images/vault_uae_global.jpg')" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#EEF4FC] via-[#F7FAFE]/70 to-transparent dark:from-[#0B1F3A] dark:via-[#0D2340]/70 dark:to-transparent"
+        />
+
+        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5F2] bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#B6822A] shadow-2xs backdrop-blur-sm">
               <HiSparkles className="h-3.5 w-3.5 text-[#C8943E]" />
               Partner Programme & Wallet
             </span>
+            <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-[#0F1B2D] sm:text-3xl">
+              Refer & Earn Rewards
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-[#4A5568]">
+              Share verified opportunities with senior peers. Earn up to 20% recurring commissions on all active subscriptions.
+            </p>
           </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-content sm:text-3xl">
-            Refer & Earn Rewards
-          </h1>
-          <p className="mt-1 text-sm text-content-muted">
-            Share verified opportunities with senior peers. Earn up to 20% recurring commissions on all active subscriptions.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/referral-terms"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-xs font-medium text-content-muted transition hover:border-[#C8943E] hover:text-content"
-          >
-            <HiDocumentText className="h-4 w-4 text-[#C8943E]" />
-            Programme Terms
-          </Link>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={loadSummary}
-            disabled={summaryLoading}
-            title="Refresh metrics"
-          >
-            <HiArrowPath className={`h-4 w-4 ${summaryLoading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/referral-terms"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE5F2] bg-white/90 px-3.5 py-2 text-xs font-semibold text-[#1E293B] shadow-2xs transition hover:border-[#C8943E] hover:text-[#0F1B2D]"
+            >
+              <HiDocumentText className="h-4 w-4 text-[#C8943E]" />
+              Programme Terms
+            </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={loadSummary}
+              disabled={summaryLoading}
+              title="Refresh metrics"
+              className="rounded-xl border-[#DCE5F2] bg-white/90 text-xs font-semibold text-[#1E293B] shadow-2xs hover:border-[#C8943E]"
+            >
+              <HiArrowPath className={`h-4 w-4 ${summaryLoading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -403,11 +413,11 @@ export default function ReferralsPage() {
               Total Commissions
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C8943E]/10 text-[#C8943E]">
-              <HiCurrencyRupee className="h-5 w-5" />
+              <HiBanknotes className="h-5 w-5" />
             </div>
           </div>
           <div className="mt-3">
-            <p className="font-serif-heading text-2xl font-bold tracking-tight text-content sm:text-3xl">
+            <p className="font-sans text-2xl font-bold tracking-tight text-content sm:text-3xl">
               {formatAmount(summary?.commissionTotalAmount ?? '0')}
             </p>
             <p className="mt-1 text-xs text-content-muted">Lifetime earnings credited to wallet</p>
@@ -426,7 +436,7 @@ export default function ReferralsPage() {
           </div>
           <div className="mt-3">
             <div className="flex items-baseline gap-2">
-              <p className="font-serif-heading text-2xl font-bold tracking-tight text-content sm:text-3xl">
+              <p className="font-sans text-2xl font-bold tracking-tight text-content sm:text-3xl">
                 {summary?.counts.successfulReferrals ?? 0}
               </p>
               <span className="text-xs font-medium text-content-muted">
@@ -449,7 +459,7 @@ export default function ReferralsPage() {
           </div>
           <div className="mt-3">
             <div className="flex items-baseline gap-2">
-              <p className="font-serif-heading text-2xl font-bold tracking-tight text-content sm:text-3xl">
+              <p className="font-sans text-2xl font-bold tracking-tight text-content sm:text-3xl">
                 {summary?.counts.pendingReferrals ?? 0}
               </p>
               <span className="text-xs font-medium text-amber-600 dark:text-amber-400">Awaiting activation</span>
@@ -470,7 +480,7 @@ export default function ReferralsPage() {
           </div>
           <div className="mt-3">
             <div className="flex items-baseline gap-2">
-              <p className="font-serif-heading text-2xl font-extrabold tracking-tight text-[#E3B968] sm:text-3xl">
+              <p className="font-sans text-2xl font-extrabold tracking-tight text-[#E3B968] sm:text-3xl">
                 {currentTier.rate}
               </p>
               <span className="rounded-full bg-[#C8943E]/20 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#E3B968]">
@@ -623,7 +633,7 @@ export default function ReferralsPage() {
               : 'border border-line bg-surface text-content-muted hover:border-[#C8943E]/50 hover:bg-surface-muted hover:text-content'
           }`}
         >
-          <HiCurrencyRupee className="h-4 w-4" />
+          <HiBanknotes className="h-4 w-4" />
           Commission History
           {stats?.counts.total !== undefined && (
             <span
@@ -696,7 +706,7 @@ export default function ReferralsPage() {
                         <span className="text-xs font-semibold uppercase tracking-wider text-content-faint">
                           {tier.tier}
                         </span>
-                        <p className="mt-2 font-serif-heading text-3xl font-extrabold tracking-tight text-[#C8943E]">
+                        <p className="mt-2 font-sans text-3xl font-extrabold tracking-tight text-[#C8943E]">
                           {tier.rate}
                         </p>
                         <p className="mt-1 text-xs font-semibold text-content">{tier.range}</p>
@@ -927,7 +937,7 @@ export default function ReferralsPage() {
               <ErrorState message={comError} onRetry={() => loadCommissions(comPage, comStatus)} />
             ) : commissions && commissions.items.length === 0 ? (
               <EmptyState
-                icon={<HiCurrencyRupee className="h-8 w-8 text-[#C8943E]" />}
+                icon={<HiBanknotes className="h-8 w-8 text-[#C8943E]" />}
                 title="No commissions found"
                 description={
                   comStatus

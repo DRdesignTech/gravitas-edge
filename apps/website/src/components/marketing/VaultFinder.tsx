@@ -308,7 +308,7 @@ export default function VaultFinder({
     : undefined;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-surface via-surface to-surface-muted p-6 shadow-card transition-all duration-300 dark:from-surface-elevated dark:via-surface-elevated dark:to-surface sm:p-8">
+    <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-line bg-gradient-to-b from-surface via-surface to-surface-muted p-4 shadow-card transition-all duration-300 dark:from-surface-elevated dark:via-surface-elevated dark:to-surface sm:p-8">
       {/* Subtle luxury glow in top right */}
       <span
         aria-hidden="true"
@@ -318,18 +318,18 @@ export default function VaultFinder({
 
       <div className="relative">
         {/* Top Header & Reset Action */}
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line/60 pb-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4 border-b border-line/60 pb-3.5 sm:pb-5">
           <div className="max-w-2xl">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#061B36] text-[#E3B968] shadow-sm dark:bg-[#D6952F] dark:text-[#061B36]">
-                <HiFunnel className="h-4 w-4" />
+              <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-[#061B36] text-[#E3B968] shadow-sm dark:bg-[#D6952F] dark:text-[#061B36]">
+                <HiFunnel className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </span>
               <Eyebrow>GLOBAL VAULT NAVIGATOR</Eyebrow>
             </div>
-            <h3 className="mt-2 text-xl font-bold tracking-tight text-content sm:text-2xl">
+            <h3 className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-bold tracking-tight text-content leading-snug">
               Explore executive vaults by seniority, continent &amp; country
             </h3>
-            <p className="mt-1 text-sm text-content-muted">
+            <p className="mt-1 text-xs sm:text-sm text-content-muted">
               Filter international opportunities across every continent and 250+ countries to spot matching vaults.
             </p>
           </div>
@@ -338,7 +338,7 @@ export default function VaultFinder({
             <button
               type="button"
               onClick={reset}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6952F]/40 bg-surface px-3.5 py-2 text-xs font-semibold text-content-muted transition hover:border-[#D6952F] hover:bg-surface-muted hover:text-content active:scale-[0.98] dark:bg-surface-elevated cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6952F]/40 bg-surface px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-content-muted transition hover:border-[#D6952F] hover:bg-surface-muted hover:text-content active:scale-[0.98] dark:bg-surface-elevated cursor-pointer"
             >
               <HiArrowPath className="h-3.5 w-3.5 text-[#D6952F]" />
               Reset Filters
@@ -347,9 +347,9 @@ export default function VaultFinder({
         </div>
 
         {/* Dual Selectors: Seniority + Continent & Country */}
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+        <div className="mt-4 sm:mt-6 grid gap-4 sm:gap-6 lg:grid-cols-12">
           {/* Question 1: Experience Level */}
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold uppercase tracking-wider text-content-faint">
                 1. Experience Level
@@ -361,7 +361,7 @@ export default function VaultFinder({
               )}
             </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div className="mt-2.5 sm:mt-3 grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-1 xl:grid-cols-2">
               {EXPERIENCE_OPTIONS.map((opt) => {
                 const Icon = opt.icon;
                 const isSelected = experience === opt.key;
@@ -371,27 +371,27 @@ export default function VaultFinder({
                     key={opt.key}
                     type="button"
                     onClick={() => setExperience(isSelected ? null : opt.key)}
-                    className={`group relative flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                    className={`group relative min-w-0 flex flex-col justify-between rounded-xl sm:rounded-2xl border p-2.5 sm:p-3.5 text-left transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                       isSelected
                         ? 'border-[#D6952F] bg-[#061B36] text-white shadow-md ring-1 ring-[#D6952F] dark:bg-[#061B36] dark:text-white'
                         : 'border-line bg-surface hover:border-[#D6952F]/60 hover:bg-surface-muted text-content dark:bg-surface-elevated'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                          className={`flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg ${
                             isSelected
                               ? 'bg-white/10 text-[#E3B968]'
                               : 'bg-surface-muted text-content-muted group-hover:text-[#D6952F] dark:bg-white/5'
                           }`}
                         >
-                          <Icon className="h-4 w-4" />
+                          <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </span>
-                        <div>
-                          <p className="font-bold text-sm leading-tight">{opt.label}</p>
+                        <div className="min-w-0">
+                          <p className="font-bold text-xs sm:text-sm leading-tight truncate">{opt.label}</p>
                           <p
-                            className={`text-[11px] font-semibold ${
+                            className={`text-[10px] sm:text-[11px] font-semibold truncate ${
                               isSelected ? 'text-[#E3B968]' : 'text-content-faint'
                             }`}
                           >
@@ -401,13 +401,13 @@ export default function VaultFinder({
                       </div>
 
                       {isSelected && (
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D6952F] text-[#061B36]">
-                          <HiCheck className="h-3 w-3" />
+                        <span className="flex h-4 w-4 sm:h-5 sm:w-5 shrink-0 items-center justify-center rounded-full bg-[#D6952F] text-[#061B36]">
+                          <HiCheck className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                         </span>
                       )}
                     </div>
                     <p
-                      className={`mt-2 text-[11px] leading-snug line-clamp-1 ${
+                      className={`mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] leading-snug line-clamp-1 ${
                         isSelected ? 'text-[#9FB0CC]' : 'text-content-muted'
                       }`}
                     >
@@ -420,7 +420,7 @@ export default function VaultFinder({
           </div>
 
           {/* Question 2: Continent & Country Filter */}
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold uppercase tracking-wider text-content-faint">
                 2. Continent &amp; Country Filter
@@ -435,14 +435,14 @@ export default function VaultFinder({
             </div>
 
             {/* Continent Pills */}
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2.5 sm:mt-3 flex max-w-full min-w-0 flex-nowrap sm:flex-wrap gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               <button
                 type="button"
                 onClick={() => {
                   setContinent(null);
                   setCountryCode('');
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                   continent === null && !countryCode
                     ? 'border-[#D6952F] bg-[#061B36] text-[#F0C27B] shadow-sm'
                     : 'border-line bg-surface text-content-muted hover:border-[#D6952F]/60 hover:text-content dark:bg-surface-elevated'
@@ -460,7 +460,7 @@ export default function VaultFinder({
                     type="button"
                     onClick={() => handleSelectContinent(opt.key)}
                     title={opt.subtitle}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                       isSelected
                         ? 'border-[#D6952F] bg-[#061B36] text-[#F0C27B] shadow-sm'
                         : 'border-line bg-surface text-content-muted hover:border-[#D6952F]/60 hover:text-content dark:bg-surface-elevated'
@@ -478,8 +478,8 @@ export default function VaultFinder({
             </div>
 
             {/* Country Dropdown + Quick Global Hubs */}
-            <div className="mt-3.5 rounded-2xl border border-line bg-surface p-3.5 dark:bg-surface-elevated">
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-2.5 sm:mt-3.5 rounded-2xl border border-line bg-surface p-3 sm:p-3.5 dark:bg-surface-elevated">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <label
                   htmlFor="vault-country-select"
                   className="text-xs font-bold text-content shrink-0"
@@ -506,8 +506,8 @@ export default function VaultFinder({
               </div>
 
               {/* Quick International Hub Chips */}
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-content-faint mr-1">
+              <div className="mt-2.5 sm:mt-3 flex max-w-full min-w-0 flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible border-t border-line/60 pt-2 sm:pt-2.5 pb-0.5 sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-content-faint mr-1">
                   Global Hubs:
                 </span>
                 {QUICK_HUBS.map((hub) => {
@@ -517,7 +517,7 @@ export default function VaultFinder({
                       key={hub.isoCode}
                       type="button"
                       onClick={() => handleSelectCountry(active ? '' : hub.isoCode)}
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                      className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
                         active
                           ? 'border-[#D6952F] bg-[#D6952F] text-[#061B36]'
                           : 'border-line bg-surface-muted text-content-muted hover:border-[#D6952F]/60 hover:text-content dark:bg-white/5'
@@ -534,7 +534,7 @@ export default function VaultFinder({
         </div>
 
         {/* Live Recommendation Feedback Bar */}
-        <div className="mt-6 pt-5 border-t border-line/60">
+        <div className="mt-4 sm:mt-6 pt-3.5 sm:pt-5 border-t border-line/60">
           {hasSelection ? (
             <div
               className={`flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between ${

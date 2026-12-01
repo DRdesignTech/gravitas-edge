@@ -33,6 +33,7 @@ import {
   HiArrowRight,
   HiArrowTopRightOnSquare,
   HiBanknotes,
+  HiBookmark,
   HiBriefcase,
   HiBuildingOffice2,
   HiCheckBadge,
@@ -42,9 +43,39 @@ import {
   HiLockClosed,
   HiLockOpen,
   HiMapPin,
+  HiOutlineBookmark,
   HiSparkles,
   HiUserCircle,
 } from 'react-icons/hi2';
+
+const SAVED_JOBS_KEY = 'ge_saved_opportunities';
+
+function readSavedIds(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(SAVED_JOBS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return new Set(Array.isArray(parsed) ? parsed.map((o: Opportunity) => o.id) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function toggleSavedOpportunity(opp: Opportunity): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = window.localStorage.getItem(SAVED_JOBS_KEY);
+    const list: Opportunity[] = raw ? JSON.parse(raw) : [];
+    const exists = Array.isArray(list) && list.some((o) => o.id === opp.id);
+    const next = exists ? list.filter((o) => o.id !== opp.id) : [opp, ...(Array.isArray(list) ? list : [])];
+    window.localStorage.setItem(SAVED_JOBS_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event('ge-saved-jobs-updated'));
+    return !exists;
+  } catch {
+    return false;
+  }
+}
 
 export default function DashboardOpportunityWorkspacePage() {
   const params = useParams<{ id: string }>();
@@ -59,6 +90,12 @@ export default function DashboardOpportunityWorkspacePage() {
   const [insights, setInsights] = useState<OpportunityInsightsResponse | null>(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
   const [insightsError, setInsightsError] = useState('');
+  const [isSaved, setIsSaved] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    setIsSaved(readSavedIds().has(id));
+  }, [id]);
 
   const hasVaultAccess = useMemo(() => {
     return Boolean(
@@ -132,8 +169,8 @@ export default function DashboardOpportunityWorkspacePage() {
 
   if (authLoading || loading) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
-        <Skeleton className="mb-6 h-10 w-64 rounded-xl" />
+      <div className="space-y-6">
+        <Skeleton className="h-36 w-full rounded-3xl" />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Skeleton className="h-[520px] rounded-2xl lg:col-span-3" />
           <Skeleton className="h-[520px] rounded-2xl lg:col-span-6" />
@@ -170,34 +207,151 @@ export default function DashboardOpportunityWorkspacePage() {
   const isUnlocked = Boolean(opportunity.isFullAccess || hasVaultAccess);
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#06142A] py-6 sm:py-8">
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        {/* Top Breadcrumb Bar */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E9E5DC] bg-white px-3.5 py-2 text-xs font-bold text-[#061B36] shadow-2xs transition hover:border-[#D6952F] dark:border-[#1E3557] dark:bg-[#0E2340] dark:text-white"
-          >
-            <HiArrowLeft className="h-4 w-4 text-[#D6952F]" />
-            Back to Dashboard
-          </Link>
+    <div className="space-y-6">
+      {/* ───────────────────────────────────────────────────────────
+          EXECUTIVE HEADER BANNER (ALIGNED WITH DASHBOARD)
+          ─────────────────────────────────────────────────────────── */}
+      <section className="relative overflow-hidden rounded-3xl border border-[#DCE5F2] bg-gradient-to-r from-[#EEF4FC] via-[#F7FAFE] to-[#E6EFFB] p-5 sm:p-6 shadow-xs dark:border-[#1E3557] dark:from-[#0B1F3A] dark:via-[#0D2340] dark:to-[#091A31]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-3/5 opacity-70 dark:opacity-45 bg-cover bg-center [mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,0.35)_32%,black_75%)] [-webkit-mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,0.35)_32%,black_75%)]"
+          style={{ backgroundImage: "url('/images/vault_uae_global.jpg')" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#EEF4FC] via-[#F7FAFE]/70 to-transparent dark:from-[#0B1F3A] dark:via-[#0D2340]/70 dark:to-transparent"
+        />
 
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-[#D6952F]/35 bg-[#D6952F]/10 px-3 py-1 text-[11px] font-bold text-[#9C6424] dark:text-[#F0C27B]">
-              Executive Opportunity Workspace
-            </span>
+        <div className="relative z-10 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3EE] bg-white/90 px-3 py-1.5 text-xs font-bold text-[#061B36] shadow-2xs transition hover:border-[#D6952F] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-white no-underline"
+              >
+                <HiArrowLeft className="h-3.5 w-3.5 text-[#D6952F]" />
+                Back to Dashboard
+              </Link>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5F2] bg-white/85 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#9C6424] shadow-2xs dark:border-[#1E3557] dark:bg-[#08172E]/85 dark:text-[#F0C27B]">
+                <HiSparkles className="h-3 w-3 text-[#D6952F]" />
+                Executive Opportunity Workspace
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                  isUnlocked
+                    ? 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                    : 'bg-amber-500/15 text-[#9C6424] dark:text-[#F0C27B]'
+                }`}
+              >
+                {isUnlocked ? (
+                  <>
+                    <HiLockOpen className="h-3 w-3" /> Unlocked Mandate
+                  </>
+                ) : (
+                  <>
+                    <HiLockClosed className="h-3 w-3" /> Protected Preview
+                  </>
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsSaved(toggleSavedOpportunity(opportunity))}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold shadow-2xs transition cursor-pointer ${
+                  isSaved
+                    ? 'border-[#D6952F] bg-[#FFF9EC] text-[#9C6424] dark:bg-[#152943] dark:text-[#F0C27B]'
+                    : 'border-[#DCE3EE] bg-white/90 text-[#061B36] hover:border-[#D6952F] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-white'
+                }`}
+              >
+                {isSaved ? (
+                  <HiBookmark className="h-3.5 w-3.5 text-[#D6952F]" />
+                ) : (
+                  <HiOutlineBookmark className="h-3.5 w-3.5" />
+                )}
+                <span>{isSaved ? 'Saved' : 'Save Job'}</span>
+              </button>
+
+              {isUnlocked && email ? (
+                <a
+                  href={buildApplyMailto(email, {
+                    title: opportunity.title,
+                    company: canReveal ? opportunity.company : undefined,
+                  })}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:from-[#E0A33F] hover:to-[#CF8E2E] no-underline"
+                >
+                  Apply Directly
+                  <HiArrowRight className="h-3.5 w-3.5" />
+                </a>
+              ) : isUnlocked && opportunity.applicationUrl ? (
+                <a
+                  href={opportunity.applicationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:from-[#E0A33F] hover:to-[#CF8E2E] no-underline"
+                >
+                  Open Application
+                  <HiArrowTopRightOnSquare className="h-3.5 w-3.5" />
+                </a>
+              ) : (
+                <Link
+                  href="/plans"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#061B36] px-4 py-2 text-xs font-bold text-[#F0C27B] shadow-2xs transition hover:bg-[#102E57] no-underline"
+                >
+                  Unlock Access
+                  <HiArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <h1 className="font-sans text-2xl sm:text-3xl font-extrabold tracking-tight text-[#061B36] dark:text-white">
+              {opportunity.title}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-medium text-[#334155] dark:text-slate-300">
+              <span className="inline-flex items-center gap-1.5">
+                <HiGlobeAlt className="h-4 w-4 text-[#D6952F]" />
+                {opportunity.location
+                  ? `${opportunity.location}${opportunity.country ? `, ${opportunity.country}` : ''}`
+                  : opportunity.country || 'Global'}
+              </span>
+              {opportunity.industry && (
+                <>
+                  <span className="text-slate-300 dark:text-slate-600">•</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <HiBriefcase className="h-4 w-4 text-[#D6952F]" />
+                    {opportunity.industry}
+                  </span>
+                </>
+              )}
+              {(opportunity.publishedDate || opportunity.createdAt) && (
+                <>
+                  <span className="text-slate-300 dark:text-slate-600">•</span>
+                  <span>
+                    Posted {formatDate(opportunity.publishedDate || opportunity.createdAt)}
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* 3-Column Workspace Layout */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+      {/* 3-Column Workspace Layout */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
           {/* ───────────────────────────────────────────────────────────
               LEFTMOST COLUMN: SELECTED & RELATED OPPORTUNITIES
               ─────────────────────────────────────────────────────────── */}
           <aside className="space-y-4 lg:col-span-3 lg:sticky lg:top-20">
             {/* Selected Opportunity Card */}
-            <div className="rounded-2xl border-2 border-[#D6952F] bg-gradient-to-br from-[#061B36] to-[#0D2B52] p-4 text-white shadow-lg">
-              <div className="flex items-center justify-between gap-2">
+            <div className="relative overflow-hidden rounded-2xl border border-[#D6952F]/60 bg-gradient-to-br from-[#061B36] to-[#0D2B52] p-5 text-white shadow-md">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[#D6952F]/15 blur-xl"
+              />
+              <div className="relative z-10 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#D6952F] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#061B36]">
                   <HiSparkles className="h-3 w-3" />
                   Selected
@@ -214,10 +368,10 @@ export default function DashboardOpportunityWorkspacePage() {
                   )}
                 </span>
               </div>
-              <h2 className="mt-3 text-sm font-extrabold leading-snug text-white">
+              <h2 className="relative z-10 mt-3.5 text-sm font-extrabold leading-snug text-white">
                 {opportunity.title}
               </h2>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-[#C9D3EA]">
+              <div className="relative z-10 mt-3 flex flex-wrap items-center gap-2.5 border-t border-white/10 pt-3 text-[11px] text-[#C9D3EA]">
                 <span className="inline-flex items-center gap-1">
                   <HiMapPin className="h-3.5 w-3.5 text-[#F0C27B]" />
                   {opportunity.location || opportunity.country || 'Global'}
@@ -232,12 +386,12 @@ export default function DashboardOpportunityWorkspacePage() {
             </div>
 
             {/* Other Related Opportunities */}
-            <Card className="rounded-2xl border border-[#E9E5DC] bg-white p-4 dark:border-[#1E3557] dark:bg-[#0E2340]">
+            <Card className="rounded-2xl border border-[#DCE5F2] bg-white p-4 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#061B36] dark:text-white">
                   Related Opportunities
                 </h3>
-                <span className="text-[11px] font-semibold text-[#8C9AC0]">
+                <span className="rounded-full bg-[#EEF4FC] px-2 py-0.5 text-[11px] font-bold text-[#061B36] dark:bg-[#152943] dark:text-[#F0C27B]">
                   {relatedOpportunities.length}
                 </span>
               </div>
@@ -253,12 +407,12 @@ export default function DashboardOpportunityWorkspacePage() {
                     <Link
                       key={rel.id}
                       href={`/dashboard/opportunities/${rel.id}`}
-                      className="group block rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-3 transition hover:border-[#D6952F] hover:bg-white dark:border-[#1E3557] dark:bg-[#081B33] dark:hover:bg-[#0C2240]"
+                      className="group block rounded-xl border border-[#DCE5F2] bg-[#F8FAFD] p-3 transition hover:border-[#D6952F] hover:bg-white dark:border-[#1E3557] dark:bg-[#081B33] dark:hover:bg-[#0C2240] no-underline"
                     >
                       <p className="text-xs font-bold leading-snug text-[#061B36] group-hover:text-[#D6952F] dark:text-white line-clamp-2">
                         {rel.title}
                       </p>
-                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[10.5px] text-[#5B6479] dark:text-slate-400">
+                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[10.5px] text-[#64748B] dark:text-slate-400">
                         <span className="inline-flex items-center gap-1 truncate">
                           <HiMapPin className="h-3 w-3 shrink-0 text-[#D6952F]" />
                           {rel.country || 'Global'}
@@ -277,32 +431,24 @@ export default function DashboardOpportunityWorkspacePage() {
               ─────────────────────────────────────────────────────────── */}
           <main className="space-y-6 lg:col-span-6">
             {/* 1. Opportunity Details Section */}
-            <section className="rounded-3xl border border-[#E9E5DC] bg-white p-6 shadow-sm sm:p-8 dark:border-[#1E3557] dark:bg-[#0E2340]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9E5DC] pb-4 dark:border-[#1E3557]">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5] px-3 py-1 text-xs font-bold text-[#061B36] border border-[#E9E5DC] dark:bg-[#081B33] dark:border-[#1E3557] dark:text-[#F0C27B]">
-                  <HiGlobeAlt className="h-3.5 w-3.5 text-[#D6952F]" />
-                  {opportunity.location
-                    ? `${opportunity.location}${opportunity.country ? `, ${opportunity.country}` : ''}`
-                    : opportunity.country || 'Global'}
+            <section className="rounded-3xl border border-[#DCE5F2] bg-white p-6 shadow-xs sm:p-7 dark:border-[#1E3557] dark:bg-[#0E2340]">
+              <div className="flex items-center justify-between gap-2 border-b border-[#EEF2F7] pb-4 dark:border-[#1E3557]">
+                <h2 className="font-sans text-base font-extrabold text-[#061B36] dark:text-white">
+                  Mandate Specifications &amp; Brief
+                </h2>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                  Executive Requisition
                 </span>
-
-                {opportunity.publishedDate || opportunity.createdAt ? (
-                  <span className="text-xs font-medium text-[#8C9AC0]">
-                    Posted {formatDate(opportunity.publishedDate || opportunity.createdAt)}
-                  </span>
-                ) : null}
               </div>
-
-              <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-[#061B36] sm:text-3xl dark:text-white">
-                {opportunity.title}
-              </h1>
 
               {/* Key Metadata Grid */}
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex items-center gap-3 rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-3.5 dark:border-[#1E3557] dark:bg-[#081B33]">
-                  <HiBuildingOffice2 className="h-5 w-5 shrink-0 text-[#D6952F]" />
+                <div className="flex items-center gap-3 rounded-2xl border border-[#DCE5F2] bg-[#F8FAFD] p-3.5 dark:border-[#1E3557] dark:bg-[#081B33]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF4FC] text-[#D6952F] dark:bg-[#152943]">
+                    <HiBuildingOffice2 className="h-5 w-5" />
+                  </div>
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C9AC0]">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Organization
                     </span>
                     <span className="block truncate text-xs font-bold text-[#061B36] dark:text-white">
@@ -313,10 +459,12 @@ export default function DashboardOpportunityWorkspacePage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-3.5 dark:border-[#1E3557] dark:bg-[#081B33]">
-                  <HiClock className="h-5 w-5 shrink-0 text-[#D6952F]" />
+                <div className="flex items-center gap-3 rounded-2xl border border-[#DCE5F2] bg-[#F8FAFD] p-3.5 dark:border-[#1E3557] dark:bg-[#081B33]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF4FC] text-[#D6952F] dark:bg-[#152943]">
+                    <HiClock className="h-5 w-5" />
+                  </div>
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C9AC0]">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Experience
                     </span>
                     <span className="block truncate text-xs font-bold text-[#061B36] dark:text-white">
@@ -338,10 +486,12 @@ export default function DashboardOpportunityWorkspacePage() {
                 </div>
 
                 {opportunity.industry && (
-                  <div className="flex items-center gap-3 rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-3.5 dark:border-[#1E3557] dark:bg-[#081B33]">
-                    <HiBriefcase className="h-5 w-5 shrink-0 text-[#D6952F]" />
+                  <div className="flex items-center gap-3 rounded-2xl border border-[#DCE5F2] bg-[#F8FAFD] p-3.5 dark:border-[#1E3557] dark:bg-[#081B33]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF4FC] text-[#D6952F] dark:bg-[#152943]">
+                      <HiBriefcase className="h-5 w-5" />
+                    </div>
                     <div className="min-w-0">
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C9AC0]">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                         Industry
                       </span>
                       <span className="block truncate text-xs font-bold text-[#061B36] dark:text-white">
@@ -351,10 +501,12 @@ export default function DashboardOpportunityWorkspacePage() {
                   </div>
                 )}
 
-                <div className="flex items-center gap-3 rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-3.5 dark:border-[#1E3557] dark:bg-[#081B33]">
-                  <HiBanknotes className="h-5 w-5 shrink-0 text-[#D6952F]" />
+                <div className="flex items-center gap-3 rounded-2xl border border-[#DCE5F2] bg-[#F8FAFD] p-3.5 dark:border-[#1E3557] dark:bg-[#081B33]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF4FC] text-[#D6952F] dark:bg-[#152943]">
+                    <HiBanknotes className="h-5 w-5" />
+                  </div>
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C9AC0]">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                       Compensation
                     </span>
                     <span className="block truncate text-xs font-bold text-[#061B36] dark:text-white">
@@ -447,8 +599,8 @@ export default function DashboardOpportunityWorkspacePage() {
             </section>
 
             {/* 2. AI Profile Enhancement Section */}
-            <section className="rounded-3xl border border-[#E9E5DC] bg-white p-6 shadow-sm sm:p-8 dark:border-[#1E3557] dark:bg-[#0E2340]">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E5DC] pb-4 dark:border-[#1E3557]">
+            <section className="rounded-3xl border border-[#DCE5F2] bg-white p-6 shadow-xs sm:p-7 dark:border-[#1E3557] dark:bg-[#0E2340]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF2F7] pb-4 dark:border-[#1E3557]">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#061B36] text-[#F0C27B]">
                     <HiUserCircle className="h-5 w-5" />
@@ -557,7 +709,7 @@ export default function DashboardOpportunityWorkspacePage() {
                     </div>
                   </div>
 
-                  <p className="mt-3 rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-3.5 py-2.5 text-xs font-medium text-[#061B36] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-slate-200">
+                  <p className="mt-3 rounded-xl border border-[#DCE5F2] bg-[#F8FAFD] px-3.5 py-2.5 text-xs font-medium text-[#061B36] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-slate-200">
                     <span className="font-bold text-[#B37517] dark:text-[#F0C27B]">
                       AI Verdict:{' '}
                     </span>
@@ -614,7 +766,7 @@ export default function DashboardOpportunityWorkspacePage() {
                       {insights.profileEnhancements.map((item) => (
                         <div
                           key={item.title}
-                          className="rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 dark:border-[#1E3557] dark:bg-[#081B33]"
+                          className="rounded-2xl border border-[#DCE5F2] bg-[#F8FAFD] p-4 dark:border-[#1E3557] dark:bg-[#081B33]"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#061B36] dark:text-white">
@@ -677,7 +829,7 @@ export default function DashboardOpportunityWorkspacePage() {
               ─────────────────────────────────────────────────────────── */}
           <aside className="space-y-4 lg:col-span-3 lg:sticky lg:top-20">
             {/* Recommended Skills */}
-            <Card className="rounded-2xl border border-[#E9E5DC] bg-white p-5 dark:border-[#1E3557] dark:bg-[#0E2340]">
+            <Card className="rounded-2xl border border-[#DCE5F2] bg-white p-5 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
               <div className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#D6952F]/15 text-[#D6952F]">
                   <HiSparkles className="h-4 w-4" />
@@ -686,7 +838,7 @@ export default function DashboardOpportunityWorkspacePage() {
                   <h3 className="text-sm font-extrabold text-[#061B36] dark:text-white">
                     Recommended Skills
                   </h3>
-                  <p className="text-[11px] text-[#8C9AC0]">
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400">
                     AI-matched competencies for this role
                   </p>
                 </div>
@@ -703,7 +855,7 @@ export default function DashboardOpportunityWorkspacePage() {
                   {(insights?.recommendedSkills || []).map((skill) => (
                     <span
                       key={skill}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-semibold text-[#061B36] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-slate-200"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#DCE5F2] bg-[#F8FAFD] px-2.5 py-1 text-[11px] font-semibold text-[#061B36] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-slate-200"
                     >
                       <span className="h-1.5 w-1.5 rounded-full bg-[#D6952F]" />
                       {skill}
@@ -714,7 +866,7 @@ export default function DashboardOpportunityWorkspacePage() {
             </Card>
 
             {/* Recommended Courses */}
-            <Card className="rounded-2xl border border-[#E9E5DC] bg-white p-5 dark:border-[#1E3557] dark:bg-[#0E2340]">
+            <Card className="rounded-2xl border border-[#DCE5F2] bg-white p-5 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
               <div className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#061B36] text-[#F0C27B]">
                   <HiAcademicCap className="h-4 w-4" />
@@ -723,7 +875,9 @@ export default function DashboardOpportunityWorkspacePage() {
                   <h3 className="text-sm font-extrabold text-[#061B36] dark:text-white">
                     Recommended Courses
                   </h3>
-                  <p className="text-[11px] text-[#8C9AC0]">AI-curated executive upskilling</p>
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+                    AI-curated executive upskilling
+                  </p>
                 </div>
               </div>
 
@@ -740,7 +894,7 @@ export default function DashboardOpportunityWorkspacePage() {
                       href={`https://www.coursera.org/search?query=${encodeURIComponent(course.searchQuery)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group block rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-3.5 transition hover:border-[#D6952F] hover:bg-white dark:border-[#1E3557] dark:bg-[#081B33] dark:hover:bg-[#0C2240]"
+                      className="group block rounded-2xl border border-[#DCE5F2] bg-[#F8FAFD] p-3.5 transition hover:border-[#D6952F] hover:bg-white dark:border-[#1E3557] dark:bg-[#081B33] dark:hover:bg-[#0C2240] no-underline"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-xs font-bold leading-snug text-[#061B36] group-hover:text-[#D6952F] dark:text-white">
@@ -764,7 +918,6 @@ export default function DashboardOpportunityWorkspacePage() {
             </Card>
           </aside>
         </div>
-      </div>
     </div>
   );
 }

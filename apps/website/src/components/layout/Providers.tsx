@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { AuthProvider } from '@/lib/auth';
 import { GuestResumeProvider } from '@/lib/guest-resume';
 import { ToastProvider } from '@/components/ui';
@@ -10,18 +11,21 @@ import NavigationTracker from './NavigationTracker';
 import CookieConsent from './CookieConsent';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isDashboard = pathname?.startsWith('/dashboard');
+
   return (
     <ThemeProvider>
       <AuthProvider>
         <GuestResumeProvider>
           <ToastProvider>
             <div className="flex min-h-screen flex-col overflow-x-clip bg-surface-muted text-content">
-              <Header />
+              {!isDashboard && <Header />}
               <main className="flex-1">
                 <NavigationTracker />
                 {children}
               </main>
-              <Footer />
+              {!isDashboard && <Footer />}
               <CookieConsent />
             </div>
           </ToastProvider>

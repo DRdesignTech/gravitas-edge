@@ -48,7 +48,7 @@ function SummaryRow({ label, value }: { label: string; value: React.ReactNode })
   return (
     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-4 py-2.5 border-b border-[#E9E5DC]/70 dark:border-[#1E3557]/70 text-xs sm:text-sm last:border-b-0">
       <dt className="shrink-0 text-[#7E889E] dark:text-slate-400 font-medium sm:w-44">{label}</dt>
-      <dd className="text-left sm:text-right font-medium text-[#061B36] dark:text-white leading-relaxed">{value}</dd>
+      <dd className="min-w-0 break-words text-left sm:text-right font-medium text-[#061B36] dark:text-white leading-relaxed">{value}</dd>
     </div>
   );
 }
@@ -190,7 +190,7 @@ export default function VaultDetailPage() {
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-slate-800 dark:bg-[#07172B] dark:text-slate-100">
       {/* SECTION 1 — EXECUTIVE HERO */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#061B36] via-[#092244] to-[#0A2645] pb-16 pt-14 text-white isolate sm:pb-20 sm:pt-18">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#061B36] via-[#092244] to-[#0A2645] pb-10 pt-8 text-white isolate sm:pb-20 sm:pt-16">
         {/* Ambient background glows */}
         <div
           aria-hidden="true"
@@ -235,12 +235,12 @@ export default function VaultDetailPage() {
               {typeLabel(vault.type)} VAULT ACCESS
             </div>
 
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-5xl leading-[1.12]">
+            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl leading-[1.15]">
               {vault.name}
             </h1>
 
             {vault.description && (
-              <p className="mt-4 max-w-3xl text-base leading-relaxed text-[#C9D3EA] sm:text-lg">
+              <p className="mt-3 sm:mt-4 max-w-3xl text-sm leading-relaxed text-[#C9D3EA] sm:text-lg">
                 {vault.description}. Your subscription unlocks the protected details inside this Vault.
               </p>
             )}
@@ -271,13 +271,13 @@ export default function VaultDetailPage() {
       </section>
 
       {/* SECTION 2 — MAIN TWO-COLUMN CONTENT */}
-      <section className="py-10 sm:py-14">
+      <section className="py-7 sm:py-14">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-8 lg:grid-cols-[1fr_420px] xl:grid-cols-[1fr_440px] items-start">
+          <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1fr_420px] xl:grid-cols-[1fr_440px] items-start">
             {/* LEFT COLUMN — VALUE & ACCESS DETAILS */}
-            <div className="order-2 space-y-8 lg:order-1">
+            <div className="min-w-0 order-2 space-y-6 sm:space-y-8 lg:order-1">
               {/* ACCESS INCLUSIONS CARD */}
-              <div className="relative overflow-hidden rounded-3xl border border-[#E9E5DC] bg-white p-7 sm:p-9 shadow-sm dark:border-[#1E3557] dark:bg-[#0D2038]">
+              <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[#E9E5DC] bg-white p-5 sm:p-9 shadow-sm dark:border-[#1E3557] dark:bg-[#0D2038]">
                 {/* Subtle architectural ambient accent */}
                 <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#FAF0DC]/60 blur-2xl dark:bg-[#D6952F]/10" />
 
@@ -315,11 +315,11 @@ export default function VaultDetailPage() {
 
               {/* BEFORE YOU CONTINUE (MOVED HERE INSTEAD OF THE ADVANTAGE PILLARS) */}
               {selectedPlan && (
-                <div className="rounded-3xl border border-[#E9E5DC] bg-white p-7 sm:p-9 shadow-sm dark:border-[#1E3557] dark:bg-[#0D2038]">
+                <div className="rounded-2xl sm:rounded-3xl border border-[#E9E5DC] bg-white p-5 sm:p-9 shadow-sm dark:border-[#1E3557] dark:bg-[#0D2038]">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#D6952F] dark:text-[#F0C27B]">
                     Order Terms &amp; Scope
                   </span>
-                  <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#061B36] dark:text-white">
+                  <h2 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight text-[#061B36] dark:text-white">
                     Before you continue
                   </h2>
 
@@ -415,16 +415,16 @@ export default function VaultDetailPage() {
             </div>
 
             {/* RIGHT COLUMN — STICKY CHECKOUT & PLAN SELECTION */}
-            <div className="order-1 space-y-6 lg:order-2 lg:sticky lg:top-24">
+            <div className="min-w-0 order-1 space-y-6 lg:order-2 lg:sticky lg:top-24">
               {/* PLAN SELECTION & CHECKOUT CARD */}
-              <div className="rounded-3xl border border-[#E9E5DC] bg-white p-6 sm:p-7 shadow-md dark:border-[#1E3557] dark:bg-[#0D2038]">
-                <div className="flex items-center justify-between gap-2 border-b border-[#E9E5DC] pb-4 dark:border-[#1E3557]">
+              <div className="rounded-2xl sm:rounded-3xl border border-[#E9E5DC] bg-white p-5 sm:p-7 shadow-md dark:border-[#1E3557] dark:bg-[#0D2038]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9E5DC] pb-4 dark:border-[#1E3557]">
                   <div>
-                    <h2 className="text-xl font-extrabold text-[#061B36] dark:text-white">
+                    <h2 className="text-lg sm:text-xl font-extrabold text-[#061B36] dark:text-white">
                       Select your access period
                     </h2>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                     Instant Access
                   </span>
@@ -446,7 +446,7 @@ export default function VaultDetailPage() {
                           key={plan.id}
                           type="button"
                           onClick={() => setSelectedPlanId(plan.id)}
-                          className={`relative flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-all duration-200 cursor-pointer ${
+                          className={`relative flex w-full items-center justify-between gap-2.5 sm:gap-3 rounded-2xl border p-3.5 sm:p-4 text-left transition-all duration-200 cursor-pointer ${
                             isSelected
                               ? 'border-[#D6952F] bg-gradient-to-r from-[#FFFDF9] to-[#FBF5EB] shadow-sm ring-2 ring-[#D6952F]/20 dark:border-[#F0C27B] dark:from-[#091F38] dark:to-[#07172B] dark:ring-[#F0C27B]/20'
                               : 'border-[#E9E5DC] bg-[#FAF8F5] hover:border-[#D6952F]/60 hover:bg-white dark:border-[#1E3557] dark:bg-[#081B33] dark:hover:bg-[#0A2446]'

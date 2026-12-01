@@ -368,42 +368,48 @@ export default function FaqPage() {
       {/* ─────────────────────────────────────────────────────────────
           1. HIGH-IMPACT HERO & SEARCH HEADER
           ───────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#061B36] via-[#082245] to-[#0A2A54] pb-14 pt-16 sm:pb-16 sm:pt-20 text-white isolate">
-        {/* Ambient background glows */}
+      <section className="relative overflow-hidden bg-[#061B36] pb-14 pt-16 sm:pb-18 sm:pt-20 text-white isolate">
+        {/* Generated Executive Knowledge Center Background Image */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-[#15803D]/25 blur-3xl"
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-100"
+          style={{ backgroundImage: "url('/images/faq_knowledge_hero.jpg')" }}
+        />
+        {/* Layered Navy Scrim for High-Contrast Typography */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#061B36]/80 via-[#071E3E]/70 to-[#061B36]/95"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 top-0 h-80 w-80 rounded-full bg-[#D6952F]/15 blur-3xl"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#061B36]/85 via-[#061B36]/45 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.04] bg-[radial-gradient(#FFFFFF_1px,transparent_1px)] [background-size:16px_16px]"
+          className="pointer-events-none absolute -right-20 top-0 h-80 w-80 rounded-full bg-[#D6952F]/20 blur-3xl"
         />
 
-        <ScrollReveal className="relative mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 text-center">
+        <ScrollReveal className="relative z-10 mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 text-center">
           {/* Eyebrow Pill */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-[#F0C27B] backdrop-blur-md shadow-sm">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#F0C27B]/35 bg-[#061B36]/60 px-4 py-1.5 text-xs font-semibold tracking-wide text-[#F0C27B] backdrop-blur-md shadow-sm">
             <HelpIcon className="h-4 w-4 text-[#D6952F]" />
             Knowledge Base &amp; FAQ
           </div>
 
           {/* Heading */}
-          <h1 className="mt-4 font-sans text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <h1 className="mt-4 font-sans text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl drop-shadow-sm">
             How can we help you?
           </h1>
 
           {/* Description */}
-          <p className="mx-auto mt-4 max-w-2xl text-base sm:text-lg leading-relaxed text-[#C9D3EA]">
+          <p className="mx-auto mt-4 max-w-2xl text-base sm:text-lg leading-relaxed text-[#D8E1F2]">
             Explore verified answers about Opportunity Vaults, direct hiring contacts,
             international job listings, and membership plans.
           </p>
 
           {/* Search Box */}
           <div className="mx-auto mt-8 max-w-2xl">
-            <div className="relative flex items-center rounded-2xl bg-white p-2 shadow-2xl ring-1 ring-black/10 dark:bg-[#0E2340] dark:ring-white/10">
+            <div className="relative flex items-center rounded-2xl bg-white/95 p-2 shadow-2xl ring-1 ring-white/20 backdrop-blur-md dark:bg-[#0E2340]/95 dark:ring-white/10">
               <label htmlFor="faq-search" className="sr-only">
                 Search frequently asked questions
               </label>
@@ -431,21 +437,31 @@ export default function FaqPage() {
               )}
             </div>
 
-            {/* Quick stats pills */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs text-[#A8B7DC]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 border border-white/10">
+            {/* Quick Topic Shortcuts & Stats */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-[#D8E1F2]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#061B36]/65 px-3 py-1 border border-white/15 backdrop-blur-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#25D366]" />
                 {totalResults} Questions
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 border border-white/10">
-                14 Topics
-              </span>
-              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 border border-white/10">
-                Direct Hiring Contacts
-              </span>
-              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 border border-white/10">
-                100% Verified Data
-              </span>
+              {[
+                { id: 'opportunity-vaults', label: 'Opportunity Vaults' },
+                { id: 'subscription-and-payment', label: 'Subscriptions & Billing' },
+                { id: 'international-opportunities', label: 'International Roles' },
+                { id: 'legal-and-policies', label: 'Policies' },
+              ].map((topic) => (
+                <button
+                  key={topic.id}
+                  type="button"
+                  onClick={() => handleCategorySelect(topic.id)}
+                  className={`rounded-full border px-3 py-1 font-medium backdrop-blur-sm transition cursor-pointer ${
+                    selectedCategory === topic.id
+                      ? 'border-[#F0C27B] bg-[#D6952F] text-[#061B36] font-bold'
+                      : 'border-white/15 bg-white/10 text-[#E2E8F0] hover:border-[#F0C27B]/60 hover:bg-white/15'
+                  }`}
+                >
+                  {topic.label}
+                </button>
+              ))}
             </div>
           </div>
         </ScrollReveal>

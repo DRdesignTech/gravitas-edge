@@ -308,9 +308,9 @@ export default function ResumeUploadCard({
   };
 
   return (
-    <div className="rounded-3xl border border-[#E9E5DC] bg-surface p-6 shadow-[0_18px_40px_-24px_rgba(6,27,54,0.28)] dark:border-[#1E3557] dark:bg-surface-elevated">
+    <div className="rounded-2xl sm:rounded-3xl border border-[#E9E5DC] bg-surface p-4 sm:p-6 shadow-[0_18px_40px_-24px_rgba(6,27,54,0.28)] dark:border-[#1E3557] dark:bg-surface-elevated">
       {/* Live 3-Step Readiness Stepper */}
-      <div className="mb-5 grid grid-cols-3 gap-2 rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-2 dark:border-[#1E3557] dark:bg-[#08172E]">
+      <div className="mb-4 sm:mb-5 grid grid-cols-3 gap-1 sm:gap-2 rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-1.5 sm:p-2 dark:border-[#1E3557] dark:bg-[#08172E]">
         {[
           { step: 1, label: '1. Drop CV' },
           { step: 2, label: '2. Auto-Fill' },
@@ -321,7 +321,7 @@ export default function ResumeUploadCard({
           return (
             <div
               key={item.step}
-              className={`rounded-xl px-2 py-1.5 text-center text-[11px] font-bold transition-all ${
+              className={`truncate rounded-xl px-1.5 sm:px-2 py-1.5 text-center text-[10px] sm:text-[11px] font-bold transition-all ${
                 done
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : active
@@ -469,7 +469,7 @@ export default function ResumeUploadCard({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={submitting}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#061B36] px-4 py-2.5 text-xs font-bold text-[#F0C27B] shadow-xs transition hover:bg-[#102E57] disabled:opacity-60 cursor-pointer"
+              className="w-full sm:w-auto inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#061B36] px-4 py-2.5 text-xs font-bold text-[#F0C27B] shadow-xs transition hover:bg-[#102E57] disabled:opacity-60 cursor-pointer"
             >
               <UploadIcon className="h-4 w-4" />
               <span>{file ? 'Change File' : 'Browse CV'}</span>

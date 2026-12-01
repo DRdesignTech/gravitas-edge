@@ -33,6 +33,7 @@ import { previousInternalRoute } from '@/lib/navigation';
 import { canRevealCompanyExperience } from '@/lib/opportunity-access';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
 import { extractEmail, buildApplyMailto } from '@job-portal/shared';
+import { HiSparkles } from 'react-icons/hi2';
 
 const PAGE_SIZE = 12;
 const LIST_STATE_KEY = 'ge-opps-list-state';
@@ -177,6 +178,8 @@ function OpportunityPageContent() {
   const initialCountry = searchParams.get('country') || '';
   const initialCategory = searchParams.get('category') || '';
   const initialSearch = searchParams.get('search') || '';
+  const initialIndustry = searchParams.get('industry') || '';
+  const initialSeniority = searchParams.get('seniority') || '';
 
   const { user, loading: authLoading, hasVaultAccess } = useAuth();
 
@@ -200,6 +203,8 @@ function OpportunityPageContent() {
   const [category, setCategory] = useState(initialCategory);
   const [employmentType, setEmploymentType] = useState('');
   const [country, setCountry] = useState(initialCountry);
+  const [industry, setIndustry] = useState(initialIndustry);
+  const [seniority, setSeniority] = useState(initialSeniority);
   const [sort, setSort] = useState<SortOption>('new');
   const [page, setPage] = useState(1);
   const [view, setView] = useState<OpportunityView>(readInitialView);
@@ -329,11 +334,15 @@ function OpportunityPageContent() {
       const targetCategory = searchParams.get('category') || '';
       const targetSearch = searchParams.get('search') || '';
       const targetVaultId = searchParams.get('vaultId') || '';
+      const targetIndustry = searchParams.get('industry') || '';
+      const targetSeniority = searchParams.get('seniority') || '';
 
       setCountry(targetCountry);
       setCategory(targetCategory);
       setSearch(targetSearch);
       setSelectedVaultId(targetVaultId);
+      setIndustry(targetIndustry);
+      setSeniority(targetSeniority);
       setPage(1);
       pendingScroll.current = 0;
     }
@@ -410,7 +419,9 @@ function OpportunityPageContent() {
           searchParams.get('country') ||
           searchParams.get('category') ||
           searchParams.get('search') ||
-          searchParams.get('vaultId')
+          searchParams.get('vaultId') ||
+          searchParams.get('industry') ||
+          searchParams.get('seniority')
         );
 
         if (!hasExplicitUrlParams && prev && /^\/opportunities\/.+/.test(prev)) {
@@ -468,12 +479,13 @@ function OpportunityPageContent() {
       category,
       employmentType,
       country: effectiveCountry,
+      ...(industry ? { industry } : {}),
       sortBy: apiSortBy,
       sortOrder: apiSortOrder,
       ...(selectedVaultId ? { vaultId: selectedVaultId } : {}),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, category, employmentType, country, sort, selectedVaultId, load]);
+  }, [page, category, employmentType, country, industry, sort, selectedVaultId, load]);
 
   // Persist the listing context
   useEffect(() => {
@@ -551,6 +563,7 @@ function OpportunityPageContent() {
       category,
       employmentType,
       country: effectiveCountry,
+      ...(industry ? { industry } : {}),
       sortBy: apiSortBy,
       sortOrder: apiSortOrder,
       ...(selectedVaultId ? { vaultId: selectedVaultId } : {}),
@@ -565,6 +578,8 @@ function OpportunityPageContent() {
     setCategory('');
     setEmploymentType('');
     setCountry('');
+    setIndustry('');
+    setSeniority('');
     setPage(1);
     if (searchParams.toString()) {
       prevSearchParamsRef.current = '';
@@ -585,7 +600,17 @@ function OpportunityPageContent() {
 
   const displayItems = useMemo(() => {
     if (!data?.items) return [];
-    const items = [...data.items];
+    let items = [...data.items];
+    if (seniority) {
+      items = items.filter((o) => {
+        const minExp = o.minExperience ?? 0;
+        if (seniority === 'executive') return minExp >= 15;
+        if (seniority === 'leadership') return minExp >= 10 && minExp < 15;
+        if (seniority === 'management') return minExp >= 5 && minExp < 10;
+        if (seniority === 'early') return minExp < 5;
+        return true;
+      });
+    }
     if (sort === 'exp') {
       return items.sort((a, b) => {
         const aExp = a.minExperience ?? 0;
@@ -601,13 +626,13 @@ function OpportunityPageContent() {
       });
     }
     return items;
-  }, [data?.items, sort]);
+  }, [data?.items, seniority, sort]);
 
   const current = data?.meta.page ?? 1;
   const totalPages = data?.meta.totalPages ?? 1;
   const totalItems = data?.meta.totalItems ?? 0;
   const hasActiveFilters = Boolean(
-    search || place || selectedVaultId || category || employmentType || country,
+    search || place || selectedVaultId || category || employmentType || country || industry || seniority,
   );
   const activeFilterCount = [
     search,
@@ -1418,6 +1443,32 @@ function OpportunityPageContent() {
                     </button>
                   </span>
                 )}
+                {industry && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5] border border-[#E9E5DC] px-2.5 py-1 text-[11px] font-medium text-[#061B36] dark:bg-[#0E2340] dark:border-[#1E3557] dark:text-slate-200">
+                    {industry}
+                    <button
+                      type="button"
+                      onClick={() => setIndustry('')}
+                      aria-label="Remove industry filter"
+                      className="text-[#8C9AC0] hover:text-[#061B36] dark:hover:text-white"
+                    >
+                      <CloseIcon className="h-3 w-3" />
+                    </button>
+                  </span>
+                )}
+                {seniority && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F5] border border-[#E9E5DC] px-2.5 py-1 text-[11px] font-medium text-[#061B36] dark:bg-[#0E2340] dark:border-[#1E3557] dark:text-slate-200">
+                    {titleOption(seniority)}
+                    <button
+                      type="button"
+                      onClick={() => setSeniority('')}
+                      aria-label="Remove seniority filter"
+                      className="text-[#8C9AC0] hover:text-[#061B36] dark:hover:text-white"
+                    >
+                      <CloseIcon className="h-3 w-3" />
+                    </button>
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={clearFilters}
@@ -1442,7 +1493,7 @@ function OpportunityPageContent() {
               <div className="rounded-2xl border border-[#E9E5DC] bg-white p-8 dark:border-[#1E3557] dark:bg-[#0E2340]">
                 <ErrorState message={error} onRetry={() => handleSearch()} />
               </div>
-            ) : !data || data.items.length === 0 ? (
+            ) : !data || displayItems.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[#E9E5DC] bg-white p-10 text-center dark:border-[#1E3557] dark:bg-[#0E2340]">
                 <EmptyState
                   title="No live opportunities match these filters"
@@ -1566,28 +1617,38 @@ function OpportunityPageContent() {
                           </div>
 
                           {/* Bottom Action / Lock Row */}
-                          <div className="mt-4 pt-3 border-t border-[#E9E5DC] dark:border-[#1E3557] flex items-center justify-between gap-2 text-xs">
+                          <div className="mt-4 pt-3 border-t border-[#E9E5DC] dark:border-[#1E3557] flex flex-wrap items-center justify-between gap-2 text-xs">
                             {isFull ? (
                               <>
                                 <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                                   ✓ Unlocked Subscriber Access
                                 </span>
-                                {email ? (
-                                  <a
-                                    href={buildApplyMailto(email, {
-                                      title: o.title,
-                                      company: canReveal ? o.company : undefined,
-                                    })}
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <Link
+                                    href={user ? `/dashboard/opportunities/${o.id}` : '/login'}
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-[#22C55E] px-3 py-1 font-bold text-white hover:bg-emerald-600 transition-colors"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#061B36]/15 bg-[#061B36] px-2.5 py-1 text-[11px] font-bold text-[#F0C27B] hover:bg-[#102E57] transition-colors no-underline"
                                   >
-                                    Apply →
-                                  </a>
-                                ) : (
-                                  <span className="text-[10px] text-[#8C9AC0]">
-                                    Direct Pathway
-                                  </span>
-                                )}
+                                    <HiSparkles className="h-3 w-3" />
+                                    AI Analytics
+                                  </Link>
+                                  {email ? (
+                                    <a
+                                      href={buildApplyMailto(email, {
+                                        title: o.title,
+                                        company: canReveal ? o.company : undefined,
+                                      })}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="inline-flex items-center gap-1 rounded-lg bg-[#22C55E] px-3 py-1 font-bold text-white hover:bg-emerald-600 transition-colors"
+                                    >
+                                      Apply →
+                                    </a>
+                                  ) : (
+                                    <span className="text-[10px] text-[#8C9AC0]">
+                                      Direct Pathway
+                                    </span>
+                                  )}
+                                </div>
                               </>
                             ) : (
                               <>
@@ -1597,14 +1658,24 @@ function OpportunityPageContent() {
                                     {o.applicationContact ? 'Direct hiring contact' : 'Application pathway'} available
                                   </span>
                                 </span>
-                                <Link
-                                  href="/plans"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#F0C27B] px-3 py-1 text-xs font-bold text-[#061B36] hover:bg-[#D6952F] transition-colors"
-                                >
-                                  <LockIcon className="h-3 w-3" />
-                                  Unlock
-                                </Link>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <Link
+                                    href={user ? `/dashboard/opportunities/${o.id}` : '/login'}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#061B36]/15 bg-[#061B36] px-2.5 py-1 text-[11px] font-bold text-[#F0C27B] hover:bg-[#102E57] transition-colors no-underline"
+                                  >
+                                    <HiSparkles className="h-3 w-3" />
+                                    AI Analytics
+                                  </Link>
+                                  <Link
+                                    href="/plans"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-[#F0C27B] px-3 py-1 text-xs font-bold text-[#061B36] hover:bg-[#D6952F] transition-colors"
+                                  >
+                                    <LockIcon className="h-3 w-3" />
+                                    Unlock
+                                  </Link>
+                                </div>
                               </>
                             )}
                           </div>
@@ -1690,7 +1761,15 @@ function OpportunityPageContent() {
                               )}
                             </div>
 
-                            <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                href={user ? `/dashboard/opportunities/${o.id}` : '/login'}
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#061B36] px-3 py-1.5 text-xs font-bold text-[#F0C27B] hover:bg-[#102E57] transition-colors no-underline"
+                              >
+                                <HiSparkles className="h-3.5 w-3.5" />
+                                AI Analytics
+                              </Link>
                               {isFull ? (
                                 email ? (
                                   <a

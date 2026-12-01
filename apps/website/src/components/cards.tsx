@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { Opportunity, PricingGroup, PricingPlan, Vault } from '@/lib/types';
 import { Badge, LockIcon, UnlockIcon } from '@/components/ui';
 import {
@@ -732,10 +733,20 @@ export function VaultCard({
   const currency = plans[0]?.currency ?? 'INR';
   const pricingTags = getVaultPricingTags(v.name);
   const hasHoverPricing = Boolean(pricingGroup);
+  const [mobileFlipped, setMobileFlipped] = useState(false);
+
+  const handleCardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!hasHoverPricing || mobileFlipped) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches) {
+      e.preventDefault();
+      setMobileFlipped(true);
+    }
+  };
 
   return (
     <Link
       href={href}
+      onClick={handleCardClick}
       className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-[20px] bg-white transition-all duration-300 ease-out hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6952F] dark:bg-[#0C1E38] ${
         recommended
           ? 'border-2 border-[#D6952F] shadow-[0_16px_36px_-12px_rgba(214,149,47,0.35)] ring-2 ring-[#D6952F]/20 hover:shadow-[0_20px_42px_-12px_rgba(214,149,47,0.45)]'
@@ -749,8 +760,32 @@ export function VaultCard({
         </span>
       )}
 
-      {/* Resting Card Content (unchanged UI, fades out on hover when pricingGroup is present) */}
-      <div className={hasHoverPricing ? 'transition-opacity duration-300 group-hover:opacity-0' : ''}>
+      {/* Mobile Tap-to-Flip Toggle Pill (visible on touch/mobile when pricingGroup exists) */}
+      {hasHoverPricing && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setMobileFlipped((prev) => !prev);
+          }}
+          aria-label={mobileFlipped ? 'Show vault overview' : 'Show vault pricing'}
+          className="lg:hidden absolute right-3 top-3 z-30 inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#061B36]/80 px-2.5 py-1 text-[10px] font-bold text-[#F0C27B] backdrop-blur-md shadow-sm cursor-pointer"
+        >
+          <span>{mobileFlipped ? '← Details' : 'View Pricing'}</span>
+        </button>
+      )}
+
+      {/* Resting Card Content (fades out on hover or mobile flip when pricingGroup is present) */}
+      <div
+        className={
+          hasHoverPricing
+            ? `transition-opacity duration-300 group-hover:opacity-0 ${
+                mobileFlipped ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              }`
+            : ''
+        }
+      >
         {/* Tailored Card Cover Image */}
         <div className="relative h-36 w-full overflow-hidden bg-[#061B36]">
           <img
@@ -810,7 +845,11 @@ export function VaultCard({
       {/* Action area: action text + circular arrow */}
       <div
         className={`relative mx-5 mb-5 mt-5 flex items-center justify-between gap-3 border-t border-[#F0ECE1] pt-3.5 dark:border-white/10 ${
-          hasHoverPricing ? 'transition-opacity duration-300 group-hover:opacity-0' : ''
+          hasHoverPricing
+            ? `transition-opacity duration-300 group-hover:opacity-0 ${
+                mobileFlipped ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              }`
+            : ''
         }`}
       >
         <span className="text-[0.78rem] font-medium leading-relaxed text-[#7A8A9E] dark:text-[#8D9CB0]">
@@ -829,19 +868,27 @@ export function VaultCard({
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 overflow-hidden opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
+            className={`pointer-events-none absolute inset-0 z-10 overflow-hidden transition-opacity duration-300 ease-out group-hover:opacity-100 ${
+              mobileFlipped ? 'opacity-100' : 'opacity-0'
+            }`}
           >
             <img
               src={meta.image}
               alt=""
-              className="h-full w-full object-cover transition-transform duration-700 ease-out [transform:rotateY(0deg)_scale(1)] group-hover:[transform:rotateY(180deg)_scale(1.06)]"
+              className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:[transform:rotateY(180deg)_scale(1.06)] ${
+                mobileFlipped
+                  ? '[transform:rotateY(180deg)_scale(1.06)]'
+                  : '[transform:rotateY(0deg)_scale(1)]'
+              }`}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#061B36]/95 via-[#061B36]/85 to-[#061B36]/75" />
           </div>
 
           <div
-            className={`pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-5 text-white opacity-0 transition-all duration-300 ease-out group-hover:opacity-100 ${
-              recommended ? 'pt-11' : ''
+            className={`pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-5 text-white transition-all duration-300 ease-out group-hover:opacity-100 ${
+              mobileFlipped ? 'opacity-100' : 'opacity-0'
+            } ${
+              recommended ? 'pt-11' : 'pt-10 lg:pt-5'
             }`}
           >
             <div>

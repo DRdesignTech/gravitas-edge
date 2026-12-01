@@ -26,6 +26,8 @@ import {
   HiCursorArrowRays,
   HiMagnifyingGlass,
   HiChevronDown,
+  HiChevronLeft,
+  HiChevronRight,
 } from 'react-icons/hi2';
 
 const COUNTRY_FLAGS: Record<string, string> = {
@@ -245,6 +247,30 @@ export default function LiveFreePreview({
   const requestIdRef = useRef(0);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const placeBoxRef = useRef<HTMLDivElement | null>(null);
+  const vaultScrollRef = useRef<HTMLDivElement | null>(null);
+  const [vaultCanScroll, setVaultCanScroll] = useState({ left: false, right: false });
+
+  const updateVaultScrollButtons = useCallback(() => {
+    const el = vaultScrollRef.current;
+    if (!el) return;
+    const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+    setVaultCanScroll({
+      left: hasOverflow && el.scrollLeft > 4,
+      right: hasOverflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+  }, []);
+
+  useEffect(() => {
+    updateVaultScrollButtons();
+    window.addEventListener('resize', updateVaultScrollButtons);
+    return () => window.removeEventListener('resize', updateVaultScrollButtons);
+  }, [updateVaultScrollButtons, vaultCounts.length]);
+
+  const scrollVaultStrip = (dir: -1 | 1) => {
+    const el = vaultScrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 220, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     const handleClickOutside = (e: globalThis.MouseEvent) => {
@@ -498,11 +524,11 @@ export default function LiveFreePreview({
   }, [opportunities]);
 
   return (
-    <section id="preview" className="relative py-[72px] bg-[#FEFDF9] dark:bg-[#06142A] scroll-mt-20">
+    <section id="preview" className="relative py-12 sm:py-[72px] bg-[#FEFDF9] dark:bg-[#06142A] scroll-mt-20">
       {/* Anchor for backwards compatibility */}
       <div id="free-preview" className="absolute -top-20" aria-hidden="true" />
 
-      <div className="mx-auto max-w-[1240px] px-5">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-5">
         {/* Section Header */}
         <ScrollReveal className="text-center">
           <div className="flex items-center justify-center gap-2">
@@ -522,11 +548,36 @@ export default function LiveFreePreview({
         {/* Vault Stat Cards — All Opportunities + Vault Breakdown */}
         {vaultCounts.length > 0 && (
           <ScrollReveal delay={70}>
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+            <div className="relative mt-6 sm:mt-8">
+              {vaultCanScroll.left && (
+                <button
+                  type="button"
+                  onClick={() => scrollVaultStrip(-1)}
+                  aria-label="Scroll vault cards left"
+                  className="sm:hidden absolute left-0 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-[#D6952F]/50 bg-white/95 text-[#061B36] shadow-md backdrop-blur-sm transition hover:bg-[#D6952F] hover:text-white dark:bg-[#0C1E38]/95 dark:text-[#F0C27B] cursor-pointer"
+                >
+                  <HiChevronLeft className="h-4 w-4" />
+                </button>
+              )}
+              {vaultCanScroll.right && (
+                <button
+                  type="button"
+                  onClick={() => scrollVaultStrip(1)}
+                  aria-label="Scroll vault cards right"
+                  className="sm:hidden absolute right-0 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-[#D6952F]/50 bg-white/95 text-[#061B36] shadow-md backdrop-blur-sm transition hover:bg-[#D6952F] hover:text-white dark:bg-[#0C1E38]/95 dark:text-[#F0C27B] cursor-pointer"
+                >
+                  <HiChevronRight className="h-4 w-4" />
+                </button>
+              )}
+              <div
+                ref={vaultScrollRef}
+                onScroll={updateVaultScrollButtons}
+                className="flex sm:grid gap-2.5 sm:gap-3 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 sm:grid-cols-4 lg:grid-cols-7 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              >
               <button
                 type="button"
                 onClick={() => setSelectedVaultId('')}
-                className={`group relative overflow-hidden rounded-2xl border bg-white px-3.5 py-3.5 text-center transition-all duration-200 cursor-pointer dark:bg-[#0C1E38] ${
+                className={`group relative shrink-0 w-[136px] sm:w-auto overflow-hidden rounded-2xl border bg-white px-3 py-2.5 sm:px-3.5 sm:py-3.5 text-center transition-all duration-200 cursor-pointer dark:bg-[#0C1E38] ${
                   selectedVaultId === ''
                     ? 'border-[#D6952F] ring-2 ring-[#D6952F]/25 shadow-[0_12px_26px_-10px_rgba(214,149,47,0.42)] -translate-y-0.5'
                     : 'border-[#E9E5DC] hover:border-[#D6952F]/60 hover:-translate-y-0.5 hover:shadow-sm dark:border-[#1E3557]'
@@ -568,7 +619,7 @@ export default function LiveFreePreview({
                     onClick={() =>
                       setSelectedVaultId((prev) => (prev === vc.vaultId ? '' : vc.vaultId))
                     }
-                    className={`group relative overflow-hidden rounded-2xl border bg-white px-3.5 py-3.5 text-center transition-all duration-200 cursor-pointer dark:bg-[#0C1E38] ${
+                    className={`group relative shrink-0 w-[136px] sm:w-auto overflow-hidden rounded-2xl border bg-white px-3 py-2.5 sm:px-3.5 sm:py-3.5 text-center transition-all duration-200 cursor-pointer dark:bg-[#0C1E38] ${
                       isActive
                         ? 'border-[#D6952F] ring-2 ring-[#D6952F]/25 shadow-[0_12px_26px_-10px_rgba(214,149,47,0.42)] -translate-y-0.5'
                         : 'border-[#E9E5DC] hover:border-[#D6952F]/60 hover:-translate-y-0.5 hover:shadow-sm dark:border-[#1E3557]'
@@ -599,14 +650,15 @@ export default function LiveFreePreview({
                   </button>
                 );
               })}
+              </div>
             </div>
           </ScrollReveal>
         )}
 
         {/* Unified Search (Searchbar + Viral Role Select Combobox) & Region Filter Console */}
         <ScrollReveal delay={100} className="relative z-30">
-          <div className="mt-5 mb-7 rounded-2xl border border-[#E9E5DC] bg-white p-3.5 sm:p-4 shadow-sm dark:border-[#1E3557] dark:bg-[#0C1E38]">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="mt-4 sm:mt-5 mb-5 sm:mb-7 rounded-2xl border border-[#E9E5DC] bg-white p-3 sm:p-4 shadow-sm dark:border-[#1E3557] dark:bg-[#0C1E38]">
+            <div className="flex flex-col gap-2.5 sm:gap-3 sm:flex-row sm:items-center">
               <div ref={searchBoxRef} className="relative flex-1">
                 <HiMagnifyingGlass
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8C9AC0]"
@@ -792,8 +844,8 @@ export default function LiveFreePreview({
 
             {/* Single Unified Region / Corridor Bar */}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0ECE1] pt-3 dark:border-white/10">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#8C9AC0]">
+              <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible w-full sm:w-auto pb-1 sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <span className="mr-1 shrink-0 text-[11px] font-bold uppercase tracking-wider text-[#8C9AC0]">
                   Corridor:
                 </span>
                 {TABS.map((t) => {
@@ -803,7 +855,7 @@ export default function LiveFreePreview({
                       key={t.key}
                       type="button"
                       onClick={() => setActiveTab(t.key)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                      className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-[#061B36] text-white shadow-xs dark:bg-[#D6952F] dark:text-[#061B36]'
                           : 'border border-[#E9E5DC] bg-[#FAF8F5] text-[#4A5568] hover:border-[#D6952F]/60 hover:text-[#061B36] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-slate-300 dark:hover:text-white'
@@ -914,7 +966,7 @@ export default function LiveFreePreview({
           </div>
         ) : (
           /* Unique Executive 3D Cards Grid */
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
             {filteredOpportunities.map((o, idx) => (
               <PreviewOpportunityCard3D
                 key={o.id}

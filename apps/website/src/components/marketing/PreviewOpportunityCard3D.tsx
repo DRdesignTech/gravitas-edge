@@ -71,7 +71,7 @@ export default function PreviewOpportunityCard3D({
               ? 'transform 120ms ease-out, border-color 300ms, box-shadow 300ms'
               : 'transform 500ms cubic-bezier(0.22, 1, 0.36, 1), border-color 300ms, box-shadow 300ms',
           }}
-          className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[22px] border border-[#E9E5DC] bg-white p-5 text-left shadow-[0_10px_28px_-18px_rgba(6,27,54,0.2)] hover:border-[#D6952F] hover:shadow-[0_22px_44px_-18px_rgba(6,27,54,0.24)] dark:border-white/10 dark:bg-[#0C1E38] dark:hover:border-[#D6952F]/75"
+          className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[18px] sm:rounded-[22px] border border-[#E9E5DC] bg-white p-4 sm:p-5 text-left shadow-[0_10px_28px_-18px_rgba(6,27,54,0.2)] hover:border-[#D6952F] hover:shadow-[0_22px_44px_-18px_rgba(6,27,54,0.24)] dark:border-white/10 dark:bg-[#0C1E38] dark:hover:border-[#D6952F]/75"
         >
           {/* Cursor-following subtle gold spotlight */}
           <div
@@ -86,13 +86,13 @@ export default function PreviewOpportunityCard3D({
           <div className="relative z-10">
             {/* Header Row: Title + Premium/Unlocked Pill */}
             <div className="flex items-start justify-between gap-2.5">
-              <h4 className="min-w-0 flex-1 truncate text-[1.02rem] font-extrabold text-[#061B36] transition-colors group-hover:text-[#B37517] dark:text-[#F2F5FA] dark:group-hover:text-[#F0C27B]">
+              <h4 className="min-w-0 flex-1 line-clamp-2 sm:line-clamp-none sm:truncate text-[0.95rem] sm:text-[1.02rem] font-extrabold text-[#061B36] transition-colors group-hover:text-[#B37517] dark:text-[#F2F5FA] dark:group-hover:text-[#F0C27B]">
                 <Link href={`/opportunities/${o.id}`} className="hover:underline">
                   {o.title}
                 </Link>
               </h4>
               <span
-                className={`shrink-0 rounded-full px-3 py-0.5 text-[11px] font-bold ${
+                className={`shrink-0 rounded-full px-2.5 sm:px-3 py-0.5 text-[10.5px] sm:text-[11px] font-bold ${
                   isUnlocked
                     ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                     : 'bg-[#D6952F]/85 text-[#061B36]'
@@ -102,33 +102,33 @@ export default function PreviewOpportunityCard3D({
               </span>
             </div>
 
-            {/* Reference Stacked Pills */}
-            <div className="mt-3 flex flex-col items-start gap-2">
+            {/* Reference Pills — wrap compactly on mobile, stacked on desktop */}
+            <div className="mt-2.5 sm:mt-3 flex flex-row flex-wrap sm:flex-col items-start gap-1.5 sm:gap-2">
               {isMeaningful(o.salary) && (
-                <div className="max-w-full truncate rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-1 text-xs font-medium text-[#061B36] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200">
+                <div className="max-w-full truncate rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-medium text-[#061B36] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200">
                   {o.salary}
                 </div>
               )}
 
-              <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-1 text-xs font-medium text-[#4A5568] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+              <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-medium text-[#4A5568] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
                 <HiIdentification className="h-3.5 w-3.5 shrink-0 text-[#5B6479] dark:text-slate-400" />
                 <span className="truncate">Job ID: {formatJobId(o)}</span>
               </div>
 
               {vaultName && (
-                <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-1 text-xs font-medium text-[#4A5568] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+                <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-medium text-[#4A5568] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
                   <HiArchiveBox className="h-3.5 w-3.5 shrink-0 text-[#5B6479] dark:text-slate-400" />
                   <span className="truncate">{vaultName}</span>
                 </div>
               )}
 
-              <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-1 text-xs font-medium text-[#4A5568] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+              <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-medium text-[#4A5568] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
                 <HiMapPin className="h-3.5 w-3.5 shrink-0 text-[#5B6479] dark:text-slate-400" />
                 <span className="truncate">{locationText}</span>
               </div>
 
               {o.industry && (
-                <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-1 text-xs font-medium text-[#4A5568] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+                <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-medium text-[#4A5568] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
                   <HiSquare3Stack3D className="h-3.5 w-3.5 shrink-0 text-[#5B6479] dark:text-slate-400" />
                   <span className="truncate">{o.industry}</span>
                 </div>

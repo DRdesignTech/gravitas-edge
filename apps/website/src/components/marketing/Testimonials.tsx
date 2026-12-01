@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 import ScrollReveal from './ScrollReveal';
 
@@ -151,6 +151,26 @@ export default function Testimonials() {
   const [isPaused, setIsPaused] = useState(false);
   const carouselRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const resumeTimerRef = useRef<number | null>(null);
+
+  const pauseAndScheduleResume = useCallback(() => {
+    setIsPaused(true);
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+    }
+    resumeTimerRef.current = window.setTimeout(() => {
+      setIsPaused(false);
+      resumeTimerRef.current = null;
+    }, 2000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimerRef.current !== null) {
+        window.clearTimeout(resumeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -173,7 +193,7 @@ export default function Testimonials() {
     if (isPaused || testimonials.length <= 1) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % testimonials.length);
-    }, 4000);
+    }, 3000);
     return () => window.clearInterval(timer);
   }, [isPaused, testimonials.length]);
 
@@ -186,13 +206,34 @@ export default function Testimonials() {
     container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
   }, [activeIndex]);
 
+  const goToIndex = useCallback(
+    (index: number) => {
+      const len = testimonials.length;
+      if (len === 0) return;
+      setActiveIndex(((index % len) + len) % len);
+      pauseAndScheduleResume();
+    },
+    [testimonials.length, pauseAndScheduleResume],
+  );
+
   const current = testimonials[activeIndex] ?? testimonials[0];
 
   return (
     <section
       id="testimonials"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onMouseEnter={pauseAndScheduleResume}
+      onMouseLeave={pauseAndScheduleResume}
+      onTouchStart={pauseAndScheduleResume}
+      onFocusCapture={pauseAndScheduleResume}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goToIndex(activeIndex - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          goToIndex(activeIndex + 1);
+        }
+      }}
       className="relative py-16 lg:py-24 bg-[radial-gradient(900px_320px_at_50%_0%,#F7EFE2_0%,rgba(247,239,226,0)_75%)] dark:bg-transparent"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -210,20 +251,23 @@ export default function Testimonials() {
 
         {current && (
           <ScrollReveal delay={90}>
-            <div className="mt-10 rounded-3xl border border-[#D6952F]/35 bg-gradient-to-br from-[#061B36] via-[#0A2244] to-[#041226] p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
+            <div
+              onClick={pauseAndScheduleResume}
+              className="mt-10 rounded-3xl border border-[#D6952F]/35 bg-gradient-to-br from-[#061B36] via-[#0A2244] to-[#041226] p-6 sm:p-10 text-white shadow-xl relative overflow-hidden"
+            >
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#D6952F]/15 blur-3xl"
               />
 
-              <div className="relative z-10 flex flex-col justify-between gap-6">
+              <div key={activeIndex} className="relative z-10 flex flex-col justify-between gap-6 animate-fadeIn">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D6952F] text-sm font-extrabold text-[#061B36] shadow-sm">
                       {initials(current.name)}
                     </span>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-base font-bold text-white">{current.name}</span>
                         {current.badge && (
                           <span className="rounded-full border border-[#F0C27B]/40 bg-[#D6952F]/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#F0C27B]">
@@ -247,9 +291,10 @@ export default function Testimonials() {
                     </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        setActiveIndex((prev) => (prev - 1 + testimonials.length) % testimonials.length)
-                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        goToIndex(activeIndex - 1);
+                      }}
                       aria-label="Previous testimonial"
                       className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:border-[#F0C27B] hover:bg-[#D6952F] hover:text-[#061B36] cursor-pointer"
                     >
@@ -260,7 +305,10 @@ export default function Testimonials() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setActiveIndex((prev) => (prev + 1) % testimonials.length)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        goToIndex(activeIndex + 1);
+                      }}
                       aria-label="Next testimonial"
                       className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:border-[#F0C27B] hover:bg-[#D6952F] hover:text-[#061B36] cursor-pointer"
                     >
@@ -269,22 +317,49 @@ export default function Testimonials() {
                   </div>
                 </div>
 
-                <blockquote className="font-serif-heading text-lg sm:text-2xl leading-relaxed text-white/95">
+                <blockquote className="font-sans text-lg sm:text-2xl font-medium leading-relaxed text-white/95">
                   &ldquo;{current.quote}&rdquo;
                 </blockquote>
 
-                {current.linkedinUrl && (
-                  <div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {current.linkedinUrl ? (
                     <a
                       href={current.linkedinUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F0C27B] hover:underline"
                     >
                       <span>View {current.name}&apos;s LinkedIn →</span>
                     </a>
-                  </div>
-                )}
+                  ) : (
+                    <span />
+                  )}
+
+                  {/* Pagination Dots */}
+                  {testimonials.length > 1 && (
+                    <div className="flex items-center gap-1.5" role="tablist" aria-label="Select testimonial">
+                      {testimonials.map((t, idx) => (
+                        <button
+                          key={t.name}
+                          type="button"
+                          role="tab"
+                          aria-selected={idx === activeIndex}
+                          aria-label={`View story from ${t.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            goToIndex(idx);
+                          }}
+                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                            idx === activeIndex
+                              ? 'w-6 bg-[#F0C27B]'
+                              : 'w-1.5 bg-white/25 hover:bg-white/50'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </ScrollReveal>
@@ -295,7 +370,8 @@ export default function Testimonials() {
           <ScrollReveal delay={140}>
             <div
               ref={carouselRef}
-              className="mt-5 flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:thin]"
+              onScroll={pauseAndScheduleResume}
+              className="mt-5 flex gap-3 overflow-x-auto pb-2 pt-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
             >
               {testimonials.map((item, idx) => {
                 const isSelected = idx === activeIndex;
@@ -306,11 +382,11 @@ export default function Testimonials() {
                       itemRefs.current[idx] = el;
                     }}
                     type="button"
-                    onClick={() => setActiveIndex(idx)}
-                    className={`w-[235px] sm:w-[255px] shrink-0 snap-center rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                    onClick={() => goToIndex(idx)}
+                    className={`w-[235px] sm:w-[255px] shrink-0 rounded-2xl border p-3.5 text-left transition-all duration-200 cursor-pointer ${
                       isSelected
-                        ? 'border-[#D6952F] bg-white shadow-md ring-2 ring-[#D6952F]/20 dark:bg-[#0E2340]'
-                        : 'border-[#E9E5DC] bg-white/80 hover:border-[#D6952F]/50 dark:border-[#1E3557] dark:bg-[#0B1C34]'
+                        ? 'border-[#D6952F] bg-white shadow-md ring-2 ring-[#D6952F]/20 -translate-y-0.5 dark:bg-[#0E2340]'
+                        : 'border-[#E9E5DC] bg-white/85 hover:border-[#D6952F]/50 hover:-translate-y-0.5 dark:border-[#1E3557] dark:bg-[#0B1C34]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">

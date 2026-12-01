@@ -10,6 +10,7 @@ interface FeatureItem {
   description: string;
   backTitle: string;
   backDescription: string;
+  backImage: string;
   ctaLabel: string;
   onAction: () => void;
 }
@@ -101,6 +102,25 @@ function FeatureCard3D({ item }: { item: FeatureItem }) {
             transformStyle: 'preserve-3d',
           }}
         >
+          {/* Mobile-only background image + dark gradient scrim */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[16px] sm:hidden"
+          >
+            <img
+              src={item.backImage}
+              alt=""
+              className="h-full w-full object-cover object-center opacity-50"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(105deg, rgba(6,27,54,0.92) 0%, rgba(6,27,54,0.78) 55%, rgba(13,43,82,0.52) 100%)',
+              }}
+            />
+          </div>
+
           {/* Cursor-following gold 3D spotlight on back face */}
           <div
             aria-hidden="true"
@@ -111,7 +131,7 @@ function FeatureCard3D({ item }: { item: FeatureItem }) {
             }}
           />
 
-          <div style={{ transformStyle: 'preserve-3d' }}>
+          <div className="relative z-10" style={{ transformStyle: 'preserve-3d' }}>
             <span
               className="inline-block rounded-full bg-[#D6952F]/20 px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-[#F6D58A]"
               style={{ transform: 'translateZ(20px)' }}
@@ -132,7 +152,7 @@ function FeatureCard3D({ item }: { item: FeatureItem }) {
             </p>
           </div>
 
-          <div style={{ transform: 'translateZ(22px)' }}>
+          <div className="relative z-10" style={{ transform: 'translateZ(22px)' }}>
             <button
               type="button"
               onClick={item.onAction}
@@ -163,6 +183,7 @@ export default function InteractiveFeatureCards({
       description: "One subscription covers every country in your vault's coverage.",
       backTitle: 'Global & Regional Hubs',
       backDescription: 'Browse curated roles across UK, UAE, Singapore, US, Europe, APAC & more.',
+      backImage: '/images/hero_slide_global.jpg',
       ctaLabel: 'Explore Countries',
       onAction: () => onScrollTo('countries'),
     },
@@ -173,6 +194,7 @@ export default function InteractiveFeatureCards({
       description: 'Recruiter or hiring-manager details where the source provides them.',
       backTitle: 'Reach Decision-Makers',
       backDescription: 'Skip generic job boards and reach hiring contacts or official pathways directly.',
+      backImage: '/images/hero_slide_benefits.jpg',
       ctaLabel: 'Try Free Preview',
       onAction: () => onScrollTo('free-preview'),
     },
@@ -183,6 +205,7 @@ export default function InteractiveFeatureCards({
       description: 'Expired roles are removed automatically, so you only see live listings.',
       backTitle: 'Fresh, Active Listings',
       backDescription: 'Our vaults are continuously refreshed so you never waste time on closed roles.',
+      backImage: '/images/hero_slide_features.jpg',
       ctaLabel: 'Browse Live Roles',
       onAction: onOpenOpportunities,
     },

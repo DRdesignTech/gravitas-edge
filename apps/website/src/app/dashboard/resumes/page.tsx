@@ -7,10 +7,9 @@ import {
   HiArrowRight,
   HiArrowUpTray,
   HiCheck,
+  HiCheckCircle,
   HiClock,
   HiDocumentText,
-  HiExclamationCircle,
-  HiLockClosed,
   HiShieldCheck,
   HiSparkles,
   HiTrash,
@@ -227,41 +226,120 @@ export default function ResumesPage() {
     loadResumes();
   }, []);
 
+  const primaryResume = resumes[0] ?? null;
+  const aiExtractedCount = resumes.filter(
+    (r) => r.processing?.status === 'COMPLETED' || r.uploadStatus === 'COMPLETED',
+  ).length;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* ─────────────────────────────────────────────────────────────
-          PAGE HEADER
+          1. EXECUTIVE HEADER BANNER (ALIGNED WITH DASHBOARD)
           ───────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E9E5DC] pb-6 dark:border-[#1E3557]">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-widest text-[#D6952F] dark:text-[#F0C27B]">
-              Executive Credentials
-            </span>
-            <span className="text-slate-300 dark:text-slate-600">•</span>
-            <span className="text-xs text-[#8C9AC0]">{user?.email}</span>
+      <section className="relative overflow-hidden rounded-3xl border border-[#DCE5F2] bg-gradient-to-r from-[#EEF4FC] via-[#F7FAFE] to-[#E6EFFB] p-5 sm:p-6 shadow-xs dark:border-[#1E3557] dark:from-[#0B1F3A] dark:via-[#0D2340] dark:to-[#091A31]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-3/5 opacity-70 dark:opacity-45 bg-cover bg-center [mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,0.35)_32%,black_75%)] [-webkit-mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,0.35)_32%,black_75%)]"
+          style={{ backgroundImage: "url('/images/vault_uae_global.jpg')" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#EEF4FC] via-[#F7FAFE]/70 to-transparent dark:from-[#0B1F3A] dark:via-[#0D2340]/70 dark:to-transparent"
+        />
+
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5F2] bg-white/85 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#9C6424] shadow-2xs backdrop-blur-sm dark:border-[#1E3557] dark:bg-[#08172E]/85 dark:text-[#F0C27B]">
+                <HiDocumentText className="h-3.5 w-3.5 text-[#D6952F]" />
+                Executive Credentials
+              </span>
+              {user?.email && (
+                <span className="text-xs font-medium text-[#475569] dark:text-slate-300">
+                  {user.email}
+                </span>
+              )}
+            </div>
+            <h1 className="mt-2.5 font-sans text-2xl sm:text-3xl font-extrabold tracking-tight text-[#061B36] dark:text-white">
+              Resume Management
+            </h1>
+            <p className="mt-1 text-xs sm:text-sm font-medium text-[#334155] dark:text-slate-300 max-w-2xl">
+              Upload and manage your executive CV to enable automatic AI candidate matching with
+              unadvertised Opportunity Vault mandates.
+            </p>
           </div>
-          <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#061B36] dark:text-white">
-            Resume Management
-          </h1>
-          <p className="mt-1.5 text-xs sm:text-sm text-[#5B6479] dark:text-slate-400 max-w-2xl">
-            Upload and manage your executive CV to enable automatic candidate matching with unadvertised
-            Opportunity Vault mandates.
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link
+              href="/dashboard/profile"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3EE] bg-white/90 px-4 py-2.5 text-xs font-bold text-[#061B36] shadow-2xs transition hover:border-[#D6952F] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-white no-underline"
+            >
+              <span>View Profile</span>
+              <HiArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#061B36] px-4 py-2.5 text-xs font-bold text-[#F0C27B] shadow-2xs transition hover:bg-[#102E57] no-underline"
+            >
+              Dashboard
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────
+          2. QUICK CREDENTIALS SUMMARY STRIP
+          ───────────────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-[#DCE5F2] bg-white p-4 sm:p-5 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+              Active CV Status
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <HiCheckCircle className="h-5 w-5" />
+            </div>
+          </div>
+          <p className="mt-2.5 font-sans text-lg font-extrabold text-[#061B36] dark:text-white truncate">
+            {loading ? 'Checking...' : primaryResume ? 'Active & Ready' : 'Upload Required'}
+          </p>
+          <p className="mt-0.5 text-xs text-[#64748B] dark:text-slate-400 truncate">
+            {primaryResume ? primaryResume.originalName : 'No CV attached to profile yet'}
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <Link href="/dashboard/profile">
-            <Button size="sm" variant="outline" className="text-xs font-semibold inline-flex items-center gap-1.5">
-              <span>View Profile</span>
-              <HiArrowRight className="h-3 w-3" />
-            </Button>
-          </Link>
-          <Link href="/dashboard">
-            <Button size="sm" className="bg-[#061B36] hover:bg-[#132B4F] text-white text-xs font-semibold">
-              Dashboard
-            </Button>
-          </Link>
+        <div className="rounded-2xl border border-[#DCE5F2] bg-white p-4 sm:p-5 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+              Stored Resumes
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF4FC] text-[#061B36] dark:bg-[#152943] dark:text-[#F0C27B]">
+              <HiDocumentText className="h-5 w-5" />
+            </div>
+          </div>
+          <p className="mt-2.5 font-sans text-2xl font-extrabold text-[#061B36] dark:text-white">
+            {resumes.length}
+          </p>
+          <p className="mt-0.5 text-xs text-[#64748B] dark:text-slate-400">
+            Encrypted confidential repository
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-[#DCE5F2] bg-white p-4 sm:p-5 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+              AI Profile Sync
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#D6952F]/10 text-[#D6952F] dark:text-[#F0C27B]">
+              <HiSparkles className="h-5 w-5" />
+            </div>
+          </div>
+          <p className="mt-2.5 font-sans text-2xl font-extrabold text-[#D6952F] dark:text-[#F0C27B]">
+            {aiExtractedCount} / {resumes.length}
+          </p>
+          <p className="mt-0.5 text-xs text-[#64748B] dark:text-slate-400">
+            Resumes parsed into profile skills
+          </p>
         </div>
       </div>
 
@@ -271,21 +349,21 @@ export default function ResumesPage() {
         /* ─────────────────────────────────────────────────────────────
             MAIN 2-COLUMN LAYOUT: UPLOAD & ACTIVE REPOSITORY (7/5 grid)
             ───────────────────────────────────────────────────────────── */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT COLUMN (7 cols): Upload Form & Active Resumes */}
           <div className="col-span-12 lg:col-span-7 space-y-6">
             {/* Upload Resume Card */}
-            <div className="rounded-2xl border border-[#E9E5DC] bg-white p-6 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
+            <div className="rounded-2xl border border-[#DCE5F2] bg-white p-6 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
               <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-[#FAF8F5] text-[#D6952F] dark:bg-[#152943]">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF4FC] text-[#D6952F] dark:bg-[#152943]">
                     <HiArrowUpTray className="h-5 w-5" />
                   </div>
                   <div>
                     <h2 className="font-sans text-base font-bold text-[#061B36] dark:text-white">
                       Upload New Resume
                     </h2>
-                    <p className="text-xs text-[#5B6479] dark:text-slate-400">
+                    <p className="text-xs text-[#64748B] dark:text-slate-400">
                       Supported formats: PDF, DOC, DOCX (Max 5 MB)
                     </p>
                   </div>
@@ -301,8 +379,8 @@ export default function ResumesPage() {
                   onClick={() => fileInputRef.current?.click()}
                   className={`border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition ${
                     isDragging
-                      ? 'border-[#D6952F] bg-[#FAF8F5] dark:bg-[#152943]'
-                      : 'border-[#E9E5DC] hover:border-[#D6952F] hover:bg-[#FAF8F5] dark:border-[#1E3557] dark:hover:bg-[#081B33]'
+                      ? 'border-[#D6952F] bg-[#FFF9EC] dark:bg-[#152943]'
+                      : 'border-[#DCE5F2] bg-[#F8FAFD]/60 hover:border-[#D6952F] hover:bg-[#F8FAFD] dark:border-[#1E3557] dark:bg-[#08172E]/50 dark:hover:bg-[#081B33]'
                   }`}
                 >
                   <input
@@ -316,14 +394,14 @@ export default function ResumesPage() {
                   />
 
                   <div className="flex flex-col items-center">
-                    <div className="h-12 w-12 rounded-full bg-[#FAF8F5] flex items-center justify-center text-[#D6952F] mb-3 dark:bg-[#152943]">
+                    <div className="h-12 w-12 rounded-2xl bg-[#EEF4FC] flex items-center justify-center text-[#D6952F] mb-3 shadow-2xs dark:bg-[#152943]">
                       <HiArrowUpTray className="h-6 w-6" />
                     </div>
                     <p className="text-xs sm:text-sm font-bold text-[#061B36] dark:text-white">
                       Drag &amp; drop your resume here, or{' '}
                       <span className="text-[#D6952F] underline underline-offset-2">browse file</span>
                     </p>
-                    <p className="text-[11px] text-[#8C9AC0] mt-1">
+                    <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1">
                       PDF, DOC, or DOCX • Up to 5 MB
                     </p>
                   </div>
@@ -331,16 +409,16 @@ export default function ResumesPage() {
 
                 {/* Selected File Card */}
                 {file && (
-                  <div className="flex items-center justify-between p-3.5 rounded-xl border border-[#D6952F]/40 bg-[#FAF8F5] dark:bg-[#081B33] dark:border-[#D6952F]/40 animate-in fade-in duration-200">
+                  <div className="flex items-center justify-between p-3.5 rounded-xl border border-[#D6952F]/40 bg-[#FFF9EC] dark:bg-[#081B33] dark:border-[#D6952F]/40">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="p-2 rounded-lg bg-white dark:bg-[#0E2340] text-[#D6952F] border border-[#E9E5DC] dark:border-[#1E3557] shrink-0">
+                      <div className="p-2 rounded-lg bg-white dark:bg-[#0E2340] text-[#D6952F] border border-[#DCE5F2] dark:border-[#1E3557] shrink-0">
                         <HiDocumentText className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-[#061B36] dark:text-white truncate">
                           {file.name}
                         </p>
-                        <p className="text-[10px] text-[#8C9AC0] mt-0.5">
+                        <p className="text-[10px] text-[#64748B] mt-0.5">
                           {formatFileSize(file.size)} • Ready to upload
                         </p>
                       </div>
@@ -352,7 +430,7 @@ export default function ResumesPage() {
                         setFile(null);
                         if (fileInputRef.current) fileInputRef.current.value = '';
                       }}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-[#152943] transition cursor-pointer"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white dark:hover:bg-[#152943] transition cursor-pointer"
                       title="Remove selected file"
                     >
                       <HiXMark className="h-4 w-4" />
@@ -361,7 +439,7 @@ export default function ResumesPage() {
                 )}
 
                 {/* Consent Checkbox */}
-                <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-3.5 dark:border-[#1E3557] dark:bg-[#081B33]">
+                <div className="rounded-xl border border-[#DCE5F2] bg-[#F8FAFD] p-3.5 dark:border-[#1E3557] dark:bg-[#081B33]">
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="checkbox"
@@ -370,7 +448,7 @@ export default function ResumesPage() {
                       disabled={uploading}
                       className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#061B36] accent-[#061B36] shrink-0 cursor-pointer"
                     />
-                    <span className="text-xs text-[#5B6479] dark:text-slate-300 leading-relaxed">
+                    <span className="text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
                       I have read and accept the{' '}
                       <Link
                         href="/candidate-resume-notice"
@@ -389,7 +467,7 @@ export default function ResumesPage() {
                   type="submit"
                   loading={uploading}
                   disabled={uploading || !file || !resumeConsent}
-                  className="w-full bg-[#061B36] hover:bg-[#132B4F] text-white font-bold text-xs py-2.5 rounded-xl shadow-sm transition"
+                  className="w-full bg-gradient-to-r from-[#D6952F] to-[#C08124] hover:from-[#E0A33F] hover:to-[#CF8E2E] text-white font-bold text-xs py-2.5 rounded-xl shadow-xs transition"
                 >
                   {uploading ? 'Uploading Resume…' : 'Upload & Set as Active CV'}
                 </Button>
@@ -397,23 +475,23 @@ export default function ResumesPage() {
             </div>
 
             {/* Active Resumes Repository Card */}
-            <div className="rounded-2xl border border-[#E9E5DC] bg-white p-6 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
+            <div className="rounded-2xl border border-[#DCE5F2] bg-white p-6 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
               <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-[#FAF8F5] text-[#D6952F] dark:bg-[#152943]">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF4FC] text-[#D6952F] dark:bg-[#152943]">
                     <HiDocumentText className="h-5 w-5" />
                   </div>
                   <div>
                     <h2 className="font-sans text-base font-bold text-[#061B36] dark:text-white">
                       Your Uploaded Resumes
                     </h2>
-                    <p className="text-xs text-[#5B6479] dark:text-slate-400">
+                    <p className="text-xs text-[#64748B] dark:text-slate-400">
                       Files currently attached to your executive profile
                     </p>
                   </div>
                 </div>
 
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#FAF8F5] text-[#061B36] border border-[#E9E5DC] dark:bg-[#152943] dark:border-[#1E3557] dark:text-white">
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#EEF4FC] text-[#061B36] border border-[#DCE5F2] dark:bg-[#152943] dark:border-[#1E3557] dark:text-white">
                   {resumes.length} {resumes.length === 1 ? 'File' : 'Files'}
                 </span>
               </div>
@@ -438,7 +516,11 @@ export default function ResumesPage() {
                     return (
                       <div
                         key={item.id}
-                        className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 transition hover:shadow-sm dark:border-[#1E3557] dark:bg-[#081B33]"
+                        className={`rounded-xl border p-4 transition hover:shadow-sm ${
+                          isPrimary
+                            ? 'border-emerald-200 bg-emerald-50/30 dark:border-emerald-900/60 dark:bg-[#081B33]'
+                            : 'border-[#DCE5F2] bg-[#F8FAFD] dark:border-[#1E3557] dark:bg-[#081B33]'
+                        }`}
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-start gap-3 min-w-0">
@@ -534,23 +616,27 @@ export default function ResumesPage() {
           {/* RIGHT COLUMN (5 cols): Confidentiality, Guidelines & FastForward */}
           <div className="col-span-12 lg:col-span-5 space-y-6 lg:sticky lg:top-24 self-start">
             {/* Candidate Privacy & Security Guarantee */}
-            <div className="rounded-2xl border border-[#D4AF37]/50 bg-gradient-to-br from-[#070C1B] to-[#122244] p-6 text-white shadow-md relative overflow-hidden">
-              <div className="flex items-center justify-between mb-3">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#F0C27B] bg-white/10 px-2.5 py-1 rounded-full">
+            <div className="rounded-3xl border border-[#D4AF37]/40 bg-gradient-to-br from-[#061B36] via-[#0B2344] to-[#122D54] p-6 text-white shadow-md relative overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#D6952F]/15 blur-2xl"
+              />
+              <div className="relative z-10 flex items-center justify-between mb-3">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#F0C27B] bg-white/10 border border-white/15 px-3 py-1 rounded-full">
                   <HiShieldCheck className="h-3.5 w-3.5 text-[#F0C27B] shrink-0" />
                   <span>100% Confidential Representation</span>
                 </span>
               </div>
 
-              <h3 className="font-serif text-lg font-bold text-white leading-snug">
+              <h3 className="relative z-10 font-sans text-lg font-extrabold tracking-tight text-white leading-snug">
                 How Your Resume Is Handled
               </h3>
-              <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
+              <p className="relative z-10 mt-1.5 text-xs text-[#CBD5E1] leading-relaxed">
                 Gravitas Edge operates strictly as a confidential executive search platform. Your resume is
                 never indexed on public search engines or broadcasted to open job boards.
               </p>
 
-              <ul className="mt-4 space-y-2.5 text-xs text-slate-200">
+              <ul className="relative z-10 mt-4 space-y-2.5 text-xs text-slate-200">
                 <li className="flex items-start gap-2.5">
                   <HiCheck className="h-4 w-4 text-[#F0C27B] shrink-0 mt-0.5" />
                   <span>
@@ -576,36 +662,36 @@ export default function ResumesPage() {
             </div>
 
             {/* Executive CV Best Practices */}
-            <div className="rounded-2xl border border-[#E9E5DC] bg-white p-6 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
+            <div className="rounded-2xl border border-[#DCE5F2] bg-white p-6 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
               <div className="flex items-center gap-2 mb-3">
                 <HiSparkles className="h-5 w-5 text-[#D6952F]" />
-                <h3 className="font-sans text-sm font-bold text-[#061B36] dark:text-white uppercase tracking-wider">
+                <h3 className="font-sans text-xs font-bold text-[#061B36] dark:text-white uppercase tracking-wider">
                   CV Optimization Tips
                 </h3>
               </div>
 
-              <p className="text-xs text-[#5B6479] dark:text-slate-400 mb-3 leading-relaxed">
+              <p className="text-xs text-[#64748B] dark:text-slate-400 mb-3 leading-relaxed">
                 Maximize matching accuracy with executive search consultants by following these guidelines:
               </p>
 
-              <div className="space-y-3 text-xs text-[#5B6479] dark:text-slate-300">
-                <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E9E5DC] dark:bg-[#081B33] dark:border-[#1E3557]">
+              <div className="space-y-2.5 text-xs text-[#475569] dark:text-slate-300">
+                <div className="p-3 rounded-xl bg-[#F8FAFD] border border-[#DCE5F2] dark:bg-[#081B33] dark:border-[#1E3557]">
                   <p className="font-bold text-[#061B36] dark:text-white">Quantify P&amp;L &amp; Growth</p>
-                  <p className="text-[11px] text-[#8C9AC0] mt-0.5">
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5">
                     Include concrete figures: revenue managed, percentage growth, team headcount, and budget ownership.
                   </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E9E5DC] dark:bg-[#081B33] dark:border-[#1E3557]">
+                <div className="p-3 rounded-xl bg-[#F8FAFD] border border-[#DCE5F2] dark:bg-[#081B33] dark:border-[#1E3557]">
                   <p className="font-bold text-[#061B36] dark:text-white">Prefer Clean PDF Format</p>
-                  <p className="text-[11px] text-[#8C9AC0] mt-0.5">
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5">
                     PDF format ensures consistent typography and avoids formatting shifts across different viewer systems.
                   </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E9E5DC] dark:bg-[#081B33] dark:border-[#1E3557]">
+                <div className="p-3 rounded-xl bg-[#F8FAFD] border border-[#DCE5F2] dark:bg-[#081B33] dark:border-[#1E3557]">
                   <p className="font-bold text-[#061B36] dark:text-white">Keep Profile Details in Sync</p>
-                  <p className="text-[11px] text-[#8C9AC0] mt-0.5">
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5">
                     Ensure your location, current title, and years of experience match the details on your profile page.
                   </p>
                 </div>
@@ -613,28 +699,28 @@ export default function ResumesPage() {
             </div>
 
             {/* Quick Links Card */}
-            <div className="rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
-              <h4 className="text-xs font-bold text-[#061B36] dark:text-white uppercase tracking-wider mb-2">
+            <div className="rounded-2xl border border-[#DCE5F2] bg-white p-5 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
+              <h4 className="text-xs font-bold text-[#061B36] dark:text-white uppercase tracking-wider mb-2.5">
                 Related Actions
               </h4>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Link
                   href="/dashboard/profile"
-                  className="flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-[#061B36] hover:bg-[#FAF8F5] transition dark:text-white dark:hover:bg-[#152943]"
+                  className="flex items-center justify-between p-2.5 rounded-xl text-xs font-semibold text-[#061B36] hover:bg-[#F8FAFD] transition dark:text-white dark:hover:bg-[#152943] no-underline"
                 >
                   <span>Edit Candidate Profile</span>
                   <HiArrowRight className="h-3.5 w-3.5 text-[#8C9AC0]" />
                 </Link>
                 <Link
-                  href="/opportunities"
-                  className="flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-[#061B36] hover:bg-[#FAF8F5] transition dark:text-white dark:hover:bg-[#152943]"
+                  href="/dashboard/vaults"
+                  className="flex items-center justify-between p-2.5 rounded-xl text-xs font-semibold text-[#061B36] hover:bg-[#F8FAFD] transition dark:text-white dark:hover:bg-[#152943] no-underline"
                 >
                   <span>Browse Opportunity Vaults</span>
                   <HiArrowRight className="h-3.5 w-3.5 text-[#8C9AC0]" />
                 </Link>
                 <Link
                   href="/contact"
-                  className="flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-[#061B36] hover:bg-[#FAF8F5] transition dark:text-white dark:hover:bg-[#152943]"
+                  className="flex items-center justify-between p-2.5 rounded-xl text-xs font-semibold text-[#061B36] hover:bg-[#F8FAFD] transition dark:text-white dark:hover:bg-[#152943] no-underline"
                 >
                   <span>Speak with Search Advisor</span>
                   <HiArrowRight className="h-3.5 w-3.5 text-[#8C9AC0]" />

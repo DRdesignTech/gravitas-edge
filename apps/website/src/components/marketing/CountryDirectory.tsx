@@ -162,6 +162,7 @@ export default function CountryDirectory({
 
   const stageRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const [svgWidth, setSvgWidth] = useState(900);
   const dragRef = useRef<{ isDown: boolean; x: number; y: number; vx: number; vy: number; moved: boolean }>({
     isDown: false,
     x: 0,
@@ -171,6 +172,22 @@ export default function CountryDirectory({
     moved: false,
   });
   const animRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const updateWidth = () => {
+      if (el.clientWidth > 0) setSvgWidth(el.clientWidth);
+    };
+    updateWidth();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateWidth);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
 
   // Region tabs with counts
   const availableRegions = useMemo(() => {
@@ -186,8 +203,7 @@ export default function CountryDirectory({
 
   // Marker clustering
   const markerClusters = useMemo<MarkerCluster[]>(() => {
-    const sw0 = svgRef.current?.clientWidth || 900;
-    const k = Math.min(2.4, Math.max(1, 760 / sw0));
+    const k = Math.min(2.4, Math.max(1, 760 / svgWidth));
     const z = MAPW / viewBox.w / k;
     const thr = 24 / z;
 
@@ -366,8 +382,8 @@ export default function CountryDirectory({
   };
 
   return (
-    <section id="countries" className="relative py-[72px] bg-white dark:bg-[#0C1E38] scroll-mt-20">
-      <div className="mx-auto max-w-[1180px] px-5">
+    <section id="countries" className="relative py-12 sm:py-[72px] bg-white dark:bg-[#0C1E38] scroll-mt-20">
+      <div className="mx-auto max-w-[1180px] px-4 sm:px-5">
         {/* Section Header (.center) */}
         <ScrollReveal className="text-center">
           <Eyebrow>
@@ -407,7 +423,10 @@ export default function CountryDirectory({
             </div>
 
             {/* Region Filter Pills (.mregions) */}
-            <div className="flex gap-1.5 flex-wrap" id="mapRegions">
+            <div
+              className="flex gap-1.5 flex-wrap max-[640px]:flex-nowrap max-[640px]:overflow-x-auto max-[640px]:w-full max-[640px]:pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              id="mapRegions"
+            >
               {availableRegions.map(([name, ccs]) => {
                 const count = ccs.reduce((acc, cc) => acc + (byCC[cc]?.count || 0), 0);
                 const isActive = mapRegion === name;
@@ -416,7 +435,7 @@ export default function CountryDirectory({
                     key={name}
                     type="button"
                     onClick={() => handleRegionClick(name, ccs)}
-                    className={`rounded-full px-3 py-1.5 text-[0.76rem] font-semibold transition-colors flex items-center cursor-pointer ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.76rem] font-semibold transition-colors flex items-center cursor-pointer ${
                       isActive
                         ? 'bg-[#D6952F] text-[#061B36] font-bold border border-[#D6952F]'
                         : 'bg-white/[0.06] border border-white/[0.14] text-[#DCE5F5] hover:bg-white/[0.12]'
@@ -435,7 +454,9 @@ export default function CountryDirectory({
             {/* Interactive SVG Stage (.mstage) */}
             <div
               ref={stageRef}
-              className="relative overflow-hidden p-1.5 min-[961px]:p-2.5 touch-none cursor-grab active:cursor-grabbing select-none"
+              className={`relative overflow-hidden p-1.5 min-[961px]:p-2.5 min-h-[210px] sm:min-h-0 flex items-center justify-center ${
+                viewBox.w < MAPW ? 'touch-none' : 'touch-pan-y'
+              } cursor-grab active:cursor-grabbing select-none`}
               id="mapStage"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
@@ -449,6 +470,7 @@ export default function CountryDirectory({
                 ref={svgRef}
                 id="mapSvg"
                 viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
+                preserveAspectRatio="xMidYMid meet"
                 className={`w-full h-auto block ${highlightedCC ? 'focus' : ''}`}
                 role="img"
                 aria-label="World map of countries with live opportunities"
@@ -552,8 +574,7 @@ export default function CountryDirectory({
                   {markerClusters.map((cl, idx) => {
                     const isMulti = cl.m.length > 1;
                     const isHl = highlightedCC && cl.m.some((m) => m.cc === highlightedCC);
-                    const sw0 = svgRef.current?.clientWidth || 900;
-                    const k = Math.min(2.4, Math.max(1, 760 / sw0));
+                    const k = Math.min(2.4, Math.max(1, 760 / svgWidth));
                     const z = MAPW / viewBox.w / k;
 
                     const r = (isMulti ? 11 : cl.n > 9 ? 10 : 8.5) / z;
@@ -691,10 +712,10 @@ export default function CountryDirectory({
                 </div>
               )}
 
-              {/* Popup modal card (.mappop) */}
+              {/* Popup modal card (.mappop) — floating on desktop */}
               {popup && (
                 <div
-                  className="absolute bg-white dark:bg-[#10243E] text-[#1A2236] dark:text-white rounded-[16px] p-[16px_18px] shadow-[0_24px_50px_-16px_rgba(0,0,0,0.6)] w-[250px] z-30 max-[640px]:!left-2 max-[640px]:!right-2 max-[640px]:!top-auto max-[640px]:!bottom-2 max-[640px]:w-auto"
+                  className="hidden min-[641px]:block absolute bg-white dark:bg-[#10243E] text-[#1A2236] dark:text-white rounded-[16px] p-[16px_18px] shadow-[0_24px_50px_-16px_rgba(0,0,0,0.6)] w-[250px] z-30"
                   style={{ left: popup.x, top: popup.y }}
                 >
                   <button
@@ -751,6 +772,56 @@ export default function CountryDirectory({
               )}
             </div>
 
+            {/* Mobile-only Country Details Card (rendered below map so it never covers map or zoom controls) */}
+            {popup && (
+              <div className="min-[641px]:hidden mx-3 mb-2 relative bg-white dark:bg-[#10243E] text-[#1A2236] dark:text-white rounded-[16px] p-4 shadow-[0_16px_36px_-12px_rgba(0,0,0,0.45)] border border-[#D6952F]/30">
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => {
+                    setPopup(null);
+                    setHighlightedCC(null);
+                  }}
+                  className="absolute top-2.5 right-3 bg-transparent border-0 text-[1.2rem] text-[#5B6479] hover:text-[#061B36] dark:hover:text-white cursor-pointer"
+                >
+                  ×
+                </button>
+                <div className="font-bold text-[#061B36] dark:text-white text-[1rem] flex items-center gap-1.5 pr-6">
+                  <span>{COUNTRY_FLAGS[popup.cc] || '🌐'}</span>
+                  <span>{popup.name}</span>
+                </div>
+                <div className="text-[1.5rem] font-extrabold text-[#15803D] dark:text-[#4ADE80] leading-[1.1] mt-1">
+                  {popup.count}{' '}
+                  <small className="text-[0.78rem] font-medium text-[#5B6479] dark:text-[#AEB9D6]">
+                    live {popup.count === 1 ? 'opportunity' : 'opportunities'}
+                  </small>
+                </div>
+                {popup.cities.length > 0 && (
+                  <div className="text-[0.76rem] text-[#5B6479] dark:text-[#AEB9D6] my-2">
+                    📍 {popup.cities.join(' · ')}
+                  </div>
+                )}
+                {popup.inds.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mb-2.5">
+                    {popup.inds.map((ind) => (
+                      <span
+                        key={ind}
+                        className="text-[0.66rem] bg-[#F3F1EB] dark:bg-white/10 text-[#061B36] dark:text-white px-2 py-0.5 rounded-full font-semibold"
+                      >
+                        {ind}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <Link
+                  href={`/opportunities?country=${encodeURIComponent(popup.name)}`}
+                  className="w-full inline-flex justify-center items-center rounded-full bg-[#061B36] dark:bg-[#D6952F] text-white dark:text-[#061B36] font-bold text-[0.82rem] py-2 px-4 transition-colors hover:bg-[#10243E] dark:hover:bg-[#C8842D]"
+                >
+                  View {popup.name} jobs →
+                </Link>
+              </div>
+            )}
+
             {/* Right Sidebar (.mside) */}
             <aside className="border-t min-[961px]:border-t-0 min-[961px]:border-l border-white/[0.08] p-[14px_16px_16px] flex flex-col gap-3 max-h-[520px] max-[960px]:max-h-none">
               {/* Stats Row (.mstats) */}
@@ -776,7 +847,7 @@ export default function CountryDirectory({
               </div>
 
               {/* Scrollable Country Rows (.mlist) */}
-              <div className="overflow-y-auto scrollbar-navy-gold flex flex-col gap-1 pr-2 max-[960px]:grid max-[960px]:grid-cols-2 min-[640px]:max-[960px]:grid-cols-3" id="mapList">
+              <div className="overflow-y-auto scrollbar-navy-gold flex flex-col gap-1 pr-1 sm:pr-2 max-[960px]:max-h-[260px] max-[960px]:grid max-[479px]:grid-cols-1 min-[480px]:max-[639px]:grid-cols-2 min-[640px]:max-[960px]:grid-cols-3" id="mapList">
                 {countries.map((c) => {
                   const isHl = highlightedCC === c.cc;
                   const barWidth = Math.max(8, (c.count / maxCount) * 100);

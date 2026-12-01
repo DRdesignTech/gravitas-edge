@@ -547,11 +547,11 @@ export default function Home() {
             </p>
           </ScrollReveal>
 
-          <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="mt-8 sm:mt-12 grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-start">
             {/* Left Column (5 cols): Interactive Talent Tier & Readiness Preview */}
-            <div className="lg:col-span-5">
+            <div className="min-w-0 order-2 lg:order-1 lg:col-span-5">
               <ScrollReveal direction="left">
-                <div className="rounded-3xl border border-white/15 bg-white/[0.06] p-6 backdrop-blur-md shadow-xl">
+                <div className="rounded-2xl sm:rounded-3xl border border-white/15 bg-white/[0.06] p-4 sm:p-6 backdrop-blur-md shadow-xl">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#F0C27B]">
                       Preview Your Visibility
@@ -562,11 +562,11 @@ export default function Home() {
                   </div>
 
                   {/* Interactive Tier Switcher */}
-                  <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-2xl bg-[#041124]/80 p-1.5 border border-white/10">
+                  <div className="mt-4 grid grid-cols-3 gap-1 sm:gap-1.5 rounded-2xl bg-[#041124]/80 p-1 sm:p-1.5 border border-white/10">
                     {[
                       { id: 'executive' as const, label: 'Executive' },
                       { id: 'leadership' as const, label: 'Leadership' },
-                      { id: 'global' as const, label: 'Global / Remote' },
+                      { id: 'global' as const, label: 'Global' },
                     ].map((tab) => {
                       const active = talentTier === tab.id;
                       return (
@@ -574,7 +574,7 @@ export default function Home() {
                           key={tab.id}
                           type="button"
                           onClick={() => setTalentTier(tab.id)}
-                          className={`rounded-xl py-2 px-2 text-xs font-bold transition cursor-pointer ${
+                          className={`rounded-xl py-2 px-1.5 sm:px-2 text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                             active
                               ? 'bg-[#D6952F] text-[#061B36] shadow-sm'
                               : 'text-[#C9D3EA] hover:text-white'
@@ -647,7 +647,7 @@ export default function Home() {
             </div>
 
             {/* Right Column (7 cols): Elevated Interactive ResumeUploadCard */}
-            <div className="lg:col-span-7 relative">
+            <div className="min-w-0 order-1 lg:order-2 lg:col-span-7 relative">
               <ScrollReveal direction="right" delay={100}>
                 <div
                   aria-hidden="true"

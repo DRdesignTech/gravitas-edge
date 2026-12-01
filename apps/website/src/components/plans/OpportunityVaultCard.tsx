@@ -72,10 +72,10 @@ export default function OpportunityVaultCard({
   const priceSummary = lowestMonthlySummary(plans);
 
   return (
-    <div className="uiverse-parent h-[240px] sm:h-[242px] w-full">
+    <div className="uiverse-parent min-h-[220px] h-auto sm:h-[242px] w-full">
       <Link
         href={`/vaults/${vault.id}`}
-        className="uiverse-card block text-left cursor-pointer"
+        className="uiverse-card flex flex-col justify-between sm:block text-left cursor-pointer"
         aria-label={`View plan details for ${vault.name}`}
       >
         {/* Layered concentric circles logo in top right (exact Grandeur Net 3D geometry) */}
