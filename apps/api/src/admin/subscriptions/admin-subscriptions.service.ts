@@ -145,6 +145,9 @@ export class AdminSubscriptionsService {
         throw new ConflictException('Payment record changed while the payment was being verified');
       }
 
+      if (!current.planId) {
+        throw new ConflictException('Recovery requires a plan-backed subscription');
+      }
       const plan = await tx.subscriptionPlan.findFirst({
         where: { id: current.planId, isActive: true, deletedAt: null },
         include: {
@@ -378,25 +381,64 @@ export class AdminSubscriptionsService {
               currency: true,
             },
           },
+          offer: {
+            select: {
+              id: true,
+              title: true,
+              bundlePrice: true,
+              currency: true,
+              durationDays: true,
+            },
+          },
+          payments: {
+            where: { status: 'SUCCESS' },
+            select: { amount: true, currency: true, metadata: true },
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+          },
           vaultAccess: { select: { vaultId: true, vault: { select: { id: true, name: true } } } },
         },
       }),
       this.prisma.subscription.count({ where }),
     ]);
 
-    const normalized = items.map((s) => ({
-      id: s.id,
-      userId: s.userId,
-      user: s.user,
-      plan: s.plan,
-      status: s.status,
-      effectiveStatus: this.access.effectiveStatus(s),
-      startDate: s.startDate,
-      endDate: s.endDate,
-      createdAt: s.createdAt,
-      cancelledAt: s.cancelledAt,
-      vaultAccessCount: s.vaultAccess.length,
-    }));
+    const normalized = items.map((s) => {
+      const paidPayment = s.payments?.[0];
+      const meta = (paidPayment?.metadata ?? {}) as { originalAmount?: number };
+      const resolvedPrice = paidPayment
+        ? Number(paidPayment.amount)
+        : Number(s.offer?.bundlePrice ?? 0);
+      const regularPrice = meta.originalAmount ? Number(meta.originalAmount) : resolvedPrice;
+      const discountPercentage =
+        regularPrice > resolvedPrice && regularPrice > 0
+          ? Math.round(((regularPrice - resolvedPrice) / regularPrice) * 100)
+          : 0;
+
+      return {
+        id: s.id,
+        userId: s.userId,
+        user: s.user,
+        plan:
+          s.plan ??
+          (s.offer
+            ? {
+                id: s.offer.id,
+                name: `${s.offer.title} (Bundle)`,
+                price: resolvedPrice,
+                regularPrice,
+                discountPercentage,
+                currency: paidPayment?.currency ?? s.offer.currency,
+              }
+            : null),
+        status: s.status,
+        effectiveStatus: this.access.effectiveStatus(s),
+        startDate: s.startDate,
+        endDate: s.endDate,
+        createdAt: s.createdAt,
+        cancelledAt: s.cancelledAt,
+        vaultAccessCount: s.vaultAccess.length,
+      };
+    });
 
     const totalPages = Math.ceil(totalItems / limit);
     return {

@@ -128,7 +128,7 @@ export class ReferralsService {
       where: { id: subscriptionId },
       include: {
         plan: { select: { id: true, name: true, price: true, currency: true } },
-        payments: { select: { status: true } },
+        payments: { select: { status: true, amount: true }, orderBy: { createdAt: 'desc' } },
         commissions: { take: 1 },
       },
     });
@@ -159,7 +159,12 @@ export class ReferralsService {
       return;
     }
 
-    const price = new Decimal(subscription.plan.price);
+    const rawPrice =
+      subscription.plan?.price ??
+      subscription.payments.find((p) => p.status === 'SUCCESS')?.amount ??
+      subscription.payments[0]?.amount ??
+      0;
+    const price = new Decimal(rawPrice);
 
     const outcome: {
       slab: { id: string; commissionPercentage: Prisma.Decimal } | null;

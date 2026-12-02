@@ -170,15 +170,22 @@ export interface PaymentSession {
   status: string;
   amount: number;
   currency: string;
+  kind?: string | null;
+  offerId?: string | null;
+  offerTitle?: string | null;
+  offerCode?: string | null;
   planId: string | null;
   planName: string | null;
   vaultId: string | null;
   vaultName: string | null;
+  vaultIds?: string[];
+  vaultNames?: string[];
   durationDays: number | null;
   couponCode: string | null;
   originalAmount: number;
   discountAmount: number;
   finalAmount: number;
+  allowCouponStacking?: boolean;
   keyId?: string;
   recurring?: boolean;
   cleanupPending?: boolean;
@@ -191,11 +198,17 @@ export interface PurchaseResult {
   razorpaySubscriptionId?: string;
   shortUrl?: string;
   amount: number;
+  originalAmount?: number;
+  discountAmount?: number;
   currency: string;
+  offerId?: string;
+  offerTitle?: string;
   planId: string;
   planName: string;
   vaultId: string;
   vaultName: string;
+  vaultIds?: string[];
+  vaultNames?: string[];
   durationDays: number;
   status: string;
   coupon?: PurchaseCouponInfo;
@@ -768,5 +781,28 @@ export interface NewsletterUnsubscribeResponse {
   email: string;
   status: NewsletterSubscriptionStatus;
   message: string;
+}
+
+export type OfferType = 'FIXED_BUNDLE' | 'PICK_N_BUNDLE' | 'PROMO_DISCOUNT';
+export type OfferPricingMode = 'FIXED_PRICE' | 'PERCENTAGE_DISCOUNT' | 'FIXED_DISCOUNT';
+
+export interface BundleOfferRecord {
+  id: string;
+  title: string;
+  code: string;
+  subtitle: string;
+  badgeText: string;
+  type: OfferType;
+  pricingMode: OfferPricingMode;
+  bundlePrice: number | null;
+  discountValue: number | null;
+  currency: string;
+  durationDays: number;
+  minVaults: number;
+  maxVaults: number | null;
+  vaultIds: string[];
+  allowCouponStacking: boolean;
+  isFeatured: boolean;
+  isActive: boolean;
 }
 

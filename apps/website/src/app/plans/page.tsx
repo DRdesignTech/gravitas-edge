@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { fetchPublicPricing, purchasePlan } from '@/lib/services';
-import { PricingGroup, PricingPlan } from '@/lib/types';
+import { fetchPublicOffers, fetchPublicPricing, purchasePlan } from '@/lib/services';
+import { BundleOfferRecord, PricingGroup, PricingPlan } from '@/lib/types';
+import { resolveBundleOffers } from '@/lib/offers';
 import { Skeleton, ErrorState, useToast } from '@/components/ui';
 import OpportunityVaultCard from '@/components/plans/OpportunityVaultCard';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
@@ -49,6 +50,7 @@ export default function PlansPage() {
   const { showToast } = useToast();
 
   const [groups, setGroups] = useState<PricingGroup[]>([]);
+  const [offers, setOffers] = useState<BundleOfferRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
@@ -57,11 +59,23 @@ export default function PlansPage() {
   const load = () => {
     setLoading(true);
     setError('');
-    fetchPublicPricing()
-      .then(setGroups)
+    Promise.all([fetchPublicPricing(), fetchPublicOffers().catch(() => [])])
+      .then(([pRes, oRes]) => {
+        setGroups(Array.isArray(pRes) ? pRes : []);
+        setOffers(Array.isArray(oRes) ? oRes : []);
+      })
       .catch((e) => setError(getErrorMessage(e)))
       .finally(() => setLoading(false));
   };
+
+  const resolvedOffers = useMemo(
+    () => resolveBundleOffers(offers, groups),
+    [offers, groups],
+  );
+  const topSavingsPct = useMemo(() => {
+    if (resolvedOffers.length === 0) return 0;
+    return Math.max(0, ...resolvedOffers.map((o) => o.savingsPercentage));
+  }, [resolvedOffers]);
 
   useEffect(() => {
     load();
@@ -188,6 +202,43 @@ export default function PlansPage() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* Live Multi-Vault Bundle Offer Message Banner */}
+          {!loading && resolvedOffers.length > 0 && (
+            <ScrollReveal>
+              <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-[#D6952F]/40 bg-gradient-to-r from-[#061B36] via-[#0A2447] to-[#0E2E58] px-5 py-4 text-white shadow-md">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center rounded-full bg-[#D6952F] px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#061B36]">
+                      {resolvedOffers.length} Live Bundle{' '}
+                      {resolvedOffers.length === 1 ? 'Offer' : 'Offers'}
+                    </span>
+                    {topSavingsPct > 0 && (
+                      <span className="text-xs font-bold text-[#F0C27B]">
+                        Save up to {topSavingsPct}% when unlocking 2+ vaults together
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-sm font-semibold text-white">
+                    {resolvedOffers[0].title}
+                    {resolvedOffers.length > 1
+                      ? ` and ${resolvedOffers.length - 1} more bundle ${
+                          resolvedOffers.length - 1 === 1 ? 'deal' : 'deals'
+                        } available`
+                      : ''}
+                    {' — unlock all included vaults in one checkout.'}
+                  </p>
+                </div>
+                <Link
+                  href="/bundles"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start sm:self-center rounded-xl bg-gradient-to-r from-[#D6952F] to-[#E3AA4D] px-4 py-2.5 text-xs font-bold text-[#061B36] shadow-sm transition hover:brightness-105 no-underline whitespace-nowrap"
+                >
+                  <span>View Bundle Offers</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            </ScrollReveal>
           )}
 
           {/* Section Controls Bar */}
@@ -372,49 +423,6 @@ export default function PlansPage() {
               </div>
             )}
           </div>
-
-          {/* SECTION 3 — BUILD YOUR BUNDLE CALLOUT (from redesign prototype) */}
-          <ScrollReveal delay={80}>
-          <div className="mt-14 rounded-3xl border border-[#E9E5DC] bg-gradient-to-br from-[#061B36] to-[#0A2645] p-7 sm:p-10 text-white shadow-xl dark:border-[#1E3557]">
-            <div className="grid gap-8 lg:grid-cols-2 items-center">
-              <div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#F0C27B]/40 bg-[#D6952F]/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#F0C27B]">
-                  Build Your Bundle · 20% Off
-                </span>
-                <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                  India + Global, One Seamless Checkout
-                </h2>
-                <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#C9D3EA]">
-                  Targeting leadership opportunities across both Indian metros and international hubs? Combine two eligible vaults and save 20% for as long as both stay active.
-                </p>
-                <p className="mt-2 text-xs text-[#8C9AC0]">
-                  Eligible for Leadership &amp; Executive tiers across India and global markets.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-md">
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <span className="text-[#F0C27B]">✦</span>
-                  Multi-Market Career Advantages
-                </h3>
-                <ul className="mt-4 space-y-3 text-xs sm:text-sm text-[#C9D3EA]">
-                  <li className="flex items-start gap-2.5">
-                    <span className="text-[#F0C27B] font-bold">✓</span>
-                    <span>Single unified billing renewal for both domestic and global mandates</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="text-[#F0C27B] font-bold">✓</span>
-                    <span>Full unredacted hiring contacts and application routes for both tiers</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="text-[#F0C27B] font-bold">✓</span>
-                    <span>Automatic 20% recurring discount applied at checkout</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-          </ScrollReveal>
 
           {/* Billing Transparency Note */}
           <ScrollReveal delay={100}>

@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Fragment, ReactNode, useEffect, useMemo, useState } from 'react';
-import { fetchVaults, fetchPublicPricing, fetchOpportunities } from '@/lib/services';
-import { PricingGroup, Vault, Opportunity } from '@/lib/types';
+import { fetchVaults, fetchPublicPricing, fetchOpportunities, fetchPublicOffers } from '@/lib/services';
+import { BundleOfferRecord, PricingGroup, Vault, Opportunity } from '@/lib/types';
 import { Skeleton, ErrorState, EmptyState } from '@/components/ui';
 import { VaultCard } from '@/components/cards';
 import VaultFinder from '@/components/marketing/VaultFinder';
@@ -17,6 +17,7 @@ import InteractiveFeatureCards from '@/components/marketing/InteractiveFeatureCa
 import NoApplyCard from '@/components/marketing/NoApplyCard';
 import HowItWorks from '@/components/marketing/HowItWorks';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
+import BundleOffersSection from '@/components/offers/BundleOffersSection';
 import Testimonials from '@/components/marketing/Testimonials';
 import LiveFreePreview from '@/components/marketing/LiveFreePreview';
 import CountryDirectory from '@/components/marketing/CountryDirectory';
@@ -61,6 +62,7 @@ export default function Home() {
   const { user } = useAuth();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [pricing, setPricing] = useState<PricingGroup[]>([]);
+  const [offers, setOffers] = useState<BundleOfferRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [recommendedVaultIds, setRecommendedVaultIds] = useState<Set<string>>(new Set());
@@ -76,10 +78,16 @@ export default function Home() {
   const load = () => {
     setLoading(true);
     setError('');
-    Promise.all([fetchVaults(), fetchPublicPricing(), fetchOpportunities({ limit: 100 })])
-      .then(([v, p, oppsRes]) => {
+    Promise.all([
+      fetchVaults(),
+      fetchPublicPricing(),
+      fetchOpportunities({ limit: 100 }),
+      fetchPublicOffers().catch(() => []),
+    ])
+      .then(([v, p, oppsRes, offersRes]) => {
         setVaults(v || []);
         setPricing(p || []);
+        setOffers(Array.isArray(offersRes) ? offersRes : []);
         if (oppsRes?.meta?.totalItems) {
           setOppsTotal(oppsRes.meta.totalItems);
         }
@@ -183,7 +191,7 @@ export default function Home() {
             <div key={copyIndex} className="flex shrink-0 items-center">
               <button
                 type="button"
-                onClick={() => scrollTo('bundle')}
+                onClick={() => router.push('/bundles')}
                 className="inline-flex items-center gap-2 px-[26px] py-[10px] text-[0.84rem] font-semibold whitespace-nowrap text-[#061B36] relative after:content-['✦'] after:absolute after:-right-1.5 after:text-[#061B36]/45 after:text-[0.7rem] hover:opacity-90 bg-transparent border-0 cursor-pointer"
               >
                 <span className="bg-[#061B36] text-[#F6D58A] text-[0.64rem] font-extrabold tracking-[0.08em] px-2 py-[3px] rounded-full">
@@ -493,6 +501,13 @@ export default function Home() {
                 </ScrollReveal>
               ))}
             </div>
+          )}
+
+          {/* Contextual Multi-Vault Bundles & Combo Builder */}
+          {!loading && !error && pricing.length >= 2 && offers.length > 0 && (
+            <ScrollReveal delay={120}>
+              <BundleOffersSection groups={pricing} offers={offers} variant="compact" />
+            </ScrollReveal>
           )}
         </div>
       </section>

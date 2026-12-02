@@ -132,3 +132,16 @@ test('AutoPay polling and page-load success share the single redirect guard', as
   h.load(); await flush();
   assert.deepEqual(h.redirects, ['/dashboard']);
 });
+
+test('Razorpay options align selected preferred payment method into config.display', async () => {
+  const oneTime = harness({ checkout: true, recurring: false });
+  const oneTimeOpts = await oneTime.open();
+  assert.deepEqual(oneTimeOpts.config?.display?.sequence, ['block.preferred']);
+  assert.equal(oneTimeOpts.config?.display?.blocks?.preferred?.instruments?.[0]?.method, 'upi');
+  assert.equal(oneTimeOpts.config?.display?.preferences?.show_default_blocks, true);
+
+  const recurring = harness({ checkout: true, recurring: true });
+  const recurringOpts = await recurring.open();
+  assert.deepEqual(recurringOpts.config?.display?.sequence, ['block.preferred']);
+  assert.equal(recurringOpts.config?.display?.blocks?.preferred?.instruments?.[0]?.method, 'upi');
+});

@@ -561,6 +561,9 @@ export class WebhookService {
             )
           : null;
 
+        if (!localSub.planId) {
+          throw new Error('Subscription plan missing for AutoPay vault grant');
+        }
         await this.ensureVaultAccess(localSub.id, localSub.planId, tx);
         // Look for the initial pending payment session created during checkout
         const initialPayments = await tx.payment.findMany({
@@ -628,6 +631,9 @@ export class WebhookService {
           `Initial charge processed for subscription ${localSub.id}, status ACTIVE, endDate: ${localSub.endDate}`,
         );
       } else {
+        if (!localSub.planId || !localSub.plan) {
+          throw new Error('Subscription plan missing for AutoPay renewal');
+        }
         if (
           payment.amount !== Math.round(Number(localSub.plan.price) * 100) ||
           payment.currency !== localSub.plan.currency
@@ -649,6 +655,9 @@ export class WebhookService {
             )
           : null;
 
+        if (!localSub.planId) {
+          throw new Error('Subscription plan missing for AutoPay vault grant');
+        }
         await this.ensureVaultAccess(localSub.id, localSub.planId, tx);
         // Create new renewal payment record
         await tx.payment.upsert({

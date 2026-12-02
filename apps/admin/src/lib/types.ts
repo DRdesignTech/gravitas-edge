@@ -906,3 +906,34 @@ export interface NewsletterSubscriberStats {
   subscribed: number;
   unsubscribed: number;
 }
+
+export type OfferType = 'FIXED_BUNDLE' | 'PICK_N_BUNDLE' | 'PROMO_DISCOUNT';
+export type OfferPricingMode = 'FIXED_PRICE' | 'PERCENTAGE_DISCOUNT' | 'FIXED_DISCOUNT';
+
+export interface AdminBundleOffer {
+  id: string;
+  title: string;
+  code: string;
+  subtitle: string;
+  badgeText: string;
+  type: OfferType;
+  pricingMode: OfferPricingMode;
+  bundlePrice: number | null;
+  discountValue: number | null;
+  currency: string;
+  durationDays: number;
+  minVaults: number;
+  maxVaults: number | null;
+  vaultIds: string[];
+  validFrom: string;
+  validUntil: string;
+  usageLimit: number | null;
+  usageCount?: number;
+  remainingUsage?: number | null;
+  perUserUsageLimit: number;
+  allowCouponStacking: boolean;
+  isFeatured: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}

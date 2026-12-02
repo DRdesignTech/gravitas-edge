@@ -9,18 +9,50 @@ import { RazorpayService } from '../payments/razorpay.service';
  * fields such as payment references or processor ids.
  */
 function serializeUserSubscription(sub: any) {
+  const paidPayment = sub.payments?.[0];
+  const meta = (paidPayment?.metadata ?? {}) as {
+    originalAmount?: number;
+    durationDays?: number;
+  };
+  const fallbackDays =
+    meta.durationDays ??
+    sub.offer?.durationDays ??
+    Math.max(
+      1,
+      Math.round(
+        (new Date(sub.endDate).getTime() - new Date(sub.startDate).getTime()) / 86_400_000,
+      ),
+    );
+  const paidPrice = paidPayment ? Number(paidPayment.amount) : Number(sub.offer?.bundlePrice ?? 0);
+  const regularPrice = meta.originalAmount ? Number(meta.originalAmount) : paidPrice;
+  const discountPct =
+    regularPrice > paidPrice && regularPrice > 0
+      ? Math.round(((regularPrice - paidPrice) / regularPrice) * 100)
+      : 0;
+
   return {
     id: sub.id,
-    plan: {
-      id: sub.plan?.id,
-      name: sub.plan?.name,
-      description: sub.plan?.description,
-      price: sub.plan?.price,
-      regularPrice: sub.plan?.regularPrice,
-      discountPercentage: sub.plan?.discountPercentage,
-      currency: sub.plan?.currency,
-      durationDays: sub.plan?.durationDays,
-    },
+    plan: sub.plan
+      ? {
+          id: sub.plan.id,
+          name: sub.plan.name,
+          description: sub.plan.description,
+          price: sub.plan.price,
+          regularPrice: sub.plan.regularPrice,
+          discountPercentage: sub.plan.discountPercentage,
+          currency: sub.plan.currency,
+          durationDays: sub.plan.durationDays,
+        }
+      : {
+          id: sub.offer?.id,
+          name: sub.offer?.title ?? 'Bundle Offer',
+          description: sub.offer?.subtitle ?? null,
+          price: paidPrice,
+          regularPrice,
+          discountPercentage: discountPct,
+          currency: paidPayment?.currency ?? sub.offer?.currency ?? 'INR',
+          durationDays: fallbackDays,
+        },
     status: sub.status,
     startDate: sub.startDate,
     endDate: sub.endDate,
@@ -54,6 +86,22 @@ export class UserSubscriptionsService {
           currency: true,
           durationDays: true,
         },
+      },
+      offer: {
+        select: {
+          id: true,
+          title: true,
+          subtitle: true,
+          bundlePrice: true,
+          currency: true,
+          durationDays: true,
+        },
+      },
+      payments: {
+        where: { status: 'SUCCESS' as const },
+        select: { amount: true, currency: true, metadata: true },
+        orderBy: { createdAt: 'desc' as const },
+        take: 1,
       },
       vaultAccess: {
         select: { vaultId: true, vault: { select: { id: true, name: true } } },

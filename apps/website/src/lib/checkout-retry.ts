@@ -11,6 +11,9 @@ export async function cancelCheckout(
 export async function retryCheckout<T>(
   session: {
     paymentId: string;
+    offerId?: string | null;
+    vaultIds?: string[];
+    durationDays?: number | null;
     planId?: string | null;
     vaultId?: string | null;
     couponCode?: string | null;
@@ -25,9 +28,21 @@ export async function retryCheckout<T>(
       couponCode?: string,
       recurring?: boolean,
     ) => Promise<T>;
+    purchaseBundleOffer?: (payload: {
+      offerId: string;
+      selectedVaultIds?: string[];
+      durationDays?: number;
+    }) => Promise<T>;
   },
 ): Promise<T> {
   await cancelCheckout(session.paymentId, api.failPayment);
+  if (session.offerId && api.purchaseBundleOffer) {
+    return api.purchaseBundleOffer({
+      offerId: session.offerId,
+      selectedVaultIds: session.vaultIds,
+      durationDays: session.durationDays ?? undefined,
+    });
+  }
   return api.purchasePlan(
     session.planId ?? '',
     session.vaultId || undefined,

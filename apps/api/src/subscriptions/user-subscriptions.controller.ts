@@ -2,10 +2,12 @@ import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserSubscriptionsService } from './user-subscriptions.service';
 import { PricingService } from './pricing.service';
+import { OffersService } from './offers.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { AuthenticatedUser } from '../common/types/auth.types';
 import { PurchasePlanDto } from './dto/purchase-plan.dto';
+import { PurchaseBundleDto } from './dto/purchase-bundle.dto';
 import { ConfirmPurchaseDto } from './dto/confirm-purchase.dto';
 import { VerifyPaymentDto } from './dto/verify-payment.dto';
 import { VerifySubscriptionDto } from './dto/verify-subscription.dto';
@@ -17,7 +19,23 @@ export class UserSubscriptionsController {
   constructor(
     private readonly userSubscriptionsService: UserSubscriptionsService,
     private readonly pricingService: PricingService,
+    private readonly offersService: OffersService,
   ) {}
+
+  @Public()
+  @Get('offers')
+  @ApiOperation({ summary: 'Public catalog of active multi-vault bundle offers' })
+  listPublicOffers() {
+    return this.offersService.listPublicOffers();
+  }
+
+  @Post('offers/purchase')
+  @ApiOperation({
+    summary: 'Start a bundle offer checkout (server-authoritative price), creating a payment session',
+  })
+  purchaseBundle(@CurrentUser() user: AuthenticatedUser, @Body() dto: PurchaseBundleDto) {
+    return this.offersService.purchaseBundle(user.id, dto);
+  }
 
   @Public()
   @Get('plans')

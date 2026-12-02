@@ -1,5 +1,6 @@
 import { api, uploadFile, apiFetchBlob } from './api';
 import {
+  AdminBundleOffer,
   AdminSubscription,
   Coupon,
   CouponUsageRow,
@@ -733,4 +734,36 @@ export function adminUpdateNewsletterSubscriberStatus(
     `/admin/newsletter/subscribers/${id}/status`,
     { status },
   );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Admin Bundle Offers                                                */
+/* ------------------------------------------------------------------ */
+
+export interface OfferQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+  type?: string;
+  status?: string;
+}
+
+export function adminListOffers(query: OfferQuery = {}) {
+  return api.get<PaginatedResult<AdminBundleOffer>>(`/admin/offers${qs(query)}`);
+}
+
+export function adminGetOffer(id: string) {
+  return api.get<AdminBundleOffer>(`/admin/offers/${id}`);
+}
+
+export function adminCreateOffer(body: Record<string, unknown>) {
+  return api.post<AdminBundleOffer>('/admin/offers', body);
+}
+
+export function adminUpdateOffer(id: string, body: Record<string, unknown>) {
+  return api.patch<AdminBundleOffer>(`/admin/offers/${id}`, body);
+}
+
+export function adminDeleteOffer(id: string) {
+  return api.del<{ message: string }>(`/admin/offers/${id}`);
 }

@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { fetchVaults, fetchPublicPricing, purchasePlan } from '@/lib/services';
-import { PricingGroup, PricingPlan, Vault } from '@/lib/types';
+import { fetchVaults, fetchPublicPricing, fetchPublicOffers, purchasePlan } from '@/lib/services';
+import { BundleOfferRecord, PricingGroup, PricingPlan, Vault } from '@/lib/types';
 import { Card, ErrorState, Skeleton, useToast } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
 import ResumeUploadCard from '@/components/marketing/ResumeUploadCard';
+import VaultBundleUpsellBanner from '@/components/offers/VaultBundleUpsellBanner';
 
 function typeLabel(type: string): string {
   const map: Record<string, string> = {
@@ -63,6 +64,7 @@ export default function VaultDetailPage() {
 
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [pricing, setPricing] = useState<PricingGroup[]>([]);
+  const [offers, setOffers] = useState<BundleOfferRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
@@ -74,10 +76,11 @@ export default function VaultDetailPage() {
   useEffect(() => {
     setLoading(true);
     setError('');
-    Promise.all([fetchVaults(), fetchPublicPricing()])
-      .then(([v, p]) => {
+    Promise.all([fetchVaults(), fetchPublicPricing(), fetchPublicOffers().catch(() => [])])
+      .then(([v, p, o]) => {
         setVaults(v || []);
         setPricing(p || []);
+        setOffers(Array.isArray(o) ? o : []);
       })
       .catch((e) => setError(getErrorMessage(e)))
       .finally(() => setLoading(false));
@@ -598,6 +601,15 @@ export default function VaultDetailPage() {
                   )}
                 </div>
               </div>
+
+              {/* CONTEXTUAL BUNDLE UPSELL BANNER */}
+              {pricing.length >= 2 && offers.length > 0 && (
+                <VaultBundleUpsellBanner
+                  vaultId={vault.id}
+                  pricing={pricing}
+                  offers={offers}
+                />
+              )}
 
               {/* REASSURANCE / FREE PREVIEW CARD */}
               <div className="rounded-2xl border border-[#D6952F]/30 bg-gradient-to-r from-[#FFFDF9] to-[#FBF5EB] p-5 shadow-xs dark:border-[#D6952F]/20 dark:from-[#091F38] dark:to-[#07172B]">

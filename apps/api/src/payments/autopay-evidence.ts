@@ -35,14 +35,16 @@ export function assertSubscriptionEvidence(
   local: {
     id: string;
     userId: string;
-    planId: string;
+    planId: string | null;
     razorpaySubscriptionId: string | null;
-    plan: { razorpayPlanId: string | null };
+    plan: { razorpayPlanId: string | null } | null;
   },
   subscription: SubscriptionEvidence,
   payment: PaymentEvidence,
 ): void {
   if (
+    !local.planId ||
+    !local.plan ||
     local.razorpaySubscriptionId !== subscription.id ||
     !local.plan.razorpayPlanId ||
     local.plan.razorpayPlanId !== subscription.plan_id ||
@@ -82,7 +84,7 @@ export function assertLocalPaymentEvidence(
   subscription: {
     id: string;
     userId: string;
-    planId: string;
+    planId: string | null;
     razorpaySubscriptionId: string | null;
   },
   captured: PaymentEvidence,

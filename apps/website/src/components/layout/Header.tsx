@@ -20,7 +20,7 @@ const navLinks: NavLinkItem[] = [
   { href: '#how-it-works', label: 'How It Works', key: 'how' },
   { href: '#free-preview', label: 'Free Preview', key: 'preview' },
   { href: '#vaults', label: 'Opportunity Vaults', key: 'vaults' },
-  { href: '#plans', label: 'Plans', key: 'plans' },
+  { href: '#bundles', label: 'Bundles', key: 'bundles' },
   { href: '/recruitment-vendor', label: 'Recruitment Vendor', key: 'vendor' },
   { href: '#faq', label: 'FAQ', key: 'faq' },
   { href: '/contact', label: 'Contact Us', key: 'contact' },
@@ -74,7 +74,9 @@ export default function Header() {
   // Scroll spy — tracks the section currently in view so the active highlight follows scrolling
   useEffect(() => {
     if (pathname !== '/') {
-      if (pathname.startsWith('/recruitment-vendor')) {
+      if (pathname.startsWith('/bundles')) {
+        setActiveSection('bundles');
+      } else if (pathname.startsWith('/recruitment-vendor')) {
         setActiveSection('vendor');
       } else if (pathname.startsWith('/contact')) {
         setActiveSection('contact');
@@ -89,7 +91,7 @@ export default function Header() {
       { id: 'how-it-works', key: 'how' },
       { id: 'free-preview', key: 'preview' },
       { id: 'vaults', key: 'vaults' },
-      { id: 'plans', key: 'plans' },
+      { id: 'bundles', key: 'bundles' },
       { id: 'faq', key: 'faq' },
     ];
 
@@ -207,6 +209,9 @@ export default function Header() {
   };
 
   const isActive = (link: NavLinkItem) => {
+    if (link.key === 'bundles' && pathname.startsWith('/bundles')) {
+      return true;
+    }
     if (link.href.startsWith('#')) {
       if (pathname !== '/') return false;
       return activeSection === link.key;

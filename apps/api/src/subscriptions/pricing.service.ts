@@ -574,14 +574,21 @@ export class PricingService {
     }
 
     const meta = (payment.metadata ?? {}) as {
+      kind?: string;
+      offerId?: string;
+      offerTitle?: string;
+      offerCode?: string | null;
       planId?: string;
       planName?: string;
       vaultId?: string;
       vaultName?: string;
+      vaultIds?: string[];
+      vaultNames?: string[];
       durationDays?: number;
       couponCode?: string;
       originalAmount?: number;
       discountAmount?: number;
+      allowCouponStacking?: boolean;
       recurring?: boolean;
       razorpaySubscriptionId?: string;
       shortUrl?: string;
@@ -601,15 +608,22 @@ export class PricingService {
       status: payment.status,
       amount: Number(payment.amount),
       currency: payment.currency,
+      kind: meta.kind ?? null,
+      offerId: meta.offerId ?? payment.offerId ?? null,
+      offerTitle: meta.offerTitle ?? null,
+      offerCode: meta.offerCode ?? null,
       planId: meta.planId ?? null,
-      planName: meta.planName ?? null,
+      planName: meta.planName ?? meta.offerTitle ?? null,
       vaultId: meta.vaultId ?? null,
       vaultName: meta.vaultName ?? null,
+      vaultIds: meta.vaultIds ?? (meta.vaultId ? [meta.vaultId] : []),
+      vaultNames: meta.vaultNames ?? (meta.vaultName ? [meta.vaultName] : []),
       durationDays: meta.durationDays ?? null,
       couponCode: meta.couponCode ?? null,
       originalAmount: Number(meta.originalAmount ?? payment.amount),
       discountAmount: Number(meta.discountAmount ?? 0),
       finalAmount: Number(payment.amount),
+      allowCouponStacking: meta.allowCouponStacking ?? false,
       keyId: this.razorpayService.getKeyId(),
       recurring,
       cleanupPending: payment.subscription?.cancellationReason === CLEANUP_PENDING,
@@ -988,11 +1002,17 @@ export class PricingService {
       amount: unknown;
       currency: string;
       metadata: unknown;
+      offerId?: string | null;
     },
     razorpayPaymentId: string,
     webhookEvent: string,
   ) {
     const meta = (payment.metadata ?? {}) as {
+      kind?: string;
+      offerId?: string;
+      offerTitle?: string;
+      vaultIds?: string[];
+      durationDays?: number;
       planId?: string;
       vaultId?: string;
       planName?: string;
@@ -1001,7 +1021,14 @@ export class PricingService {
       originalAmount?: number;
       discountAmount?: number;
     };
-    if (!meta.planId || !meta.vaultId) {
+
+    const isBundleOffer =
+      meta.kind === 'BUNDLE_OFFER' &&
+      Boolean(meta.offerId || payment.offerId) &&
+      Array.isArray(meta.vaultIds) &&
+      meta.vaultIds.length > 0;
+
+    if (!isBundleOffer && (!meta.planId || !meta.vaultId)) {
       throw new BadRequestException('Purchase session is missing required metadata');
     }
 
@@ -1012,54 +1039,132 @@ export class PricingService {
         if (current.status === 'SUCCESS' && current.subscriptionId) {
           return tx.subscription.findUniqueOrThrow({
             where: { id: current.subscriptionId },
-            include: { plan: true, vaultAccess: { include: { vault: true } } },
+            include: { plan: true, offer: true, vaultAccess: { include: { vault: true } } },
           });
         }
         if (!['CREATED', 'PENDING'].includes(current.status)) {
           throw new ConflictException('Checkout is no longer eligible for activation');
         }
-        const created = await this.access.createSubscriptionWithSnapshot(
-          userId,
-          meta.planId!,
-          {
-            status: 'ACTIVE',
-            paymentReference: razorpayPaymentId,
-          },
-          tx,
-        );
+
+        if (isBundleOffer) {
+          const targetOfferId = (meta.offerId ?? current.offerId)!;
+          await tx.$queryRaw`SELECT "id" FROM "BundleOffer" WHERE "id" = ${targetOfferId} FOR UPDATE`;
+          const lockedOffer = await tx.bundleOffer.findUnique({
+            where: { id: targetOfferId },
+            select: { usageLimit: true, perUserUsageLimit: true },
+          });
+          if (lockedOffer) {
+            const [paidTotal, paidByUser] = await Promise.all([
+              tx.bundleOfferRedemption.count({
+                where: { offerId: targetOfferId, payment: { status: PaymentStatus.SUCCESS } },
+              }),
+              tx.bundleOfferRedemption.count({
+                where: {
+                  offerId: targetOfferId,
+                  userId,
+                  payment: { status: PaymentStatus.SUCCESS },
+                },
+              }),
+            ]);
+            if (lockedOffer.usageLimit != null && paidTotal >= lockedOffer.usageLimit) {
+              throw new ConflictException('This bundle offer has reached its usage limit');
+            }
+            if (paidByUser >= lockedOffer.perUserUsageLimit) {
+              throw new ConflictException('You have reached the usage limit for this bundle offer');
+            }
+          }
+        }
+
+        const created = isBundleOffer
+          ? await this.access.createBundleSubscriptionWithSnapshot(
+              userId,
+              (meta.offerId ?? current.offerId)!,
+              meta.vaultIds!,
+              meta.durationDays ?? 30,
+              {
+                status: 'ACTIVE',
+                paymentReference: razorpayPaymentId,
+              },
+              tx,
+            )
+          : await this.access.createSubscriptionWithSnapshot(
+              userId,
+              meta.planId!,
+              {
+                status: 'ACTIVE',
+                paymentReference: razorpayPaymentId,
+              },
+              tx,
+            );
+
         await tx.payment.update({
           where: { id: payment.id },
           data: { status: 'SUCCESS', subscriptionId: created.id, razorpayPaymentId, webhookEvent },
         });
-        await tx.couponUsage.updateMany({
-          where: { paymentId: payment.id },
-          data: { subscriptionId: created.id },
-        });
+        if (isBundleOffer) {
+          await tx.bundleOfferRedemption.updateMany({
+            where: { paymentId: payment.id },
+            data: { subscriptionId: created.id },
+          });
+        } else {
+          await tx.couponUsage.updateMany({
+            where: { paymentId: payment.id },
+            data: { subscriptionId: created.id },
+          });
+        }
         return created;
       })
       .catch((error: unknown) => {
-        if (error instanceof Error && error.message === 'PLAN_NOT_AVAILABLE') {
-          throw new ConflictException('The plan is no longer available for purchase');
+        if (
+          error instanceof Error &&
+          ['PLAN_NOT_AVAILABLE', 'OFFER_NOT_AVAILABLE', 'VAULTS_NOT_AVAILABLE'].includes(
+            error.message,
+          )
+        ) {
+          throw new ConflictException('The selected plan or bundle offer is no longer available');
         }
         throw error;
       });
     await this.access.handleSubscriptionActivated(subscription.id).catch(() => undefined);
 
+    const effectiveDuration =
+      meta.durationDays ??
+      subscription.plan?.durationDays ??
+      subscription.offer?.durationDays ??
+      30;
+
     return {
       status: 'SUCCESS' as const,
       subscription: {
         id: subscription.id,
-        plan: {
-          id: subscription.plan?.id,
-          name: subscription.plan?.name,
-          price: Number(subscription.plan?.price),
-          regularPrice: Number(subscription.plan?.regularPrice),
-          discountedPrice: Number(subscription.plan?.price),
-          discountPercentage: subscription.plan?.discountPercentage,
-          currency: subscription.plan?.currency,
-          durationDays: subscription.plan?.durationDays,
-          durationLabel: durationLabel(subscription.plan?.durationDays ?? 0),
-        },
+        plan: subscription.plan
+          ? {
+              id: subscription.plan.id,
+              name: subscription.plan.name,
+              price: Number(subscription.plan.price),
+              regularPrice: Number(subscription.plan.regularPrice),
+              discountedPrice: Number(subscription.plan.price),
+              discountPercentage: subscription.plan.discountPercentage,
+              currency: subscription.plan.currency,
+              durationDays: subscription.plan.durationDays,
+              durationLabel: durationLabel(subscription.plan.durationDays),
+            }
+          : {
+              id: subscription.offer?.id ?? meta.offerId ?? '',
+              name: subscription.offer?.title ?? meta.offerTitle ?? 'Bundle Offer',
+              price: Number(payment.amount),
+              regularPrice: Number(meta.originalAmount ?? payment.amount),
+              discountedPrice: Number(payment.amount),
+              discountPercentage:
+                meta.originalAmount && meta.originalAmount > 0
+                  ? Math.round(
+                      ((meta.originalAmount - Number(payment.amount)) / meta.originalAmount) * 100,
+                    )
+                  : 0,
+              currency: payment.currency,
+              durationDays: effectiveDuration,
+              durationLabel: durationLabel(effectiveDuration),
+            },
         status: subscription.status,
         startDate: subscription.startDate,
         endDate: subscription.endDate,
@@ -1089,6 +1194,7 @@ export class PricingService {
       where: { id: payment.subscriptionId },
       include: {
         plan: true,
+        offer: true,
         vaultAccess: { include: { vault: { select: { id: true, name: true } } } },
       },
     });

@@ -19,6 +19,8 @@ import {
 import { AdminReferralsService } from './referrals/admin-referrals.service';
 import { AdminCouponsController } from './coupons/admin-coupons.controller';
 import { AdminCouponsService } from './coupons/admin-coupons.service';
+import { AdminOffersController } from './offers/admin-offers.controller';
+import { AdminOffersService } from './offers/admin-offers.service';
 import { AdminTestimonialsController } from './testimonials/admin-testimonials.controller';
 import { AdminTestimonialsService } from './testimonials/admin-testimonials.service';
 import { AdminNewsletterController } from './newsletter/admin-newsletter.controller';
@@ -54,6 +56,7 @@ import { PaymentsModule } from '../payments/payments.module';
     AdminCommissionsController,
     AdminReferralSlabsController,
     AdminCouponsController,
+    AdminOffersController,
     AdminTestimonialsController,
     AdminNewsletterController,
   ],
@@ -66,6 +69,7 @@ import { PaymentsModule } from '../payments/payments.module';
     AdminOpportunitiesService,
     AdminReferralsService,
     AdminCouponsService,
+    AdminOffersService,
     AdminTestimonialsService,
     AdminNewsletterService,
   ],

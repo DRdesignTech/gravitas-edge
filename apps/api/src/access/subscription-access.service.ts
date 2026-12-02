@@ -216,6 +216,7 @@ export class SubscriptionAccessService {
         include: {
           vaultAccess: { include: { vault: { select: { id: true, name: true } } } },
           plan: true,
+          offer: true,
         },
       });
     };
@@ -225,6 +226,88 @@ export class SubscriptionAccessService {
 
     // Confirmed-success point: a newly activated (paid) subscription triggers
     // referral commission accrual for the referrer (best-effort, non-blocking).
+    if (!transaction && this.effectiveStatus(subscription) === 'ACTIVE') {
+      await this.referrals.handleSubscriptionActivated(subscription.id);
+    }
+
+    return subscription;
+  }
+
+  /**
+   * Create a bundle subscription backed by a BundleOffer and simultaneously grant
+   * access to all resolved vaults via SubscriptionVaultAccess in one transaction.
+   */
+  async createBundleSubscriptionWithSnapshot(
+    userId: string,
+    offerId: string,
+    vaultIds: string[],
+    durationDays: number,
+    options: {
+      status?: SubscriptionStatus;
+      startDate?: Date;
+      endDate?: Date;
+      paymentReference?: string;
+    } = {},
+    transaction?: Prisma.TransactionClient,
+  ) {
+    const db = transaction ?? this.prisma;
+    const uniqueVaultIds = [...new Set(vaultIds)];
+    if (uniqueVaultIds.length === 0) {
+      throw new Error('BUNDLE_VAULTS_REQUIRED');
+    }
+
+    const offer = await db.bundleOffer.findUnique({ where: { id: offerId } });
+    if (!offer || offer.deletedAt) {
+      throw new Error('OFFER_NOT_AVAILABLE');
+    }
+
+    const activeVaults = await db.vault.findMany({
+      where: { id: { in: uniqueVaultIds }, deletedAt: null, status: 'ACTIVE' },
+      select: { id: true },
+    });
+    if (activeVaults.length !== uniqueVaultIds.length) {
+      throw new Error('VAULTS_NOT_AVAILABLE');
+    }
+
+    const startDate = options.startDate ?? new Date();
+    const endDate =
+      options.endDate ?? new Date(startDate.getTime() + durationDays * 24 * 60 * 60 * 1000);
+
+    const create = async (tx: Prisma.TransactionClient) => {
+      const created = await tx.subscription.create({
+        data: {
+          userId,
+          planId: null,
+          offerId,
+          startDate,
+          endDate,
+          status: options.status ?? 'ACTIVE',
+          paymentReference: options.paymentReference ?? null,
+        },
+      });
+
+      await tx.subscriptionVaultAccess.createMany({
+        data: uniqueVaultIds.map((vaultId) => ({
+          subscriptionId: created.id,
+          vaultId,
+        })),
+        skipDuplicates: true,
+      });
+
+      return tx.subscription.findUniqueOrThrow({
+        where: { id: created.id },
+        include: {
+          vaultAccess: { include: { vault: { select: { id: true, name: true } } } },
+          plan: true,
+          offer: true,
+        },
+      });
+    };
+
+    const subscription = transaction
+      ? await create(transaction)
+      : await this.prisma.$transaction(create);
+
     if (!transaction && this.effectiveStatus(subscription) === 'ACTIVE') {
       await this.referrals.handleSubscriptionActivated(subscription.id);
     }

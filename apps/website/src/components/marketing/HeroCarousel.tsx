@@ -122,7 +122,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     ],
     ctaPrimary: {
       label: 'Unlock Executive Access →',
-      href: '#bundle',
+      href: '/bundles',
     },
     ctaSecondary: {
       label: 'Read Member Reviews',

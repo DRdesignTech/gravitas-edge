@@ -7,6 +7,7 @@ import {
   HiBuildingOffice2,
   HiCheck,
   HiChevronDown,
+  HiGift,
   HiLockClosed,
   HiLockOpen,
   HiMagnifyingGlass,
@@ -14,8 +15,9 @@ import {
   HiSparkles,
   HiXMark,
 } from 'react-icons/hi2';
-import { fetchPublicPricing, fetchVaults } from '@/lib/services';
-import { PricingGroup, Vault } from '@/lib/types';
+import { fetchPublicOffers, fetchPublicPricing, fetchVaults } from '@/lib/services';
+import { BundleOfferRecord, PricingGroup, Vault } from '@/lib/types';
+import { resolveBundleOffers } from '@/lib/offers';
 import {
   Button,
   Card,
@@ -29,6 +31,7 @@ import { getErrorMessage } from '@/lib/errors';
 export default function VaultsPage() {
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [pricing, setPricing] = useState<PricingGroup[]>([]);
+  const [offers, setOffers] = useState<BundleOfferRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -60,10 +63,15 @@ export default function VaultsPage() {
   const load = () => {
     setLoading(true);
     setError('');
-    Promise.all([fetchVaults(), fetchPublicPricing().catch(() => [])])
-      .then(([v, p]) => {
+    Promise.all([
+      fetchVaults(),
+      fetchPublicPricing().catch(() => []),
+      fetchPublicOffers().catch(() => []),
+    ])
+      .then(([v, p, o]) => {
         setVaults(v || []);
         setPricing(p || []);
+        setOffers(Array.isArray(o) ? o : []);
       })
       .catch((e) => setError(getErrorMessage(e)))
       .finally(() => setLoading(false));
@@ -72,6 +80,15 @@ export default function VaultsPage() {
   useEffect(() => {
     load();
   }, []);
+
+  const resolvedOffers = useMemo(
+    () => resolveBundleOffers(offers, pricing),
+    [offers, pricing],
+  );
+  const topSavingsPct = useMemo(() => {
+    if (resolvedOffers.length === 0) return 0;
+    return Math.max(0, ...resolvedOffers.map((o) => o.savingsPercentage));
+  }, [resolvedOffers]);
 
   // Compute counts
   const unlockedCount = vaults.filter((v) => !v.locked).length;
@@ -181,6 +198,18 @@ export default function VaultsPage() {
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link
+              href="/bundles"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#061B36] to-[#0D2B52] px-4 py-2.5 text-xs font-bold text-[#F0C27B] shadow-xs ring-1 ring-[#D6952F]/40 transition hover:brightness-110 dark:from-[#10294B] dark:to-[#0A203D] no-underline"
+            >
+              <HiGift className="h-3.5 w-3.5 shrink-0" />
+              <span>Bundles &amp; Offers</span>
+              {!loading && resolvedOffers.length > 0 && (
+                <span className="rounded-full bg-[#D6952F] px-1.5 py-0.5 text-[10px] font-extrabold text-[#061B36]">
+                  {resolvedOffers.length}
+                </span>
+              )}
+            </Link>
+            <Link
               href="/plans"
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:from-[#E0A33F] hover:to-[#CF8E2E] no-underline"
             >
@@ -284,6 +313,64 @@ export default function VaultsPage() {
           </p>
         </div>
       </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          2B. MULTI-VAULT BUNDLES & OFFERS CTA BANNER
+          ───────────────────────────────────────────────────────────── */}
+      {!loading && (
+        <div className="relative overflow-hidden rounded-2xl border border-[#D6952F]/40 bg-gradient-to-r from-[#061B36] via-[#0A2548] to-[#0F2F5B] p-4 sm:p-5 text-white shadow-sm">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#D6952F]/20 blur-2xl"
+          />
+          <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F] px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#061B36]">
+                  <HiGift className="h-3.5 w-3.5" />
+                  <span>
+                    {resolvedOffers.length > 0
+                      ? `${resolvedOffers.length} Live Bundle ${resolvedOffers.length === 1 ? 'Offer' : 'Offers'}`
+                      : 'Multi-Vault Bundles & Offers'}
+                  </span>
+                </span>
+                {topSavingsPct > 0 ? (
+                  <span className="text-xs font-bold text-[#F0C27B]">
+                    Save up to {topSavingsPct}% when unlocking multiple vaults together
+                  </span>
+                ) : (
+                  <span className="text-xs font-semibold text-[#F0C27B]">
+                    Combine 2+ Opportunity Vaults under one discounted checkout
+                  </span>
+                )}
+              </div>
+              <p className="mt-1.5 text-xs sm:text-sm font-semibold text-[#E2E8F0]">
+                {resolvedOffers.length > 0
+                  ? `${resolvedOffers[0].title}${
+                      resolvedOffers.length > 1
+                        ? ` + ${resolvedOffers.length - 1} more ${
+                            resolvedOffers.length - 1 === 1 ? 'offer' : 'offers'
+                          }`
+                        : ''
+                    } — unlock all included vaults together or build a custom multi-vault bundle.`
+                  : 'Use the interactive Pick-Any-N Bundle Builder to unlock two or more vaults simultaneously.'}
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Link
+                href="/bundles"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#E5AC52] px-4 py-2.5 text-xs font-extrabold text-[#061B36] shadow-xs transition hover:brightness-105 no-underline whitespace-nowrap"
+              >
+                <span>
+                  {resolvedOffers.length > 0 ? 'View Bundles & Offers' : 'Build Your Bundle'}
+                </span>
+                <HiArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           3. SEARCH & FILTER TOOLBAR (CUSTOM UI)
@@ -537,7 +624,14 @@ export default function VaultsPage() {
             </p>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link
+              href="/bundles"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#F0C27B]/40 bg-white/10 px-4 py-3 text-xs font-bold text-[#F0C27B] transition hover:bg-white/15 no-underline"
+            >
+              <HiGift className="h-3.5 w-3.5" />
+              <span>Bundles &amp; Offers</span>
+            </Link>
             <Link
               href="/plans"
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-5 py-3 text-xs font-bold text-white shadow-xs transition hover:from-[#E0A33F] hover:to-[#CF8E2E] no-underline"

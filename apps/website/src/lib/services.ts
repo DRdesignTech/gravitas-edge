@@ -5,6 +5,7 @@ import {
   AiChatResponse,
   OpportunityInsightsResponse,
   AvailableCouponsResult,
+  BundleOfferRecord,
   CommissionItem,
   CommissionQuery,
   CommissionStatistics,
@@ -191,6 +192,18 @@ export function fetchPublicPlans() {
 
 export function fetchPublicPricing() {
   return api.get<PricingGroup[]>('/subscriptions/pricing');
+}
+
+export function fetchPublicOffers() {
+  return api.get<BundleOfferRecord[]>('/subscriptions/offers');
+}
+
+export function purchaseBundleOffer(payload: {
+  offerId: string;
+  selectedVaultIds?: string[];
+  durationDays?: number;
+}) {
+  return api.post<PurchaseResult>('/subscriptions/offers/purchase', payload);
 }
 
 export function purchasePlan(planId: string, vaultId?: string, couponCode?: string, recurring?: boolean) {
