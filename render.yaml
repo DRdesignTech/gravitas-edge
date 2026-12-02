@@ -8,7 +8,7 @@ services:
     plan: free
     region: oregon # or frankfurt, singapore, ohio
     buildCommand: npm ci && npx prisma generate --schema=prisma/schema.prisma && npm run build:api
-    startCommand: node apps/api/dist/main.js
+    startCommand: npx prisma migrate deploy --schema=prisma/schema.prisma && node apps/api/dist/main.js
     envVars:
       - key: NODE_VERSION
         value: 20.18.0
