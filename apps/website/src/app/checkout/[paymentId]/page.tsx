@@ -1693,7 +1693,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
               <div className="mt-4 border-t border-[#E9E5DC] pt-4 dark:border-[#1E3557]">
                 <p className="mb-2.5 flex items-center justify-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#7E889E] dark:text-slate-400">
                   <ShieldIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>256-Bit Encrypted · All Major Methods Accepted</span>
+                  <span>All Major Methods Accepted</span>
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-1.5">
                   <GPayLogoBadge compact />

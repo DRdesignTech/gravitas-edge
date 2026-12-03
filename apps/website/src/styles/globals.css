@@ -865,6 +865,20 @@
   animation: geSearchDrop 0.2s ease-out forwards;
 }
 
+@keyframes geOfferProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.ge-offer-progress {
+  transform-origin: left center;
+  animation: geOfferProgress 4s linear forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-text-animate,
   .btn-shine,
@@ -874,7 +888,8 @@
   .map-marker-pulse,
   .animate-ripple-wave,
   .animate-slow-rotate,
-  .ge-expanded-search {
+  .ge-expanded-search,
+  .ge-offer-progress {
     animation: none;
   }
 }

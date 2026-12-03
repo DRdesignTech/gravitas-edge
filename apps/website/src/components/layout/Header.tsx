@@ -42,13 +42,13 @@ interface NavLinkItem {
 
 const navLinks: NavLinkItem[] = [
   { href: '#home', label: 'Home', key: 'home', icon: HiHome },
-  { href: '#how-it-works', label: 'How It Works', key: 'how', icon: HiLightBulb },
+  // { href: '#how-it-works', label: 'How It Works', key: 'how', icon: HiLightBulb },
   { href: '#free-preview', label: 'Free Preview', key: 'preview', icon: HiEye },
   { href: '#vaults', label: 'Opportunity Vaults', key: 'vaults', icon: HiLockClosed },
   { href: '#bundles', label: 'Bundles', key: 'bundles', icon: HiGift },
   { href: '/recruitment-vendor', label: 'Recruitment Vendor', key: 'vendor', icon: HiBuildingOffice2 },
   { href: '#faq', label: 'FAQ', key: 'faq', icon: HiQuestionMarkCircle },
-  { href: '/contact', label: 'Contact Us', key: 'contact', icon: HiEnvelope },
+  // { href: '/contact', label: 'Contact Us', key: 'contact', icon: HiEnvelope },
 ];
 
 const userMenuLinks = [
@@ -445,6 +445,18 @@ export default function Header() {
               </button>
             )}
 
+            <Link
+              href="/recruiter/landing"
+              className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs sm:text-[0.8rem] font-bold whitespace-nowrap transition-all no-underline shrink-0 ${
+                pathname.startsWith('/recruiter')
+                  ? 'border-[#D6952F] bg-[#FFF9EC] text-[#9C6424] dark:bg-[#D6952F]/20 dark:text-[#F0C27B]'
+                  : 'border-[#D6952F]/60 bg-[#FFF9EC]/75 text-[#061B36] hover:bg-[#D6952F] hover:text-[#061B36] hover:border-[#D6952F] dark:border-[#D6952F]/50 dark:bg-[#0C1E38] dark:text-[#F0C27B] dark:hover:bg-[#D6952F] dark:hover:text-[#061B36]'
+              }`}
+            >
+              <HiBuildingOffice2 className="h-3.5 w-3.5 shrink-0 text-[#C8842D] dark:text-current" />
+              <span>Are you an Employer?</span>
+            </Link>
+
             {/* Mobile / Tablet Slide-Over Menu Trigger */}
             <button
               type="button"
@@ -565,6 +577,22 @@ export default function Header() {
                 </button>
               </div>
             )}
+
+            <Link
+              href="/recruiter/landing"
+              onClick={() => setMobileOpen(false)}
+              className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition no-underline ${
+                pathname.startsWith('/recruiter')
+                  ? 'border-[#D6952F] bg-[#D6952F]/20 text-[#F0C27B]'
+                  : 'border-[#D6952F]/40 bg-[#0B2243] text-[#F0C27B] hover:bg-[#D6952F]/15'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <HiBuildingOffice2 className="h-4 w-4 shrink-0" />
+                <span>Are you an Employer?</span>
+              </span>
+              <HiArrowRight className="h-3.5 w-3.5" />
+            </Link>
 
             {/* Quick Workspace Shortcuts (when logged in) */}
             {user && (

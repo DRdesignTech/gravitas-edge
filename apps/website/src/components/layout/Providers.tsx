@@ -9,10 +9,13 @@ import Header from './Header';
 import Footer from './Footer';
 import NavigationTracker from './NavigationTracker';
 import CookieConsent from './CookieConsent';
+import RecruiterHeader from '../recruiter-components/layout/Header';
+import RecruiterFooter from '../recruiter-components/layout/Footer';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isDashboard = pathname?.startsWith('/dashboard');
+  const isRecruiter = pathname?.startsWith('/recruiter');
 
   return (
     <ThemeProvider>
@@ -20,12 +23,12 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         <GuestResumeProvider>
           <ToastProvider>
             <div className="flex min-h-screen flex-col overflow-x-clip bg-surface-muted text-content">
-              {!isDashboard && <Header />}
+              {!isDashboard && (isRecruiter ? <RecruiterHeader /> : <Header />)}
               <main className="flex-1">
                 <NavigationTracker />
                 {children}
               </main>
-              {!isDashboard && <Footer />}
+              {!isDashboard && (isRecruiter ? <RecruiterFooter /> : <Footer />)}
               <CookieConsent />
             </div>
           </ToastProvider>
