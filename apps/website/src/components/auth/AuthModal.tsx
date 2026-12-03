@@ -294,16 +294,16 @@ export default function AuthModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      {/* Main Split-Screen Container (~940px wide, locked height on desktop) */}
+      {/* Main Responsive Container (Form-focused on mobile, 940px Split-Screen on tablet/desktop) */}
       <div
         id="authModalCard"
-        className="relative w-full max-w-[940px] md:h-[650px] max-h-[92vh] bg-white dark:bg-[#0B132B] rounded-2xl shadow-[0_32px_64px_-16px_rgba(7,12,27,0.55),0_0_0_1px_rgba(212,175,55,0.16)] overflow-hidden flex flex-col md:flex-row my-auto border border-slate-200/80 dark:border-white/10"
+        className="relative w-full max-w-[460px] md:max-w-[940px] md:h-[min(650px,88dvh)] max-h-[92dvh] bg-white dark:bg-[#0B132B] rounded-2xl shadow-[0_32px_64px_-16px_rgba(7,12,27,0.55),0_0_0_1px_rgba(212,175,55,0.16)] overflow-hidden flex flex-col md:flex-row my-auto border border-slate-200/80 dark:border-white/10"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ================================================================= */}
-        {/* LEFT COLUMN: VISUAL & BRAND SHOWCASE PANEL (45% ON DESKTOP)        */}
+        {/* LEFT COLUMN: VISUAL & BRAND SHOWCASE PANEL (DESKTOP/TABLET ONLY)   */}
         {/* ================================================================= */}
-        <div className="relative w-full md:w-[45%] md:h-full min-h-[220px] bg-[#070C1B] text-white flex flex-col justify-between p-6 sm:p-8 overflow-hidden select-none shrink-0">
+        <div className="hidden md:flex relative md:w-[44%] lg:w-[45%] md:h-full bg-[#070C1B] text-white flex-col justify-between p-6 lg:p-8 overflow-hidden select-none shrink-0">
           {/* High-Resolution Architectural Skyline Photography */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -413,13 +413,45 @@ export default function AuthModal({
         </div>
 
         {/* ================================================================= */}
-        {/* RIGHT COLUMN: AUTHENTICATION FORM PANEL (55% ON DESKTOP)          */}
+        {/* RIGHT COLUMN: AUTHENTICATION FORM PANEL (FULL WIDTH ON MOBILE)    */}
         {/* ================================================================= */}
-        <div className="w-full md:w-[55%] md:h-full bg-[#F8FAFC] dark:bg-[#070C1B] flex flex-col justify-between overflow-hidden">
+        <div className="w-full md:w-[56%] lg:w-[55%] md:h-full bg-[#F8FAFC] dark:bg-[#070C1B] flex flex-col flex-1 min-h-0 overflow-hidden">
+          {/* Compact Mobile Header Strip (Only visible on mobile < md) */}
+          <div className="md:hidden relative bg-[#070C1B] px-4 py-3 text-white flex items-center justify-between gap-3 shrink-0 border-b border-[#D4AF37]/30">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 px-2 rounded-lg bg-white border border-[#D4AF37]/50 flex items-center justify-center shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={BRAND_LOGO_SRC}
+                  alt="Gravitas Edge Consulting logo"
+                  className="h-5 w-auto object-contain block"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="font-serif text-sm font-bold tracking-wide text-white truncate">
+                  GRAVITAS <span className="text-[#D4AF37]">EDGE</span>
+                </p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E8D08B]/85 truncate">
+                  Executive Opportunity Vault
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close modal"
+              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
           {/* Top Bar: Segmented Tab Switcher + Desktop Close Button */}
-          <div className="px-6 sm:px-8 pt-6 pb-4 bg-white dark:bg-[#0B132B] border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-4 shrink-0">
+          <div className="px-4 sm:px-6 md:px-8 pt-3.5 sm:pt-5 pb-3 sm:pb-4 bg-white dark:bg-[#0B132B] border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-4 shrink-0">
             {/* Segmented Tab Control */}
-            <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 w-full max-w-[300px]" role="tablist">
+            <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 w-full md:max-w-[300px]" role="tablist">
               <button
                 type="button"
                 id="tabSignIn"
@@ -471,7 +503,7 @@ export default function AuthModal({
           </div>
 
           {/* Scrollable Form Content Area */}
-          <div className="px-6 sm:px-8 py-6 overflow-y-auto flex-1">
+          <div className="px-4 sm:px-6 md:px-8 py-4 sm:py-6 overflow-y-auto overscroll-contain flex-1 min-h-0">
             {/* ============================================================= */}
             {/* PANEL 1: SIGN IN VIEW                                         */}
             {/* ============================================================= */}
@@ -528,7 +560,7 @@ export default function AuthModal({
                           }
                         }}
                         placeholder="arjun.mehta@executive.in"
-                        className={`w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0B132B] border text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
+                        className={`w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0B132B] border text-base sm:text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
                           signInFieldError.email
                             ? 'border-rose-500 bg-rose-50/20'
                             : 'border-slate-300 dark:border-white/15'
@@ -569,7 +601,7 @@ export default function AuthModal({
                           }
                         }}
                         placeholder="••••••••••••"
-                        className={`w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white dark:bg-[#0B132B] border text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
+                        className={`w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white dark:bg-[#0B132B] border text-base sm:text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
                           signInFieldError.password
                             ? 'border-rose-500 bg-rose-50/20'
                             : 'border-slate-300 dark:border-white/15'
@@ -656,17 +688,17 @@ export default function AuthModal({
                         Cancel
                       </button>
                     </div>
-                    <form onSubmit={handleSendReset} className="mt-3 flex gap-2">
+                    <form onSubmit={handleSendReset} className="mt-3 flex flex-col sm:flex-row gap-2">
                       <input
                         type="email"
                         value={resetEmail}
                         onChange={(e) => setResetEmail(e.target.value)}
                         placeholder="name@company.com"
-                        className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-[#070C1B] border border-slate-300 dark:border-white/15 text-xs text-[#0B132B] dark:text-white focus:outline-none focus:border-[#C59B27]"
+                        className="flex-1 px-3 py-2.5 sm:py-2 rounded-lg bg-white dark:bg-[#070C1B] border border-slate-300 dark:border-white/15 text-base sm:text-xs text-[#0B132B] dark:text-white focus:outline-none focus:border-[#C59B27]"
                       />
                       <button
                         type="submit"
-                        className="px-3.5 py-2 rounded-lg bg-[#C59B27] hover:bg-[#A6801B] text-[#070C1B] font-semibold text-xs transition cursor-pointer"
+                        className="px-4 py-2.5 sm:py-2 rounded-lg bg-[#C59B27] hover:bg-[#A6801B] text-[#070C1B] font-semibold text-xs transition cursor-pointer shrink-0"
                       >
                         Send Link
                       </button>
@@ -738,7 +770,7 @@ export default function AuthModal({
                         clearSignUpField('fullName');
                       }}
                       placeholder="e.g., Priya Nair"
-                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0B132B] border text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0B132B] border text-base sm:text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
                         signUpFieldErrors.fullName
                           ? 'border-rose-500 bg-rose-50/20'
                           : 'border-slate-300 dark:border-white/15'
@@ -766,7 +798,7 @@ export default function AuthModal({
                         clearSignUpField('email');
                       }}
                       placeholder="priya@domain.com"
-                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0B132B] border text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0B132B] border text-base sm:text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
                         signUpFieldErrors.email
                           ? 'border-rose-500 bg-rose-50/20'
                           : 'border-slate-300 dark:border-white/15'
@@ -794,7 +826,7 @@ export default function AuthModal({
                         clearSignUpField('phone');
                       }}
                       placeholder="+91 98765 43210"
-                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0B132B] border text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0B132B] border text-base sm:text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
                         signUpFieldErrors.phone
                           ? 'border-rose-500 bg-rose-50/20'
                           : 'border-slate-300 dark:border-white/15'
@@ -824,7 +856,7 @@ export default function AuthModal({
                           clearSignUpField('confirm');
                         }}
                         placeholder="Min. 8 characters with number & symbol"
-                        className={`w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white dark:bg-[#0B132B] border text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
+                        className={`w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white dark:bg-[#0B132B] border text-base sm:text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
                           signUpFieldErrors.password
                             ? 'border-rose-500 bg-rose-50/20'
                             : 'border-slate-300 dark:border-white/15'
@@ -886,7 +918,7 @@ export default function AuthModal({
                         clearSignUpField('confirm');
                       }}
                       placeholder="Re-enter your password"
-                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0B132B] border text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0B132B] border text-base sm:text-sm text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition ${
                         signUpFieldErrors.confirm
                           ? 'border-rose-500 bg-rose-50/20'
                           : 'border-slate-300 dark:border-white/15'
@@ -916,7 +948,7 @@ export default function AuthModal({
                       }}
                       placeholder="REF-XXXXXXXXXX"
                       maxLength={14}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#0B132B] border border-slate-300 dark:border-white/15 text-xs sm:text-sm font-mono uppercase text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition"
+                      className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-[#0B132B] border border-slate-300 dark:border-white/15 text-base sm:text-sm font-mono uppercase text-[#0B132B] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B27] focus:ring-2 focus:ring-[#D4AF37]/25 transition"
                     />
                     {signUpFieldErrors.referralCode && (
                       <p className="text-[11px] text-rose-600 font-medium mt-1">

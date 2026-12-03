@@ -850,6 +850,21 @@
   animation: heroSlideScrollHorizontal 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes geSearchDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ge-expanded-search {
+  animation: geSearchDrop 0.2s ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-text-animate,
   .btn-shine,
@@ -858,7 +873,8 @@
   .free-preview-border::before,
   .map-marker-pulse,
   .animate-ripple-wave,
-  .animate-slow-rotate {
+  .animate-slow-rotate,
+  .ge-expanded-search {
     animation: none;
   }
 }

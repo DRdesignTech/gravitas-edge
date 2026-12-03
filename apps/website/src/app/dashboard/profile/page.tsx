@@ -150,6 +150,9 @@ export default function ProfilePage() {
   // RIGHT-SIDE DRAWER MODAL STATE FOR SECTION EDITING
   // ─────────────────────────────────────────────────────────────────
   const [activeDrawer, setActiveDrawer] = useState<DrawerSection>(null);
+  const [renderedDrawer, setRenderedDrawer] = useState<DrawerSection>(null);
+  const isDrawerOpen = activeDrawer !== null;
+  const drawerSection = activeDrawer ?? renderedDrawer;
   const [draftForm, setDraftForm] = useState<FormState>(emptyForm);
   const [draftSkills, setDraftSkills] = useState<string[]>([]);
   const [newSkillInput, setNewSkillInput] = useState('');
@@ -287,6 +290,7 @@ export default function ProfilePage() {
     });
     setDraftEducation({ ...education });
     setDrawerErrors({});
+    setRenderedDrawer(section);
     setActiveDrawer(section);
   };
 
@@ -1309,50 +1313,62 @@ export default function ProfilePage() {
       {/* ═════════════════════════════════════════════════════════════════
           RIGHT-SIDE SLIDE-OVER DRAWER FOR EDITING PROFILE SECTIONS
           ═════════════════════════════════════════════════════════════════ */}
-      {activeDrawer !== null && (
-        <div className="fixed inset-0 z-50 overflow-hidden">
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
-            onClick={closeDrawer}
-            aria-hidden="true"
-          />
+      <div
+        role="dialog"
+        aria-modal={isDrawerOpen}
+        aria-hidden={!isDrawerOpen}
+        className={`fixed inset-0 z-50 overflow-hidden transition-[visibility] duration-300 ${
+          isDrawerOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
+        }`}
+      >
+        {/* Backdrop */}
+        <div
+          className={`fixed inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+            isDrawerOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+          onClick={closeDrawer}
+          aria-hidden="true"
+        />
 
-          {/* Slide-Over Drawer Container */}
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-            <div className="w-screen max-w-lg bg-white shadow-2xl flex flex-col border-l border-[#E9E5DC] dark:bg-[#0E2340] dark:border-[#1E3557] animate-in slide-in-from-right duration-300">
-              {/* Drawer Header */}
-              <div className="p-5 border-b border-[#E9E5DC] dark:border-[#1E3557] flex items-center justify-between bg-white dark:bg-[#0E2340]">
-                <div>
-                  <h3 className="font-sans text-base sm:text-lg font-bold text-[#061B36] dark:text-white">
-                    {activeDrawer === 'basic-details' && 'Edit Basic Information'}
-                    {activeDrawer === 'experience' && 'Edit Employment & Experience'}
-                    {activeDrawer === 'skills' && 'Manage Key Skills'}
-                    {activeDrawer === 'preferences' && 'Edit Career Preferences'}
-                    {activeDrawer === 'education' && 'Edit Education & Credentials'}
-                  </h3>
-                  <p className="text-xs text-[#5B6479] dark:text-slate-400 mt-0.5">
-                    {activeDrawer === 'basic-details' && 'Update your name, contact phone, and location.'}
-                    {activeDrawer === 'experience' && 'Update your current designation, company, and tenure.'}
-                    {activeDrawer === 'skills' && 'Add or remove executive skill competencies.'}
-                    {activeDrawer === 'preferences' && 'Specify notice period, work mode, and target roles.'}
-                    {activeDrawer === 'education' && 'Update your highest degree and institution.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={closeDrawer}
-                  className="p-2 rounded-xl text-slate-400 hover:text-[#061B36] hover:bg-slate-100 transition cursor-pointer dark:hover:bg-[#152943] dark:hover:text-white"
-                  title="Close panel"
-                >
-                  <HiXMark className="h-5 w-5" />
-                </button>
+        {/* Slide-Over Drawer Container */}
+        <div className="fixed inset-y-0 right-0 max-w-full flex pl-4 sm:pl-10">
+          <div
+            className={`w-[calc(100vw-1rem)] sm:w-screen max-w-lg bg-white shadow-2xl flex flex-col border-l border-[#E9E5DC] dark:bg-[#0E2340] dark:border-[#1E3557] transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+              isDrawerOpen ? 'translate-x-0' : 'translate-x-full'
+            }`}
+          >
+            {/* Drawer Header */}
+            <div className="p-5 border-b border-[#E9E5DC] dark:border-[#1E3557] flex items-center justify-between bg-white dark:bg-[#0E2340]">
+              <div>
+                <h3 className="font-sans text-base sm:text-lg font-bold text-[#061B36] dark:text-white">
+                  {drawerSection === 'basic-details' && 'Edit Basic Information'}
+                  {drawerSection === 'experience' && 'Edit Employment & Experience'}
+                  {drawerSection === 'skills' && 'Manage Key Skills'}
+                  {drawerSection === 'preferences' && 'Edit Career Preferences'}
+                  {drawerSection === 'education' && 'Edit Education & Credentials'}
+                </h3>
+                <p className="text-xs text-[#5B6479] dark:text-slate-400 mt-0.5">
+                  {drawerSection === 'basic-details' && 'Update your name, contact phone, and location.'}
+                  {drawerSection === 'experience' && 'Update your current designation, company, and tenure.'}
+                  {drawerSection === 'skills' && 'Add or remove executive skill competencies.'}
+                  {drawerSection === 'preferences' && 'Specify notice period, work mode, and target roles.'}
+                  {drawerSection === 'education' && 'Update your highest degree and institution.'}
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={closeDrawer}
+                className="p-2 rounded-xl text-slate-400 hover:text-[#061B36] hover:bg-slate-100 transition cursor-pointer dark:hover:bg-[#152943] dark:hover:text-white"
+                title="Close panel"
+              >
+                <HiXMark className="h-5 w-5" />
+              </button>
+            </div>
 
               {/* Drawer Body with Input Controls */}
               <div className="flex-1 overflow-y-auto p-6 space-y-5">
                 {/* 1. BASIC DETAILS FORM */}
-                {activeDrawer === 'basic-details' && (
+                {drawerSection === 'basic-details' && (
                   <div className="space-y-4">
                     <Input
                       label="Full Name *"
@@ -1394,7 +1410,7 @@ export default function ProfilePage() {
                 )}
 
                 {/* 2. EMPLOYMENT DETAILS FORM */}
-                {activeDrawer === 'experience' && (
+                {drawerSection === 'experience' && (
                   <div className="space-y-4">
                     <Input
                       label="Current Job Title"
@@ -1433,7 +1449,7 @@ export default function ProfilePage() {
                 )}
 
                 {/* 3. SKILLS MANAGEMENT FORM */}
-                {activeDrawer === 'skills' && (
+                {drawerSection === 'skills' && (
                   <div className="space-y-4">
                     <div>
                       <label className="block text-xs font-semibold text-[#061B36] dark:text-slate-300 mb-1.5">
@@ -1491,7 +1507,7 @@ export default function ProfilePage() {
                 )}
 
                 {/* 4. CAREER PREFERENCES FORM */}
-                {activeDrawer === 'preferences' && (
+                {drawerSection === 'preferences' && (
                   <div className="space-y-4">
                     <div>
                       <label className="block text-xs font-semibold text-[#061B36] dark:text-slate-300 mb-1.5">
@@ -1571,7 +1587,7 @@ export default function ProfilePage() {
                 )}
 
                 {/* 5. EDUCATION FORM */}
-                {activeDrawer === 'education' && (
+                {drawerSection === 'education' && (
                   <div className="space-y-4">
                     <Input
                       label="Highest Degree / Qualification"
@@ -1635,10 +1651,9 @@ export default function ProfilePage() {
                   {saving ? 'Saving Changes…' : 'Save Changes'}
                 </Button>
               </div>
-            </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -735,52 +735,46 @@ export function VaultCard({
   const hasHoverPricing = Boolean(pricingGroup);
   const [mobileFlipped, setMobileFlipped] = useState(false);
 
-  const handleCardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!hasHoverPricing || mobileFlipped) return;
-    if (typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches) {
-      e.preventDefault();
-      setMobileFlipped(true);
-    }
-  };
-
   return (
-    <Link
-      href={href}
-      onClick={handleCardClick}
-      className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-[20px] bg-white transition-all duration-300 ease-out hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6952F] dark:bg-[#0C1E38] ${
+    <div
+      className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-[20px] bg-white transition-all duration-300 ease-out active:scale-[0.985] [@media(hover:hover)]:lg:active:scale-100 [@media(hover:hover)]:lg:hover:-translate-y-1.5 dark:bg-[#0C1E38] ${
         recommended
-          ? 'border-2 border-[#D6952F] shadow-[0_16px_36px_-12px_rgba(214,149,47,0.35)] ring-2 ring-[#D6952F]/20 hover:shadow-[0_20px_42px_-12px_rgba(214,149,47,0.45)]'
-          : 'border border-[#E9E5DC] dark:border-white/10 hover:border-[#D6952F] hover:shadow-[0_16px_36px_-12px_rgba(6,27,54,0.12)] dark:hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.5)]'
+          ? 'border-2 border-[#D6952F] shadow-[0_16px_36px_-12px_rgba(214,149,47,0.35)] ring-2 ring-[#D6952F]/20 [@media(hover:hover)]:lg:hover:shadow-[0_20px_42px_-12px_rgba(214,149,47,0.45)]'
+          : 'border border-[#E9E5DC] dark:border-white/10 [@media(hover:hover)]:lg:hover:border-[#D6952F] [@media(hover:hover)]:lg:hover:shadow-[0_16px_36px_-12px_rgba(6,27,54,0.12)] dark:[@media(hover:hover)]:lg:hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.5)]'
       }`}
     >
+      {/* Stretched Card Navigation Link (sibling of toggle button so nested interactive elements don't conflict) */}
+      <Link
+        href={href}
+        aria-label={unlocked ? `Open opportunities in ${v.name}` : `Explore ${v.name}`}
+        className="absolute inset-0 z-30 rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6952F]"
+      />
+
       {recommended && (
-        <span className="absolute left-5 top-3 z-30 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D6952F] via-[#E2A746] to-[#B37E28] px-3 py-1 text-[10px] font-extrabold text-white shadow-md uppercase tracking-wider ring-2 ring-white/80 dark:ring-[#0C1E38]">
+        <span className="pointer-events-none absolute left-5 top-3 z-30 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D6952F] via-[#E2A746] to-[#B37E28] px-3 py-1 text-[10px] font-extrabold text-white shadow-md uppercase tracking-wider ring-2 ring-white/80 dark:ring-[#0C1E38]">
           <HiSparkles className="h-3 w-3 text-white" />
           Recommended
         </span>
       )}
 
-      {/* Mobile Tap-to-Flip Toggle Pill (visible on touch/mobile when pricingGroup exists) */}
+      {/* Mobile Tap-to-Flip Toggle Pill (sits above card link at z-40; hidden only on hover-capable lg+ screens) */}
       {hasHoverPricing && (
         <button
           type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setMobileFlipped((prev) => !prev);
-          }}
+          onClick={() => setMobileFlipped((prev) => !prev)}
+          aria-pressed={mobileFlipped}
           aria-label={mobileFlipped ? 'Show vault overview' : 'Show vault pricing'}
-          className="lg:hidden absolute right-3 top-3 z-30 inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#061B36]/80 px-2.5 py-1 text-[10px] font-bold text-[#F0C27B] backdrop-blur-md shadow-sm cursor-pointer"
+          className="[@media(hover:hover)]:lg:hidden absolute right-3 top-3 z-40 inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#061B36]/85 px-2.5 py-1 text-[10px] font-bold text-[#F0C27B] backdrop-blur-md shadow-sm cursor-pointer active:scale-95 transition-transform"
         >
           <span>{mobileFlipped ? '← Details' : 'View Pricing'}</span>
         </button>
       )}
 
-      {/* Resting Card Content (fades out on hover or mobile flip when pricingGroup is present) */}
+      {/* Resting Card Content (fades out on desktop hover or mobile flip when pricingGroup is present) */}
       <div
         className={
           hasHoverPricing
-            ? `transition-opacity duration-300 group-hover:opacity-0 ${
+            ? `transition-opacity duration-300 [@media(hover:hover)]:lg:group-hover:opacity-0 ${
                 mobileFlipped ? 'opacity-0 pointer-events-none' : 'opacity-100'
               }`
             : ''
@@ -791,7 +785,7 @@ export function VaultCard({
           <img
             src={meta.image}
             alt={v.name}
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out [@media(hover:hover)]:lg:group-hover:scale-105"
           />
           <div
             aria-hidden="true"
@@ -809,11 +803,11 @@ export function VaultCard({
         <div className="relative p-5 pb-0">
           {/* Main Header: Glyph in navy/gold tile + Vault Title */}
           <div className="flex items-start gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#061B36] text-[#F0C27B] border border-[#F0C27B]/30 shadow-sm transition-all duration-300 group-hover:scale-105 group-hover:border-[#D6952F] group-hover:text-white">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#061B36] text-[#F0C27B] border border-[#F0C27B]/30 shadow-sm transition-all duration-300 [@media(hover:hover)]:lg:group-hover:scale-105 [@media(hover:hover)]:lg:group-hover:border-[#D6952F] [@media(hover:hover)]:lg:group-hover:text-white">
               <VaultGlyph name={v.name} className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="font-['Poppins',system-ui,sans-serif] text-[1.08rem] font-bold leading-snug text-[#061B36] transition-colors group-hover:text-[#D6952F] dark:text-white">
+              <h3 className="font-['Poppins',system-ui,sans-serif] text-[1.08rem] font-bold leading-snug text-[#061B36] transition-colors [@media(hover:hover)]:lg:group-hover:text-[#D6952F] dark:text-white">
                 {v.name}
               </h3>
               <p className="mt-0.5 text-xs text-content-faint">
@@ -846,7 +840,7 @@ export function VaultCard({
       <div
         className={`relative mx-5 mb-5 mt-5 flex items-center justify-between gap-3 border-t border-[#F0ECE1] pt-3.5 dark:border-white/10 ${
           hasHoverPricing
-            ? `transition-opacity duration-300 group-hover:opacity-0 ${
+            ? `transition-opacity duration-300 [@media(hover:hover)]:lg:group-hover:opacity-0 ${
                 mobileFlipped ? 'opacity-0 pointer-events-none' : 'opacity-100'
               }`
             : ''
@@ -857,25 +851,25 @@ export function VaultCard({
         </span>
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#061B36] text-[#F0C27B] border border-[#F0C27B]/30 transition-all duration-200 group-hover:bg-[#D6952F] group-hover:text-[#061B36] group-hover:border-[#D6952F] group-hover:translate-x-1"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#061B36] text-[#F0C27B] border border-[#F0C27B]/30 transition-all duration-200 [@media(hover:hover)]:lg:group-hover:bg-[#D6952F] [@media(hover:hover)]:lg:group-hover:text-[#061B36] [@media(hover:hover)]:lg:group-hover:border-[#D6952F] [@media(hover:hover)]:lg:group-hover:translate-x-1"
         >
           <HiArrowRight className="h-4 w-4" />
         </span>
       </div>
 
-      {/* Hover State: Full-Card Flipped Background Image + Plan/Pricing Details */}
+      {/* Hover / Mobile-Flip State: Full-Card Flipped Background Image + Plan/Pricing Details */}
       {hasHoverPricing && (
         <>
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 z-10 overflow-hidden transition-opacity duration-300 ease-out group-hover:opacity-100 ${
+            className={`pointer-events-none absolute inset-0 z-10 overflow-hidden transition-opacity duration-300 ease-out [@media(hover:hover)]:lg:group-hover:opacity-100 ${
               mobileFlipped ? 'opacity-100' : 'opacity-0'
             }`}
           >
             <img
               src={meta.image}
               alt=""
-              className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:[transform:rotateY(180deg)_scale(1.06)] ${
+              className={`h-full w-full object-cover transition-transform duration-700 ease-out [@media(hover:hover)]:lg:group-hover:[transform:rotateY(180deg)_scale(1.06)] ${
                 mobileFlipped
                   ? '[transform:rotateY(180deg)_scale(1.06)]'
                   : '[transform:rotateY(0deg)_scale(1)]'
@@ -885,10 +879,10 @@ export function VaultCard({
           </div>
 
           <div
-            className={`pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-5 text-white transition-all duration-300 ease-out group-hover:opacity-100 ${
+            className={`pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-5 text-white transition-all duration-300 ease-out [@media(hover:hover)]:lg:group-hover:opacity-100 ${
               mobileFlipped ? 'opacity-100' : 'opacity-0'
             } ${
-              recommended ? 'pt-11' : 'pt-10 lg:pt-5'
+              recommended ? 'pt-12' : 'pt-12 [@media(hover:hover)]:lg:pt-5'
             }`}
           >
             <div>
@@ -958,7 +952,7 @@ export function VaultCard({
           </div>
         </>
       )}
-    </Link>
+    </div>
   );
 }
 

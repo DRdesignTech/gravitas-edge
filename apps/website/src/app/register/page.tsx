@@ -298,8 +298,8 @@ function RegisterForm() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#06142A] text-[#1A2236] dark:text-[#EAEFFB]">
-      {/* Main Page Layout Container with Reduced Top Padding */}
-      <div className="mx-auto max-w-[1200px] px-4 pt-3 pb-12 sm:px-6 sm:pt-5 sm:pb-16 lg:px-8 lg:pt-6 lg:pb-20">
+      {/* Main Page Layout Container */}
+      <div className="mx-auto max-w-[1200px] px-4 pt-4 pb-10 sm:px-6 sm:pt-6 sm:pb-16 lg:px-8 lg:pt-6 lg:pb-20">
         
         {/* Breadcrumb Navigation */}
         <div className="mb-4 sm:mb-5 flex items-center gap-2 text-xs text-[#5B6479] dark:text-slate-400">
@@ -310,14 +310,14 @@ function RegisterForm() {
           <span className="font-semibold text-[#061B36] dark:text-white">Create Account</span>
         </div>
 
-        {/* 2-Column Responsive Page Grid with Sticky Left Column */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
+        {/* 2-Column Responsive Page Grid with Sticky Left Column on Desktop */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-14 items-start">
           
           {/* ═════════════════════════════════════════════════════════
               LEFT COLUMN: HERO HEADLINE, EDITORIAL & VAULT PROOF
-              (Sticky until the right form finishes scrolling)
+              (Hidden on mobile/tablet so mobile displays only heading + form)
               ═════════════════════════════════════════════════════════ */}
-          <div className="lg:col-span-6 space-y-6 lg:sticky lg:top-24 self-start">
+          <div className="hidden lg:block lg:col-span-6 space-y-6 lg:sticky lg:top-24 self-start">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#C8842D] dark:text-[#F0C27B]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#C8842D]" />
@@ -425,13 +425,24 @@ function RegisterForm() {
           {/* ═════════════════════════════════════════════════════════
               RIGHT COLUMN: DEDICATED REGISTRATION FORM CARD
               ═════════════════════════════════════════════════════════ */}
-          <div className="lg:col-span-6">
-            <div className="rounded-[2rem] border border-[#E9E5DC] bg-white p-7 sm:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.06)] dark:border-[#1E3557] dark:bg-[#0E2340]">
+          <div className="lg:col-span-6 w-full max-w-[540px] sm:max-w-[580px] lg:max-w-none mx-auto">
+            {/* Compact Mobile/Tablet Heading */}
+            <div className="lg:hidden mb-4 sm:mb-5 text-center sm:text-left">
+              <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C8842D] dark:text-[#F0C27B]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C8842D]" />
+                MEMBER REGISTRATION · OPPORTUNITY VAULT
+              </div>
+              <h1 className="mt-2 font-serif text-2xl sm:text-3xl font-bold text-[#061B36] dark:text-white leading-tight tracking-tight">
+                Unlock Direct <span className="text-[#C8842D] dark:text-[#F0C27B] italic font-medium">Access</span>
+              </h1>
+            </div>
+
+            <div className="rounded-2xl sm:rounded-[2rem] border border-[#E9E5DC] bg-white p-5 sm:p-8 lg:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.06)] dark:border-[#1E3557] dark:bg-[#0E2340]">
               
               {/* Card Header with Mode Navigation */}
-              <div className="flex items-start justify-between gap-4 pb-6 border-b border-[#F0EBE1] dark:border-white/10 mb-6">
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-5 border-b border-[#F0EBE1] dark:border-white/10 mb-5 sm:mb-6">
                 <div>
-                  <h2 className="font-serif text-2xl sm:text-[28px] font-bold text-[#061B36] dark:text-white tracking-tight">
+                  <h2 className="font-serif text-xl sm:text-2xl lg:text-[28px] font-bold text-[#061B36] dark:text-white tracking-tight">
                     Create your account
                   </h2>
                   <p className="mt-1 text-xs sm:text-sm text-[#5B6479] dark:text-slate-400">
@@ -479,9 +490,9 @@ function RegisterForm() {
                   className="sr-only"
                   aria-label="Upload CV to auto-fill registration form"
                 />
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-[#061B36] dark:text-white">
+                    <p className="truncate text-xs font-bold text-[#061B36] dark:text-white">
                       {extractingCv
                         ? 'AI is reading your CV…'
                         : cvFile
@@ -494,7 +505,7 @@ function RegisterForm() {
                         : 'Upload PDF, DOC, or DOCX (max 5 MB) to auto-fill & attach to your profile.'}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center justify-end gap-2 shrink-0">
                     {cvFile && (
                       <button
                         type="button"
@@ -558,7 +569,7 @@ function RegisterForm() {
                       clearField('fullName');
                     }}
                     placeholder="e.g., Priya Nair"
-                    className={`w-full rounded-xl border bg-white px-4 py-3 text-xs sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
+                    className={`w-full rounded-xl border bg-white px-3.5 sm:px-4 py-3 text-base sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
                       fieldErrors.fullName
                         ? 'border-rose-500 bg-rose-50/20'
                         : 'border-[#CBD5E1] dark:border-white/15'
@@ -590,7 +601,7 @@ function RegisterForm() {
                         clearField('email');
                       }}
                       placeholder="priya@domain.com"
-                      className={`w-full rounded-xl border bg-white px-4 py-3 text-xs sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
+                      className={`w-full rounded-xl border bg-white px-3.5 sm:px-4 py-3 text-base sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
                         fieldErrors.email
                           ? 'border-rose-500 bg-rose-50/20'
                           : 'border-[#CBD5E1] dark:border-white/15'
@@ -620,7 +631,7 @@ function RegisterForm() {
                         clearField('phone');
                       }}
                       placeholder="+91 98765 43210"
-                      className={`w-full rounded-xl border bg-white px-4 py-3 text-xs sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
+                      className={`w-full rounded-xl border bg-white px-3.5 sm:px-4 py-3 text-base sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
                         fieldErrors.phone
                           ? 'border-rose-500 bg-rose-50/20'
                           : 'border-[#CBD5E1] dark:border-white/15'
@@ -654,7 +665,7 @@ function RegisterForm() {
                         clearField('confirm');
                       }}
                       placeholder="Min. 8 characters with number & symbol"
-                      className={`w-full rounded-xl border bg-white px-4 py-3 pr-11 text-xs sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
+                      className={`w-full rounded-xl border bg-white px-3.5 sm:px-4 py-3 pr-11 text-base sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
                         fieldErrors.password
                           ? 'border-rose-500 bg-rose-50/20'
                           : 'border-[#CBD5E1] dark:border-white/15'
@@ -728,7 +739,7 @@ function RegisterForm() {
                       clearField('confirm');
                     }}
                     placeholder="Re-enter your password"
-                    className={`w-full rounded-xl border bg-white px-4 py-3 text-xs sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
+                    className={`w-full rounded-xl border bg-white px-3.5 sm:px-4 py-3 text-base sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
                       fieldErrors.confirm
                         ? 'border-rose-500 bg-rose-50/20'
                         : 'border-[#CBD5E1] dark:border-white/15'
@@ -756,7 +767,7 @@ function RegisterForm() {
                       value={currentJobTitle}
                       onChange={(e) => setCurrentJobTitle(e.target.value)}
                       placeholder="e.g., Senior Engineering Manager"
-                      className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-2.5 text-xs sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition"
+                      className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 sm:px-4 py-2.5 text-base sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition"
                     />
                   </div>
 
@@ -778,7 +789,7 @@ function RegisterForm() {
                         clearField('yearsExperience');
                       }}
                       placeholder="e.g., 8"
-                      className={`w-full rounded-xl border bg-white px-4 py-2.5 text-xs sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
+                      className={`w-full rounded-xl border bg-white px-3.5 sm:px-4 py-2.5 text-base sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition ${
                         fieldErrors.yearsExperience
                           ? 'border-rose-500 bg-rose-50/20'
                           : 'border-[#CBD5E1] dark:border-white/15'
@@ -807,7 +818,7 @@ function RegisterForm() {
                       value={location}
                       onChange={(e) => setLocation(e.target.value)}
                       placeholder="e.g., Mumbai, India"
-                      className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-2.5 text-xs sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition"
+                      className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 sm:px-4 py-2.5 text-base sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition"
                     />
                   </div>
 
@@ -830,7 +841,7 @@ function RegisterForm() {
                       }}
                       placeholder="REF-XXXXXXXXXX"
                       maxLength={14}
-                      className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-2.5 text-xs sm:text-sm font-mono uppercase text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition"
+                      className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 sm:px-4 py-2.5 text-base sm:text-sm font-mono uppercase text-[#061B36] placeholder-[#94A3B8] focus:border-[#061B36] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition"
                     />
                     {fieldErrors.referralCode && (
                       <p className="text-[11px] text-rose-600 font-medium mt-1">
