@@ -1,12 +1,50 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { execFileSync } from 'child_process';
+import * as fs from 'fs';
 import { AppModule } from './app.module';
 import { getCorsOrigins, corsOriginCallback } from './common/cors.util';
 import * as express from 'express';
 import * as path from 'path';
 
+function runProductionMigrations() {
+  const shouldRun =
+    (process.env.ENVIRONMENT === 'production' || process.env.AUTO_MIGRATE === 'true') &&
+    process.env.SKIP_AUTO_MIGRATE !== 'true' &&
+    Boolean(process.env.DATABASE_URL);
+  if (!shouldRun) return;
+
+  const schemaCandidates = [
+    path.resolve(process.cwd(), 'prisma/schema.prisma'),
+    path.resolve(process.cwd(), '../../prisma/schema.prisma'),
+    path.resolve(__dirname, '../../../prisma/schema.prisma'),
+    path.resolve(__dirname, '../../../../prisma/schema.prisma'),
+  ];
+  const schemaPath = schemaCandidates.find((candidate) => fs.existsSync(candidate));
+  if (!schemaPath) {
+    console.warn('[Startup] Skipping prisma migrate deploy: prisma/schema.prisma not found.');
+    return;
+  }
+
+  let prismaEntry: string;
+  try {
+    prismaEntry = require.resolve('prisma/build/index.js');
+  } catch {
+    console.warn('[Startup] Skipping prisma migrate deploy: prisma CLI package not resolved.');
+    return;
+  }
+
+  console.log(`[Startup] Running prisma migrate deploy (${schemaPath})...`);
+  execFileSync(process.execPath, [prismaEntry, 'migrate', 'deploy', '--schema', schemaPath], {
+    stdio: 'inherit',
+    env: process.env,
+  });
+  console.log('[Startup] Prisma migrations verified.');
+}
+
 async function bootstrap() {
+  runProductionMigrations();
   const isProduction = process.env.ENVIRONMENT === 'production';
 
   const app = await NestFactory.create(AppModule, { rawBody: true });
