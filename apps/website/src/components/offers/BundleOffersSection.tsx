@@ -110,6 +110,11 @@ export default function BundleOffersSection({
     return computeResolvedOffer(activePickNOffer, groups, customVaultIds);
   }, [groups, activePickNOffer, customVaultIds]);
 
+  const maxSavingsPct = useMemo(
+    () => resolvedOffers.reduce((max, o) => Math.max(max, o.savingsPercentage ?? 0), 0),
+    [resolvedOffers],
+  );
+
   const toggleCustomVault = (vaultId: string) => {
     setCustomVaultIds((prev) => {
       if (prev.includes(vaultId)) {
@@ -197,6 +202,47 @@ export default function BundleOffersSection({
 
   return (
     <div id="bundles" className={variant === 'compact' ? 'mt-12 sm:mt-14' : 'mb-10 sm:mb-12'}>
+      {/* Mobile Promotional Summary Card (Homepage Compact View Only — links to /bundles) */}
+      {variant === 'compact' && (
+        <div className="md:hidden relative overflow-hidden rounded-2xl border border-[#D6952F]/40 bg-gradient-to-br from-[#061B36] via-[#0B2243] to-[#041226] p-5 text-white shadow-lg">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#D6952F]/20 blur-2xl"
+          />
+          <div className="relative z-10">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F0C27B]/35 bg-[#D6952F]/15 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-[#F0C27B]">
+                <HiGift className="h-3.5 w-3.5" />
+                <span>Multi-Vault Bundles &amp; Offers</span>
+              </span>
+              {maxSavingsPct > 0 && (
+                <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10.5px] font-extrabold text-emerald-300">
+                  Save up to {maxSavingsPct}%
+                </span>
+              )}
+            </div>
+
+            <h3 className="mt-3 text-xl font-extrabold tracking-tight text-white leading-snug">
+              Unlock Multiple Vaults Together &amp; Save More
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#C9D3EA]">
+              Combine 2 or more Opportunity Vaults under one bundle price across{' '}
+              {resolvedOffers.length} active {resolvedOffers.length === 1 ? 'offer' : 'offers'} —
+              simultaneous access with zero auto-renewal lock-in.
+            </p>
+
+            <Link
+              href="/bundles"
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-5 py-3 text-xs font-extrabold text-[#061B36] shadow-md transition hover:from-[#E0A23D] hover:to-[#CF8F30] no-underline"
+            >
+              <span>Explore Bundle Offers</span>
+              <HiArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <div className={variant === 'compact' ? 'hidden md:block' : ''}>
       {/* Section Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
@@ -674,6 +720,7 @@ export default function BundleOffersSection({
           )}
         </div>
       )}
+      </div>
 
       {/* Bundle Checkout Preview Modal (portaled to document.body so ancestor transforms never trap fixed positioning) */}
       {checkoutOffer &&

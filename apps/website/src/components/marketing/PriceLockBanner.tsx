@@ -608,8 +608,8 @@ export default function PriceLockBanner({
                   Lock in today&apos;s rate for life.
                 </h2>
                 <p className="mt-0.5 text-[0.86rem] leading-relaxed text-[#434D66] dark:text-[#C9D3EA]">
-                  Register and subscribe today to keep your introductory plan price permanently—never
-                  pay more on future renewals, even as pricing updates.
+                  Subscribe today to keep your introductory rate permanently across all future
+                  renewals.
                 </p>
               </div>
             </div>

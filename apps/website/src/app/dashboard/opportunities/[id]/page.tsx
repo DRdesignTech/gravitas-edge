@@ -25,6 +25,7 @@ import {
   titleCase,
 } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errors';
+import { getCourseSearchUrl } from '@/lib/brand';
 import { buildApplyMailto, extractEmail } from '@job-portal/shared';
 import {
   HiAcademicCap,
@@ -865,7 +866,7 @@ export default function DashboardOpportunityWorkspacePage() {
                   {(insights?.recommendedCourses || []).map((course) => (
                     <a
                       key={course.title}
-                      href={`https://www.coursera.org/search?query=${encodeURIComponent(course.searchQuery)}`}
+                      href={getCourseSearchUrl(course.searchQuery)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="group block rounded-2xl border border-[#DCE5F2] bg-[#F8FAFD] p-3.5 transition hover:border-[#D6952F] hover:bg-white dark:border-[#1E3557] dark:bg-[#081B33] dark:hover:bg-[#0C2240] no-underline"

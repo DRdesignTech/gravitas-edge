@@ -14,7 +14,8 @@ import RecruiterFooter from '../recruiter-components/layout/Footer';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isDashboard = pathname?.startsWith('/dashboard');
+  const isDashboard =
+    pathname?.startsWith('/dashboard') || pathname?.startsWith('/recruiter/dashboard');
   const isRecruiter = pathname?.startsWith('/recruiter');
 
   return (

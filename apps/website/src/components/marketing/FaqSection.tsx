@@ -14,42 +14,42 @@ const REDESIGN_FAQS: FaqItemData[] = [
   {
     question: 'What is Gravitas Edge?',
     answer:
-      'An opportunity-information service. We share curated job opportunities and, where available, recruiter or hiring-manager contact details or application pathways. We are not a recruitment agency or placement service and do not guarantee interviews or employment.',
+      'An opportunity-information service sharing curated roles and direct recruiter or hiring-manager contacts where available. We are not an agency and do not guarantee interviews or placements.',
   },
   {
     question: 'Which vaults are available?',
     answer:
-      'Multiple seniority- and region-aligned vaults: Early Career (0–5 yrs), Management (5–10 yrs), Leadership (10–15 yrs), Executive & C-Suite (15+ yrs), UAE & Global Access, Remote Cross-Border Access, and Executive Premier Access across international hubs.',
+      'Seniority and region vaults: Early Career (0–5 yrs), Management (5–10 yrs), Leadership (10–15 yrs), Executive & C-Suite (15+ yrs), UAE & Global, Remote Cross-Border, and Executive Premier Access.',
   },
   {
     question: 'Do Global vaults cover multiple regions?',
     answer:
-      'Yes. Our Global and UAE & Global vaults cover international executive and leadership opportunities across Europe, the Middle East & GCC, North America, Asia-Pacific, and cross-border remote corridors.',
+      'Yes. Global and UAE & Global vaults cover Europe, Middle East & GCC, North America, Asia-Pacific, and cross-border remote roles.',
   },
   {
     question: 'How is my price decided?',
     answer:
-      'By your billing region and selected currency. International billing addresses are supported with transparent multi-currency display, and checkout shows the exact final currency, taxes, and renewal terms before you pay.',
+      'By your billing region and currency. Checkout displays exact final currency, taxes, and renewal terms upfront.',
   },
   {
     question: 'How does Build Your Bundle work?',
     answer:
-      'Combine any eligible regional vault with its matching Global Access vault for 20% off, in one checkout with one renewal date. The discount applies while both stay active; cancelling either removes it.',
+      'Combine eligible regional and Global Access vaults at a bundle discount under one checkout and renewal date.',
   },
   {
     question: 'Do I pay to apply?',
     answer:
-      'No. You never pay an employer or recruiter. Your subscription pays for access to opportunity information.',
+      'No. You never pay an employer or recruiter—your subscription covers platform access only.',
   },
   {
     question: 'Can I preview opportunities first?',
     answer:
-      'Review the Free Preview and the country directory before subscribing, and subscribe only if what you see is relevant to you.',
+      'Yes. Browse the Free Preview and country directory before subscribing.',
   },
   {
     question: 'Are there refunds?',
     answer:
-      'Access is digital and immediate, so subscriptions are non-refundable. You confirm this before paying.',
+      'Access is digital and immediate, so subscriptions are non-refundable (confirmed at checkout).',
   },
 ];
 
@@ -157,7 +157,8 @@ export default function FaqSection({
                 {title}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[#5B6479] dark:text-slate-300">
-                Everything you need to know about vault access, international billing, bundles, and direct hiring outreach.
+                Quick answers on vault access, international billing, bundles, and direct hiring
+                outreach.
               </p>
 
               {/* Quick FAQ Search */}
@@ -186,7 +187,7 @@ export default function FaqSection({
                   Need Personal Guidance?
                 </p>
                 <p className="mt-1.5 text-sm font-semibold text-white">
-                  Our candidate relations desk is ready to help you pick the right vault.
+                  Our team can help you pick the right vault.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2.5">
                   <Link

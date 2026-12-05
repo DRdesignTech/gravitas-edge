@@ -21,6 +21,7 @@ import {
 } from 'react-icons/hi2';
 import Eyebrow from '@/components/marketing/Eyebrow';
 import HowItWorks, { type HowItWorksStep } from '@/components/marketing/HowItWorks';
+import MobileInfiniteCarousel from '@/components/marketing/MobileInfiniteCarousel';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
 import { Button, useToast } from '@/components/ui';
 
@@ -33,11 +34,11 @@ const VENDOR_SERVICES = [
     title: 'Enterprise Vendor Empanelment',
     tag: 'Procurement VMS',
     description:
-      'Direct gateway for recruitment firms to get registered and onboarded into enterprise Vendor Management Systems (VMS) across Fortune 500s and tech GCCs.',
+      'Register directly into enterprise Vendor Management Systems across Fortune 500s and GCCs.',
     benefits: [
       'Official vendor onboarding drives',
       'Direct procurement manager details',
-      'Clear compliance & eligibility criteria',
+      'Clear compliance & eligibility rules',
     ],
   },
   {
@@ -45,11 +46,11 @@ const VENDOR_SERVICES = [
     title: 'RFP & Tender Mandates',
     tag: 'Bidding Pipeline',
     description:
-      'Early access to commercial staffing tenders, requests for proposal (RFPs), and expressions of interest (EOIs) before public bidding portals close.',
+      'Early access to corporate staffing tenders, RFPs, and EOIs before public portals close.',
     benefits: [
-      'Full project scope & budget brackets',
+      'Full scope & budget brackets',
       'Procurement submission deadlines',
-      'Direct email disclosure for bids',
+      'Direct bidding email disclosures',
     ],
   },
   {
@@ -57,11 +58,11 @@ const VENDOR_SERVICES = [
     title: 'Contingent Staffing & RPO',
     tag: 'Volume Scale',
     description:
-      'Volume requisitions and master vendor sub-contracts for contingent workforce management, contract-to-hire staffing, and dedicated RPO delivery.',
+      'Volume requisitions and contracts for contingent workforce, contract-to-hire, and RPO delivery.',
     benefits: [
-      'High-velocity tech & operations roles',
-      'Flexible payroll & contracting terms',
-      'Continuous pipeline of active mandates',
+      'High-velocity tech & ops roles',
+      'Flexible payroll & contract terms',
+      'Continuous active mandate pipeline',
     ],
   },
   {
@@ -69,14 +70,70 @@ const VENDOR_SERVICES = [
     title: 'Retained Executive Search',
     tag: 'C-Suite & Board',
     description:
-      'Confidential leadership searches directly authorized by corporate boards and CHROs seeking specialized boutique executive search agencies.',
+      'Confidential leadership mandates from boards and CHROs seeking boutique search partners.',
     benefits: [
-      'Exclusive CXO & Director level mandates',
+      'Exclusive CXO & Director mandates',
       'Zero intermediary agency markups',
-      'Direct client interview coordination',
+      'Direct client interview routing',
     ],
   },
 ];
+
+function VendorServiceCard({ service: s }: { service: (typeof VENDOR_SERVICES)[number] }) {
+  return (
+    <div className="group relative flex h-full w-full flex-col justify-between rounded-3xl p-6 sm:p-7 transition-all duration-300 hover:-translate-y-1.5 border border-line bg-surface dark:bg-surface-elevated hover:border-[#D6952F]/60 shadow-[0_4px_20px_-4px_rgba(6,27,54,0.06)] hover:shadow-[0_20px_35px_-10px_rgba(214,149,47,0.18)] dark:hover:shadow-[0_20px_35px_-10px_rgba(0,0,0,0.5)] overflow-hidden">
+      {/* Top Accent Gradient Line on Hover */}
+      <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#D6952F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+      {/* Ambient radial glow in card corner */}
+      <div className="absolute -top-12 -right-12 w-28 h-28 bg-[#D6952F]/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+
+      <div className="relative z-10">
+        {/* Header row with Icon and Pill Badge */}
+        <div className="flex items-center justify-between gap-3 mb-5">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#061B36] to-[#0A254A] text-[#D6952F] ring-1 ring-inset ring-[#C8943E]/30 shadow-md group-hover:scale-110 group-hover:shadow-[0_8px_20px_-4px_rgba(214,149,47,0.35)] transition-all duration-300">
+            {s.icon}
+          </div>
+          <span className="text-[0.66rem] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-gradient-to-r from-brand-50 to-amber-100/60 text-[#B87A24] dark:from-brand-950/80 dark:to-amber-950/40 dark:text-[#E9B566] border border-[#C8943E]/25 shadow-xs">
+            {s.tag}
+          </span>
+        </div>
+
+        <h3 className="text-lg font-bold text-content leading-snug mb-2.5 group-hover:text-[#D6952F] transition-colors">
+          {s.title}
+        </h3>
+        <p className="text-[0.88rem] leading-relaxed text-content-muted mb-5">
+          {s.description}
+        </p>
+      </div>
+
+      <div className="relative z-10 pt-4 border-t border-line/60">
+        <span className="block text-[0.68rem] font-bold uppercase tracking-wider text-content-faint mb-2.5">
+          Key Mandate Highlights:
+        </span>
+        <ul className="space-y-2">
+          {s.benefits.map((b, i) => (
+            <li
+              key={i}
+              className="flex items-start gap-2.5 text-[0.8rem] text-content-muted leading-tight"
+            >
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400 text-[0.65rem] font-black mt-0.5 shadow-2xs">
+                ✓
+              </span>
+              <span>{b}</span>
+            </li>
+          ))}
+        </ul>
+
+        {/* Subtle explore link on card bottom */}
+        <div className="mt-5 pt-3 flex items-center justify-between text-xs font-semibold text-[#D6952F] opacity-0 group-hover:opacity-100 -translate-y-1 group-hover:translate-y-0 transition-all duration-300">
+          <span>Explore opportunities</span>
+          <HiOutlineArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function VendorServicesSection() {
   return (
@@ -91,72 +148,31 @@ export function VendorServicesSection() {
       />
 
       <div className="relative mx-auto max-w-[1320px] px-5">
-        <ScrollReveal className="mx-auto max-w-2xl text-center mb-12 sm:mb-16">
+        <ScrollReveal className="mx-auto max-w-2xl text-center mb-10 sm:mb-16">
           <Eyebrow>VENDOR SOLUTIONS</Eyebrow>
           <h2 className="mt-3 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">
             Recruitment Vendor &amp; Staffing Services
           </h2>
           <p className="mt-4 text-base leading-relaxed text-content-muted">
-            Whether you operate as a boutique search firm, a high-volume staffing agency, or an
-            enterprise RPO provider, Gravitas Edge connects you directly with organizations seeking
-            recruitment partners.
+            From boutique search firms to high-volume staffing and RPO agencies—connect directly with
+            hiring enterprises.
           </p>
         </ScrollReveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <MobileInfiniteCarousel
+          items={VENDOR_SERVICES}
+          getKey={(s) => s.title}
+          durationSeconds={24}
+          className="md:hidden -mx-5"
+          itemClassName="w-[292px] shrink-0 pr-4 flex"
+          ariaLabel="Recruitment vendor services"
+          renderItem={(service) => <VendorServiceCard service={service} />}
+        />
+
+        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-6">
           {VENDOR_SERVICES.map((s, idx) => (
-            <ScrollReveal key={idx} delay={idx * 90} className="h-full">
-              <div className="group relative flex h-full flex-col justify-between rounded-3xl p-6 sm:p-7 transition-all duration-300 hover:-translate-y-1.5 border border-line bg-surface dark:bg-surface-elevated hover:border-[#D6952F]/60 shadow-[0_4px_20px_-4px_rgba(6,27,54,0.06)] hover:shadow-[0_20px_35px_-10px_rgba(214,149,47,0.18)] dark:hover:shadow-[0_20px_35px_-10px_rgba(0,0,0,0.5)] overflow-hidden">
-                {/* Top Accent Gradient Line on Hover */}
-                <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#D6952F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-                {/* Ambient radial glow in card corner */}
-                <div className="absolute -top-12 -right-12 w-28 h-28 bg-[#D6952F]/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-                <div className="relative z-10">
-                  {/* Header row with Icon and Pill Badge */}
-                  <div className="flex items-center justify-between gap-3 mb-5">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#061B36] to-[#0A254A] text-[#D6952F] ring-1 ring-inset ring-[#C8943E]/30 shadow-md group-hover:scale-110 group-hover:shadow-[0_8px_20px_-4px_rgba(214,149,47,0.35)] transition-all duration-300">
-                      {s.icon}
-                    </div>
-                    <span className="text-[0.66rem] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full bg-gradient-to-r from-brand-50 to-amber-100/60 text-[#B87A24] dark:from-brand-950/80 dark:to-amber-950/40 dark:text-[#E9B566] border border-[#C8943E]/25 shadow-xs">
-                      {s.tag}
-                    </span>
-                  </div>
-
-                  <h3 className="text-lg font-bold text-content leading-snug mb-2.5 group-hover:text-[#D6952F] transition-colors">
-                    {s.title}
-                  </h3>
-                  <p className="text-[0.88rem] leading-relaxed text-content-muted mb-5">
-                    {s.description}
-                  </p>
-                </div>
-
-                <div className="relative z-10 pt-4 border-t border-line/60">
-                  <span className="block text-[0.68rem] font-bold uppercase tracking-wider text-content-faint mb-2.5">
-                    Key Mandate Highlights:
-                  </span>
-                  <ul className="space-y-2">
-                    {s.benefits.map((b, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-2.5 text-[0.8rem] text-content-muted leading-tight"
-                      >
-                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400 text-[0.65rem] font-black mt-0.5 shadow-2xs">
-                          ✓
-                        </span>
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* Subtle explore link on card bottom */}
-                  <div className="mt-5 pt-3 flex items-center justify-between text-xs font-semibold text-[#D6952F] opacity-0 group-hover:opacity-100 -translate-y-1 group-hover:translate-y-0 transition-all duration-300">
-                    <span>Explore opportunities</span>
-                    <HiOutlineArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </div>
-              </div>
+            <ScrollReveal key={s.title} delay={idx * 90} className="h-full">
+              <VendorServiceCard service={s} />
             </ScrollReveal>
           ))}
         </div>
@@ -174,28 +190,28 @@ const ONBOARDING_STEPS: HowItWorksStep[] = [
     tag: 'Mandate Discovery',
     title: 'Discover Active Mandates',
     description:
-      'Browse live corporate empanelment notices, staffing tenders, and RFP opportunities filtered by industry and geography.',
+      'Browse live empanelment notices, staffing tenders, and RFPs by sector and region.',
   },
   {
     num: '02',
     tag: 'Direct Contacts',
     title: 'Unlock Direct Contacts',
     description:
-      'Subscribe to access unmasked procurement manager emails, official submission instructions, and full budget specifications.',
+      'Subscribe to unlock procurement emails, official submission rules, and budget details.',
   },
   {
     num: '03',
     tag: 'Zero Commission',
     title: 'Submit Agency Proposals',
     description:
-      'Engage directly with corporate talent acquisition heads and procurement committees with zero platform commissions or markups.',
+      'Reach corporate TA heads and procurement teams directly with zero platform markups.',
   },
   {
     num: '04',
     tag: 'MSA & Execution',
     title: 'Empanel & Execute',
     description:
-      'Finalize master service agreements (MSAs) or SLA vendor terms and start supplying qualified talent directly to hiring leaders.',
+      'Finalize MSA or SLA vendor agreements and supply talent directly to hiring leaders.',
   },
 ];
 
@@ -205,7 +221,7 @@ export function VendorProcessSection() {
       id="vendor-process"
       eyebrow="HOW IT WORKS"
       title="The Vendor Empanelment Process"
-      subtitle="A frictionless pathway for staffing agencies to bypass traditional gatekeepers and secure verified corporate vendor agreements."
+      subtitle="Four direct steps for staffing agencies to bypass gatekeepers and sign verified corporate vendor agreements."
       steps={ONBOARDING_STEPS}
       showBackwardsAnchor={false}
     />
@@ -216,28 +232,28 @@ export function VendorProcessSection() {
 // 3. VENDOR VALUE COMPARISON (TRADITIONAL VS GRAVITAS EDGE)
 // ══════════════════════════════════════════════════════════════════════════════════
 const TRADITIONAL_POINTS = [
-  'Hundreds of cold LinkedIn InMails and emails with sub-2% response rates.',
-  'Gatekept by junior recruiters who already have locked vendor lists.',
-  'Missing public RFP/tender deadlines due to lack of consolidated notice boards.',
-  'Hefty intermediary brokerage cuts and platform placement fees.',
+  'Cold LinkedIn InMails and emails with sub-2% reply rates.',
+  'Blocked by gatekeepers with locked vendor lists.',
+  'Missed RFP and tender deadlines across scattered boards.',
+  'Heavy intermediary brokerage cuts and platform fees.',
 ];
 
 const GRAVITAS_POINTS = [
   {
     lead: 'Funded Corporate Mandates:',
-    text: 'Reach companies actively running vendor onboarding and RFP drives.',
+    text: 'Reach enterprises running active vendor onboarding and RFPs.',
   },
   {
     lead: 'Unmasked Procurement Contacts:',
-    text: 'Direct email and phone coordinates for corporate decision-makers.',
+    text: 'Direct emails and phone numbers for corporate decision-makers.',
   },
   {
     lead: 'Zero Placement Cuts:',
-    text: 'Keep 100% of your billings and client placement revenue.',
+    text: 'Keep 100% of your agency billings and client revenue.',
   },
   {
     lead: 'Multi-Region Scope:',
-    text: 'Coverage across India, UAE & GCC, UK, and Global multinational corridors.',
+    text: 'Coverage across India, UAE & GCC, UK, and global hubs.',
   },
 ];
 
@@ -272,7 +288,7 @@ function ComparisonCard3D({
       }}
     >
       <div
-        className={`relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-6 sm:p-8 ${
+        className={`relative flex h-full flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-8 ${
           isGravitas
             ? 'border-2 border-[#D6952F]/70 bg-gradient-to-br from-[#061B36] via-[#0A2548] to-[#081C38] text-white shadow-[0_22px_50px_-18px_rgba(6,27,54,0.45)] group-hover:border-[#F0C27B] group-hover:shadow-[0_28px_60px_-15px_rgba(214,149,47,0.35)]'
             : 'border border-line bg-surface-muted/65 text-content-muted shadow-sm group-hover:border-red-300/60 dark:group-hover:border-red-500/35 group-hover:shadow-lg'
@@ -307,44 +323,44 @@ function ComparisonCard3D({
 
 export function VendorComparisonSection() {
   return (
-    <section className="relative bg-surface py-16 sm:py-24 border-t border-line">
-      <div className="mx-auto max-w-[1320px] px-5">
-        <ScrollReveal className="mx-auto max-w-2xl text-center mb-12">
+    <section className="relative bg-surface py-10 sm:py-24 border-t border-line">
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-5">
+        <ScrollReveal className="mx-auto max-w-2xl text-center mb-6 sm:mb-12">
           <Eyebrow>AGENCY ADVANTAGE</Eyebrow>
-          <h2 className="mt-3 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">
+          <h2 className="mt-2 sm:mt-3 font-serif-heading text-2xl font-bold leading-tight text-content sm:text-4xl">
             Why Staffing Agencies Choose Gravitas Edge
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-content-muted">
-            Eliminate endless cold business development outreach and get direct visibility into
-            companies with funded recruitment budgets.
+          <p className="mt-2 sm:mt-4 text-xs sm:text-base leading-relaxed text-content-muted">
+            Skip cold outreach and connect directly with companies holding active recruitment
+            budgets.
           </p>
         </ScrollReveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 md:gap-8 max-w-4xl mx-auto">
           {/* Traditional BD */}
           <ScrollReveal direction="left" delay={80} className="h-full">
             <ComparisonCard3D variant="traditional">
               <div style={{ transformStyle: 'preserve-3d' }}>
                 <div
-                  className="mb-5 flex items-center justify-between gap-2"
+                  className="mb-3 sm:mb-5 flex items-center justify-between gap-2"
                   style={{ transform: 'translateZ(24px)' }}
                 >
-                  <h3 className="text-lg font-bold text-content-muted flex items-center gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-500/10 text-red-500 text-sm font-bold">
+                  <h3 className="text-[15px] sm:text-lg font-bold text-content-muted flex items-center gap-2">
+                    <span className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-500 text-xs sm:text-sm font-bold">
                       ✕
                     </span>
                     <span>Traditional Business Development</span>
                   </h3>
-                  <span className="shrink-0 rounded-full bg-red-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-600 dark:text-red-400">
+                  <span className="shrink-0 rounded-full bg-red-500/10 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-red-600 dark:text-red-400">
                     Low Yield
                   </span>
                 </div>
 
-                <ul className="space-y-2.5 text-sm" style={{ transform: 'translateZ(14px)' }}>
+                <ul className="space-y-1.5 sm:space-y-2.5 text-xs sm:text-sm" style={{ transform: 'translateZ(14px)' }}>
                   {TRADITIONAL_POINTS.map((point) => (
                     <li
                       key={point}
-                      className="flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-content-muted transition-all duration-200 hover:bg-red-500/[0.08] hover:text-content hover:translate-x-1 hover:ring-1 hover:ring-red-500/20"
+                      className="flex items-start gap-2 rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2.5 text-content-muted transition-all duration-200 hover:bg-red-500/[0.08] hover:text-content hover:translate-x-1 hover:ring-1 hover:ring-red-500/20"
                     >
                       <span className="text-red-500 shrink-0 font-bold mt-0.5">•</span>
                       <span>{point}</span>
@@ -361,25 +377,25 @@ export function VendorComparisonSection() {
               <div className="flex h-full flex-col justify-between" style={{ transformStyle: 'preserve-3d' }}>
                 <div>
                   <div
-                    className="mb-5 flex items-center justify-between gap-2"
+                    className="mb-3 sm:mb-5 flex items-center justify-between gap-2"
                     style={{ transform: 'translateZ(26px)' }}
                   >
-                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400 text-sm font-bold ring-1 ring-emerald-400/30">
+                    <h3 className="text-[15px] sm:text-lg font-bold text-white flex items-center gap-2">
+                      <span className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400 text-xs sm:text-sm font-bold ring-1 ring-emerald-400/30">
                         ✓
                       </span>
                       <span>Gravitas Edge Vendor Access</span>
                     </h3>
-                    <span className="shrink-0 rounded-full bg-[#D6952F] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#061B36] shadow-sm">
+                    <span className="shrink-0 rounded-full bg-[#D6952F] px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-[#061B36] shadow-sm">
                       Recommended
                     </span>
                   </div>
 
-                  <ul className="space-y-2.5 text-sm text-[#E2E8F5]" style={{ transform: 'translateZ(16px)' }}>
+                  <ul className="space-y-1.5 sm:space-y-2.5 text-xs sm:text-sm text-[#E2E8F5]" style={{ transform: 'translateZ(16px)' }}>
                     {GRAVITAS_POINTS.map((point) => (
                       <li
                         key={point.lead}
-                        className="flex items-start gap-2.5 rounded-xl bg-white/[0.03] px-3 py-2.5 transition-all duration-200 hover:bg-[#D6952F]/20 hover:text-white hover:translate-x-1 hover:ring-1 hover:ring-[#F0C27B]/45 hover:shadow-sm"
+                        className="flex items-start gap-2 rounded-xl bg-white/[0.03] px-2.5 py-1.5 sm:px-3 sm:py-2.5 transition-all duration-200 hover:bg-[#D6952F]/20 hover:text-white hover:translate-x-1 hover:ring-1 hover:ring-[#F0C27B]/45 hover:shadow-sm"
                       >
                         <span className="text-emerald-400 shrink-0 font-bold mt-0.5">✓</span>
                         <span>
@@ -392,10 +408,10 @@ export function VendorComparisonSection() {
                 </div>
 
                 <div
-                  className="mt-5 flex items-center justify-between border-t border-white/10 pt-4"
+                  className="mt-3.5 pt-3 sm:mt-5 sm:pt-4 flex items-center justify-between border-t border-white/10"
                   style={{ transform: 'translateZ(22px)' }}
                 >
-                  <span className="text-xs font-medium text-[#9FB0CC]">
+                  <span className="text-[11px] sm:text-xs font-medium text-[#9FB0CC]">
                     100% direct procurement routing
                   </span>
                   <button
@@ -404,7 +420,7 @@ export function VendorComparisonSection() {
                       const el = document.getElementById('plans');
                       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F] px-3.5 py-1.5 text-xs font-bold text-[#061B36] shadow-sm transition hover:bg-[#F0C27B]"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F] px-3 py-1.5 sm:px-3.5 text-[11px] sm:text-xs font-bold text-[#061B36] shadow-sm transition hover:bg-[#F0C27B]"
                   >
                     <span>View Vendor Plans</span>
                     <HiOutlineArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -719,42 +735,41 @@ export function VendorEnquirySection() {
   return (
     <section
       id="vendor-enquiry"
-      className="relative bg-surface-muted py-16 sm:py-24 border-t border-line scroll-mt-16"
+      className="relative bg-surface-muted py-10 sm:py-24 border-t border-line scroll-mt-16"
     >
-      <div className="mx-auto max-w-[1320px] px-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* Left Column: Static Content & Partnership Highlights */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24">
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-12 items-start">
+          {/* Left Column: Header Text (+ Desktop-only Partnership Highlights & SLA Strip) */}
+          <div className="lg:col-span-5 lg:sticky lg:top-24 text-center lg:text-left">
             <ScrollReveal direction="left">
               <Eyebrow>PARTNER ENQUIRY</Eyebrow>
-              <h2 className="mt-3 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">
+              <h2 className="mt-2 sm:mt-3 font-serif-heading text-2xl font-bold leading-tight text-content sm:text-4xl">
                 Recruitment Vendor &amp; Partner Enquiry
               </h2>
-              <p className="mt-4 text-base leading-relaxed text-content-muted">
-                Looking for tailored enterprise vendor access, agency bulk accounts, or custom
-                mandate alerts? Submit your agency details and our partnership team will connect
-                with you directly.
+              <p className="mt-2 sm:mt-4 text-sm sm:text-base leading-relaxed text-content-muted max-w-xl mx-auto lg:mx-0">
+                Need enterprise multi-seat access, bulk accounts, or custom mandate alerts? Send
+                your agency brief to connect directly with our team.
               </p>
 
-              {/* Key Partnership Highlights */}
-              <div className="mt-8 space-y-4">
+              {/* Key Partnership Highlights (Desktop only — mobile shows clean header + enquiry form) */}
+              <div className="hidden lg:block mt-8 space-y-4">
                 {[
                   {
                     icon: <HiOutlineBuildingOffice2 className="h-5 w-5 text-[#D6952F]" />,
                     title: 'Enterprise & Bulk Agency Access',
-                    desc: 'Multi-seat team plans and dedicated account support for staffing firms.',
+                    desc: 'Multi-seat plans and dedicated support for staffing firms.',
                   },
                   {
                     icon: <HiOutlineShieldCheck className="h-5 w-5 text-[#D6952F]" />,
                     title: 'Verified VMS & RFP Mandates',
-                    desc: 'Direct corporate empanelment notices across India, UAE/GCC, and UK.',
+                    desc: 'Direct empanelment notices across India, UAE/GCC & UK.',
                   },
                   {
                     icon: (
                       <HiOutlineChatBubbleBottomCenterText className="h-5 w-5 text-[#D6952F]" />
                     ),
                     title: 'Instant WhatsApp Partnership Desk',
-                    desc: 'Submitting sends your structured agency brief directly to our onboarding team.',
+                    desc: 'Sends your structured agency brief directly to onboarding.',
                   },
                 ].map((item) => (
                   <div
@@ -774,8 +789,8 @@ export function VendorEnquirySection() {
                 ))}
               </div>
 
-              {/* Direct Desk Metadata Strip */}
-              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-[#D6952F]/25 bg-[#D6952F]/10 px-4 py-3 text-xs font-medium text-content">
+              {/* Direct Desk Metadata Strip (Desktop only) */}
+              <div className="hidden lg:flex mt-6 flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-[#D6952F]/25 bg-[#D6952F]/10 px-4 py-3 text-xs font-medium text-content">
                 <span className="inline-flex items-center gap-1.5">
                   <HiOutlinePhone className="h-4 w-4 text-[#D6952F]" />
                   <span>WhatsApp Desk: +91 84487 14760</span>
@@ -791,7 +806,7 @@ export function VendorEnquirySection() {
           {/* Right Column: Enquiry Form Card */}
           <div className="lg:col-span-7">
             <ScrollReveal direction="right" delay={100}>
-              <div className="rounded-2xl border border-line bg-surface p-6 sm:p-10 shadow-card dark:bg-surface-elevated">
+              <div className="rounded-2xl border border-line bg-surface p-4 sm:p-10 shadow-card dark:bg-surface-elevated">
                 {submitted ? (
                   <div className="text-center py-8">
                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 mb-4">

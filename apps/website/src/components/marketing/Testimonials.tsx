@@ -245,7 +245,8 @@ export default function Testimonials() {
             What Our Subscribers Say
           </h2>
           <p className="text-[0.95rem] text-[#5B6479] dark:text-slate-300">
-            Real stories from executives and specialists connecting directly with hiring teams. Click any story below to inspect.
+            Real stories from executives and specialists reaching hiring teams directly. Click any
+            card below to inspect.
           </p>
         </ScrollReveal>
 

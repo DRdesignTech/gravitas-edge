@@ -417,6 +417,16 @@
   animation-play-state: paused;
 }
 
+.animate-mobile-card-marquee {
+  animation: marquee-scroll 20s linear infinite;
+  will-change: transform;
+}
+.animate-mobile-card-marquee:hover,
+.animate-mobile-card-marquee:focus-within,
+.ge-marquee-paused {
+  animation-play-state: paused !important;
+}
+
 /* Mobile "Free Preview" — a gold border that is always visible and whose
    highlight continuously travels around all four sides. */
 @property --free-preview-angle {
@@ -884,6 +894,7 @@
   .btn-shine,
   .animate-marquee,
   .animate-country-marquee,
+  .animate-mobile-card-marquee,
   .free-preview-border::before,
   .map-marker-pulse,
   .animate-ripple-wave,

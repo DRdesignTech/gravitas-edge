@@ -41,11 +41,11 @@ export const VENDOR_HERO_SLIDES: VendorHeroSlide[] = [
     titleLeading: 'Win recruitment empanelment and',
     titleHighlight: 'corporate vendor mandates.',
     subtitle:
-      'Direct gateway for recruitment agencies, headhunters, and executive search consultancies to discover enterprise empanelment drives, vendor onboarding notices, and corporate talent contracts.',
+      'Direct gateway for agencies and search firms to discover enterprise empanelment drives and vendor mandates.',
     bulletPoints: [
-      'Verified corporate vendor empanelment notices',
-      'Unmasked procurement & talent acquisition contacts',
-      'Pre-vetted requirements with clear eligibility criteria',
+      'Verified vendor empanelment notices',
+      'Direct procurement & TA contacts',
+      'Pre-vetted eligibility & scope',
     ],
     ctaPrimary: {
       label: 'Explore Free Opportunities →',
@@ -65,11 +65,11 @@ export const VENDOR_HERO_SLIDES: VendorHeroSlide[] = [
     titleLeading: 'Access high-value RFPs, EOIs and',
     titleHighlight: 'corporate staffing tenders.',
     subtitle:
-      'Never miss a competitive bidding cycle. Gain early visibility into corporate requests for proposal (RFPs), expressions of interest (EOIs), and public/private talent acquisition tenders.',
+      'Get early visibility into corporate RFPs, EOIs, and staffing tenders before bidding closes.',
     bulletPoints: [
-      'Comprehensive tender scopes, budget & submission dates',
-      'Direct procurement pathway with official email disclosures',
-      'Multi-industry coverage: IT, Engineering, BFSI & Healthcare',
+      'Full tender scopes, budgets & dates',
+      'Direct official bidding contacts',
+      'IT, Engineering, BFSI & Healthcare',
     ],
     ctaPrimary: {
       label: 'View Tender Pipeline →',
@@ -89,11 +89,11 @@ export const VENDOR_HERO_SLIDES: VendorHeroSlide[] = [
     titleLeading: 'Scale your contingent staffing and',
     titleHighlight: 'managed services portfolio.',
     subtitle:
-      'Connect with Fortune 500 corporations, high-growth tech firms, and multinational GCCs seeking contingent workforce suppliers, managed service providers (MSP), and dedicated RPO partners.',
+      'Connect with Fortune 500s and GCCs seeking contingent staffing, MSP, and dedicated RPO partners.',
     bulletPoints: [
-      'High-volume contingent staffing requisitions',
-      'Contract-to-hire & flexible payroll partnerships',
-      'Automated expiry management ensuring 100% active mandates',
+      'High-volume staffing requisitions',
+      'Contract-to-hire & payroll deals',
+      'Auto-refreshed active mandates',
     ],
     ctaPrimary: {
       label: 'Compare Access Plans →',
@@ -113,11 +113,11 @@ export const VENDOR_HERO_SLIDES: VendorHeroSlide[] = [
     titleLeading: 'Retained executive search and',
     titleHighlight: 'exclusive leadership mandates.',
     subtitle:
-      'Confidential board-level and C-suite retained mandates directly from corporate boards and HR leadership looking for specialized boutique executive search firms across India & Global hubs.',
+      'Confidential CXO and board retained mandates directly from corporate boards across India & global hubs.',
     bulletPoints: [
-      'Exclusive CXO & VP-level retained search briefs',
-      'Direct board & CHRO liaison contacts',
-      'Zero agency intermediary markups or bidding dilution',
+      'Exclusive CXO & VP search briefs',
+      'Direct board & CHRO contacts',
+      'Zero intermediary fee dilution',
     ],
     ctaPrimary: {
       label: 'Unlock Vendor Access →',
@@ -144,6 +144,8 @@ export default function VendorHeroCarousel({
 }: VendorHeroCarouselProps) {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const tabsContainerRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pauseTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const nextSlide = useCallback(() => {
@@ -172,6 +174,21 @@ export default function VendorHeroCarousel({
     };
   }, []);
 
+  // Keep the active hero tab scrolled into view inside the horizontal tab strip on mobile
+  useEffect(() => {
+    const container = tabsContainerRef.current;
+    const activeTab = tabRefs.current[currentSlideIndex];
+    if (!container || !activeTab) return;
+    if (container.scrollWidth <= container.clientWidth) return;
+
+    const targetLeft =
+      activeTab.offsetLeft - container.clientWidth / 2 + activeTab.clientWidth / 2;
+    container.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: 'smooth',
+    });
+  }, [currentSlideIndex]);
+
   // Auto-rotate every 6 seconds in a continuous circular loop
   useEffect(() => {
     if (isPaused) return;
@@ -182,14 +199,12 @@ export default function VendorHeroCarousel({
   }, [isPaused, nextSlide]);
 
   const slide = VENDOR_HERO_SLIDES[currentSlideIndex];
-  const nextSlideIndex = (currentSlideIndex + 1) % VENDOR_HERO_SLIDES.length;
-  const nextSlideData = VENDOR_HERO_SLIDES[nextSlideIndex];
 
   return (
     <section
       id="home"
       aria-label="Recruitment Vendor Hero Carousel"
-      className="relative flex min-h-[calc(100svh-4rem)] flex-col justify-center overflow-hidden bg-[#061B36] text-white pt-[96px] pb-[104px] max-[900px]:pt-[76px] max-[900px]:pb-[96px] isolate"
+      className="relative overflow-hidden bg-[#061B36] text-white pt-[90px] pb-[104px] min-[641px]:flex min-[641px]:min-h-[calc(100svh-4rem)] min-[641px]:flex-col min-[641px]:justify-center max-[900px]:pt-10 max-[900px]:pb-14 max-[640px]:pt-6 max-[640px]:pb-10 isolate"
     >
       {/* Background Images Layer with horizontal scroll/slide animation - framed on right side like Home hero */}
       {VENDOR_HERO_SLIDES.map((s, index) => {
@@ -233,16 +248,22 @@ export default function VendorHeroCarousel({
         }}
       />
 
-      {/* Main Container - aligned with Header (max-w-[1320px] px-5) */}
-      <div className="relative z-10 mx-auto w-full max-w-[1320px] px-5">
-        {/* Slide Navigation Category Pills */}
-        <div className="flex flex-wrap items-center gap-2 mb-4">
+      {/* Main Container - aligned with Header (max-w-[1320px] px-4 sm:px-5) */}
+      <div className="relative z-10 mx-auto w-full max-w-[1320px] px-4 sm:px-5">
+        {/* Slide Navigation Category Pills (horizontal single-row scroll on mobile, wrap on sm+) */}
+        <div
+          ref={tabsContainerRef}
+          className="relative flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 mb-3.5 sm:mb-4 overflow-x-auto pb-1 sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        >
           {VENDOR_HERO_SLIDES.map((s, idx) => (
             <button
               key={s.id}
+              ref={(el) => {
+                tabRefs.current[idx] = el;
+              }}
               type="button"
               onClick={() => handleTabClick(idx)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[0.72rem] font-bold tracking-wider uppercase transition-all cursor-pointer ${
+              className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10.5px] sm:text-[0.72rem] font-bold tracking-wider uppercase transition-all cursor-pointer ${
                 idx === currentSlideIndex
                   ? 'bg-[#D6952F] text-[#061B36] shadow-[0_4px_12px_rgba(214,149,47,0.35)]'
                   : 'bg-white/10 hover:bg-white/20 text-[#C9D3EA] border border-white/10'
@@ -253,68 +274,82 @@ export default function VendorHeroCarousel({
           ))}
         </div>
 
-        {/* Dynamic Slide Content with Horizontal Scroll Animation */}
-        <div key={slide.id} className="hero-slide-scroll max-w-3xl text-left">
-          <div className="flex items-center gap-2 mb-2">
-            {slide.badgeIcon}
-            <span className="text-[0.78rem] font-bold tracking-[0.14em] uppercase text-[#F0C27B]">
-              {slide.badge}
-            </span>
-          </div>
-
-          <h1 className="text-white font-bold tracking-[-0.02em] leading-[1.15] text-[clamp(2.1rem,4.8vw,3.6rem)]">
-            {slide.titleLeading}{' '}
-            <span className="text-[#C8943E]">{slide.titleHighlight}</span>
-          </h1>
-
-          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/90 sm:mt-5 sm:text-lg lg:mt-6 lg:text-xl">
-            {slide.subtitle}
-          </p>
-
-          {/* Quick bullet points */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-[720px] mt-4 mb-6">
-            {slide.bulletPoints.map((point, i) => (
+        {/* Fixed-height Grid Stack matching Home Hero so slides never shift vertical height */}
+        <div className="grid">
+          {VENDOR_HERO_SLIDES.map((s, idx) => {
+            const isActive = idx === currentSlideIndex;
+            return (
               <div
-                key={i}
-                className="flex items-center gap-2 bg-white/[0.08] backdrop-blur-sm border border-white/15 rounded-lg px-2.5 py-1.5 text-[0.8rem] text-slate-200"
+                key={isActive ? `${s.id}-active` : s.id}
+                aria-hidden={!isActive}
+                className={`col-start-1 row-start-1 ${
+                  isActive
+                    ? 'hero-slide-scroll relative z-10'
+                    : 'invisible opacity-0 pointer-events-none select-none'
+                }`}
               >
-                <span className="text-[#D6952F] font-bold">✓</span>
-                <span className="leading-snug">{point}</span>
+                <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-[0.6rem]">
+                  {s.badgeIcon}
+                  <span className="text-[10.5px] sm:text-[0.78rem] font-bold tracking-[0.12em] sm:tracking-[0.14em] uppercase text-[#F0C27B]">
+                    {s.badge}
+                  </span>
+                </div>
+
+                <h1 className="text-white font-bold tracking-[-0.02em] leading-[1.15] text-[1.75rem] sm:text-[clamp(2.1rem,4.8vw,3.5rem)] max-w-[800px]">
+                  {s.titleLeading}{' '}
+                  <em className="not-italic text-[#D6952F]">{s.titleHighlight}</em>
+                </h1>
+
+                <p className="text-[#C9D3EA] text-sm sm:text-[1.1rem] leading-[1.55] max-w-[640px] mt-2.5 sm:mt-[16px] mb-4 sm:mb-[18px]">
+                  {s.subtitle}
+                </p>
+
+                {/* Quick bullet highlights (hidden on compact mobile to match Home hero above-the-fold framing) */}
+                <div className="hidden sm:grid sm:grid-cols-3 gap-2.5 max-w-[720px] mb-[24px]">
+                  {s.bulletPoints.map((point, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center gap-2 bg-white/[0.07] backdrop-blur-sm border border-white/10 rounded-lg px-2.5 py-1.5 text-[0.8rem] text-slate-200"
+                    >
+                      <span className="text-[#D6952F] font-bold">✓</span>
+                      <span className="leading-snug">{point}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => scrollToId(slide.ctaPrimary.targetId)}
-              className="relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg bg-gradient-to-b from-[#D3A24C] to-[#B8832F] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_-12px_rgba(200,148,62,0.75)] ring-1 ring-inset ring-white/15 transition-all duration-300 hover:-translate-y-0.5 hover:from-[#DBAA55] hover:to-[#C08A32] hover:shadow-[0_18px_40px_-14px_rgba(200,148,62,0.85)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#061B36] focus-visible:ring-offset-2 sm:rounded-xl sm:px-6 sm:py-3.5 sm:text-base cursor-pointer"
-            >
-              {slide.ctaPrimary.label}
-              <span
-                aria-hidden="true"
-                className="btn-shine absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent"
-              />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToId(slide.ctaSecondary.targetId)}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/25 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition-colors duration-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#03070C] sm:rounded-xl sm:px-6 sm:py-3.5 sm:text-base cursor-pointer"
-            >
-              {slide.ctaSecondary.label}
-            </button>
-          </div>
-
-          {!loading && publishedCount > 0 && (
-            <p className="mt-5 text-sm text-white/70">
-              <span className="font-semibold text-[#E3B968]">{publishedCount}</span>{' '}
-              {publishedCount === 1 ? 'opportunity' : 'opportunities'} currently listed
-            </p>
-          )}
+            );
+          })}
         </div>
 
-       
+        {/* Live Mandates Counter (styled to match Home Hero emerald stat metric) */}
+        {!loading && publishedCount > 0 && (
+          <div className="mt-1 sm:mt-2 mb-5 sm:mb-6 flex items-baseline gap-2">
+            <b className="text-xl sm:text-[1.7rem] text-[#86EFAC] font-bold font-sans leading-tight">
+              {publishedCount}
+            </b>
+            <span className="text-[#AEB9D6] text-xs sm:text-[0.85rem] leading-tight">
+              active vendor {publishedCount === 1 ? 'opportunity' : 'opportunities'} listed
+            </span>
+          </div>
+        )}
+
+        {/* Action Buttons Row — stacked full-width pill CTAs on mobile matching Home hero */}
+        <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => scrollToId(slide.ctaPrimary.targetId)}
+            className="inline-flex items-center justify-center gap-2 border-0 rounded-full py-3 px-6 font-bold text-sm sm:text-[0.95rem] leading-none bg-[#D6952F] hover:bg-[#E0A85A] text-[#061B36] hover:shadow-[0_8px_24px_-6px_rgba(200,132,45,0.45)] hover:-translate-y-0.5 transition-all cursor-pointer"
+          >
+            {slide.ctaPrimary.label}
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToId(slide.ctaSecondary.targetId)}
+            className="inline-flex items-center justify-center gap-2 rounded-full py-3 px-6 font-bold text-sm sm:text-[0.95rem] leading-none bg-transparent hover:bg-white/[0.08] text-white border border-white/30 hover:border-white transition-all cursor-pointer"
+          >
+            {slide.ctaSecondary.label}
+          </button>
+        </div>
       </div>
     </section>
   );

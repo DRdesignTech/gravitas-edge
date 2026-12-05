@@ -53,10 +53,7 @@ const OFFERING_ITEMS = [
 
 const SECTION_LINKS = [
   { label: 'What We Offer', target: 'recruiter-offers' },
-  { label: 'How It Works', target: 'recruiter-workflow' },
-  { label: 'No Subscription', target: 'recruiter-no-subscription' },
-  { label: 'Countries', target: 'recruiter-countries' },
-  { label: 'FAQs', target: 'recruiter-faqs' },
+  { label: 'Post Job Free', target: 'recruiter-workflow' },
 ];
 
 export default function RecruiterHeader() {

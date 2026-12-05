@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode, type MouseEvent } from 'react';
 import { HiGlobeAlt, HiUserGroup, HiClock, HiArrowRight } from 'react-icons/hi2';
+import MobileInfiniteCarousel from './MobileInfiniteCarousel';
 
 interface FeatureItem {
   id: string;
@@ -168,6 +169,51 @@ function FeatureCard3D({ item }: { item: FeatureItem }) {
   );
 }
 
+function MobileFeatureCard({ item, isClone }: { item: FeatureItem; isClone: boolean }) {
+  return (
+    <div className="relative flex h-[210px] w-full flex-col justify-between overflow-hidden rounded-[16px] border border-[#D6952F]/40 bg-gradient-to-br from-[#061B36] to-[#0D2B52] p-5 text-white shadow-[0_16px_34px_-16px_rgba(6,27,54,0.45)]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[16px]">
+        <img
+          src={item.backImage}
+          alt=""
+          className="h-full w-full object-cover object-center opacity-50"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(105deg, rgba(6,27,54,0.92) 0%, rgba(6,27,54,0.78) 55%, rgba(13,43,82,0.52) 100%)',
+          }}
+        />
+      </div>
+
+      <div className="relative z-10">
+        <span className="inline-block rounded-full bg-[#D6952F]/20 px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-[#F6D58A]">
+          {item.title}
+        </span>
+        <h4 className="mt-2 font-sans text-[1.02rem] font-bold text-white">
+          {item.backTitle}
+        </h4>
+        <p className="mt-1 text-[0.84rem] leading-relaxed text-[#C9D3EA]">
+          {item.backDescription}
+        </p>
+      </div>
+
+      <div className="relative z-10">
+        <button
+          type="button"
+          tabIndex={isClone ? -1 : undefined}
+          onClick={item.onAction}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F] px-3.5 py-1.5 text-[0.78rem] font-semibold text-[#061B36] transition hover:bg-[#E8AD4F]"
+        >
+          <span>{item.ctaLabel}</span>
+          <HiArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function InteractiveFeatureCards({
   onScrollTo,
   onOpenOpportunities,
@@ -182,7 +228,7 @@ export default function InteractiveFeatureCards({
       title: 'Multiple countries',
       description: "One subscription covers every country in your vault's coverage.",
       backTitle: 'Global & Regional Hubs',
-      backDescription: 'Browse curated roles across UK, UAE, Singapore, US, Europe, APAC & more.',
+      backDescription: 'Curated roles across UK, UAE, US, Singapore, Europe & APAC.',
       backImage: '/images/hero_slide_global.jpg',
       ctaLabel: 'Explore Countries',
       onAction: () => onScrollTo('countries'),
@@ -191,9 +237,9 @@ export default function InteractiveFeatureCards({
       id: 'pathways',
       icon: <HiUserGroup className="h-5 w-5 text-[#C8943E] dark:text-[#F0C27B]" aria-hidden="true" />,
       title: 'Direct pathways',
-      description: 'Recruiter or hiring-manager details where the source provides them.',
+      description: 'Direct hiring-manager or recruiter contacts when provided.',
       backTitle: 'Reach Decision-Makers',
-      backDescription: 'Skip generic job boards and reach hiring contacts or official pathways directly.',
+      backDescription: 'Skip noisy job boards and contact hiring teams directly.',
       backImage: '/images/hero_slide_benefits.jpg',
       ctaLabel: 'Try Free Preview',
       onAction: () => onScrollTo('free-preview'),
@@ -202,9 +248,9 @@ export default function InteractiveFeatureCards({
       id: 'updated',
       icon: <HiClock className="h-5 w-5 text-[#C8943E] dark:text-[#F0C27B]" aria-hidden="true" />,
       title: 'Regularly updated',
-      description: 'Expired roles are removed automatically, so you only see live listings.',
+      description: 'Expired roles auto-remove so every listing stays active.',
       backTitle: 'Fresh, Active Listings',
-      backDescription: 'Our vaults are continuously refreshed so you never waste time on closed roles.',
+      backDescription: 'Continuously refreshed vaults—never waste time on closed roles.',
       backImage: '/images/hero_slide_features.jpg',
       ctaLabel: 'Browse Live Roles',
       onAction: onOpenOpportunities,
@@ -213,14 +259,17 @@ export default function InteractiveFeatureCards({
 
   return (
     <>
-      <style>{`
-        @media (max-width: 639px) {
-          .ge-card-3d-inner {
-            transform: rotateY(180deg) !important;
-          }
-        }
-      `}</style>
-      <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-3">
+      <MobileInfiniteCarousel
+        items={items}
+        getKey={(item) => item.id}
+        durationSeconds={18}
+        className="mt-8 sm:hidden -mx-4"
+        itemClassName="w-[292px] shrink-0 pr-4 flex"
+        ariaLabel="Platform highlights"
+        renderItem={(item, _idx, isClone) => <MobileFeatureCard item={item} isClone={isClone} />}
+      />
+
+      <div className="mt-10 hidden sm:grid sm:grid-cols-3 gap-5">
         {items.map((item) => (
           <FeatureCard3D key={item.id} item={item} />
         ))}

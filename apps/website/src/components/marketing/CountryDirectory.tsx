@@ -13,6 +13,7 @@ import {
 } from './worldMapData';
 import Eyebrow from './Eyebrow';
 import ScrollReveal from './ScrollReveal';
+import MobileInfiniteCarousel from './MobileInfiniteCarousel';
 import {
   HiMapPin,
   HiArrowUpRight,
@@ -393,7 +394,8 @@ export default function CountryDirectory({
             Where the opportunities are right now
           </h2>
           <p className="text-[#5B6479] dark:text-[#AEB9D6] max-w-[640px] text-[1.05rem] leading-[1.55] mx-auto">
-            This list updates itself. A country appears when its first active opportunity is published and disappears when its last one expires or is archived.
+            Updates automatically as roles publish or expire—every listed country has active
+            openings.
           </p>
         </ScrollReveal>
 
@@ -901,28 +903,25 @@ export default function CountryDirectory({
         </div>
         </ScrollReveal>
 
-        {/* Country Directory Tiles Grid (.grid.ctiles#countryGrid) */}
-        <div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-7"
-          id="countryGrid"
-        >
-          {visibleTiles.map((c, idx) => {
+        {/* Country Directory Mobile Circular Carousel & Desktop Grid */}
+        {(() => {
+          const renderCountryCard = (
+            c: CountryInfo,
+            options?: { isMobileMarquee?: boolean; isClone?: boolean },
+          ) => {
+            const isMobileMarquee = Boolean(options?.isMobileMarquee);
+            const isClone = Boolean(options?.isClone);
             const flag = COUNTRY_FLAGS[c.cc] || '🌐';
             const citiesArray = Array.from(c.cities);
             const isHighlighted = highlightedCC === c.cc;
             const isLocationsOpen = openLocationCC === c.cc;
 
             return (
-              <ScrollReveal
-                key={c.name}
-                delay={(idx % 3) * 80}
-                className={`h-full ${isLocationsOpen ? 'relative z-30' : ''}`}
-              >
               <div
                 data-country-location-dropdown
                 onMouseEnter={() => setHighlightedCC(c.cc)}
                 onMouseLeave={() => setHighlightedCC(null)}
-                className={`group relative flex h-full flex-col justify-between rounded-[14px] border bg-white p-4 text-left transition-all duration-200 shadow-sm hover:-translate-y-1 hover:shadow-[0_12px_28px_-10px_rgba(6,27,54,0.12)] dark:bg-[#10243E] dark:hover:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.4)] ${
+                className={`group relative flex h-full w-full flex-col justify-between rounded-[14px] border bg-white p-4 text-left transition-all duration-200 shadow-sm hover:-translate-y-1 hover:shadow-[0_12px_28px_-10px_rgba(6,27,54,0.12)] dark:bg-[#10243E] dark:hover:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.4)] ${
                   isHighlighted || isLocationsOpen
                     ? 'border-[#C8943E] ring-1 ring-[#C8943E]/30'
                     : 'border-[#E9E5DC] dark:border-white/10 hover:border-[#C8943E]'
@@ -952,6 +951,7 @@ export default function CountryDirectory({
                   {/* Country Name + Interactive Arrow */}
                   <Link
                     href={`/opportunities?country=${encodeURIComponent(c.name)}`}
+                    tabIndex={isClone ? -1 : undefined}
                     className="mt-2.5 flex items-center justify-between gap-1.5 no-underline"
                   >
                     <h3 className="font-['Poppins',sans-serif] text-[0.95rem] font-bold text-[#061B36] transition-colors group-hover:text-[#C8943E] dark:text-white line-clamp-1">
@@ -991,6 +991,7 @@ export default function CountryDirectory({
                     {citiesArray.length > 0 && (
                       <button
                         type="button"
+                        tabIndex={isClone ? -1 : undefined}
                         aria-expanded={isLocationsOpen}
                         onClick={() => setOpenLocationCC(isLocationsOpen ? null : c.cc)}
                         className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
@@ -1008,8 +1009,8 @@ export default function CountryDirectory({
                       </button>
                     )}
 
-                    {/* Floating Dropdown Popover (does not increase card height) */}
-                    {isLocationsOpen && (
+                    {/* Floating Dropdown Popover on desktop (mobile renders below marquee to avoid clipping) */}
+                    {!isMobileMarquee && isLocationsOpen && (
                       <div className="absolute left-0 right-0 top-full z-40 mt-2 rounded-2xl border border-[#D6952F]/50 bg-white p-3 shadow-[0_18px_40px_-12px_rgba(6,27,54,0.28)] dark:border-[#D6952F]/40 dark:bg-[#081B33]">
                         <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#E9E5DC] pb-1.5 dark:border-white/10">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-[#B37517] dark:text-[#F0C27B]">
@@ -1059,20 +1060,107 @@ export default function CountryDirectory({
                   </span>
                   <Link
                     href={`/opportunities?country=${encodeURIComponent(c.name)}`}
+                    tabIndex={isClone ? -1 : undefined}
                     className="inline-flex items-center gap-0.5 text-[#C8943E] transition-all hover:translate-x-0.5 no-underline"
                   >
                     View <HiArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
               </div>
-              </ScrollReveal>
             );
-          })}
-        </div>
+          };
 
-        {/* View All / Show Less Toggle Button */}
+          const openMobileCountry = openLocationCC
+            ? sortedTiles.find((c) => c.cc === openLocationCC) ?? null
+            : null;
+          const openMobileCities = openMobileCountry ? Array.from(openMobileCountry.cities) : [];
+
+          return (
+            <>
+              <div className="md:hidden mt-7">
+                <MobileInfiniteCarousel
+                  items={sortedTiles}
+                  getKey={(c) => c.cc || c.name}
+                  durationSeconds={Math.max(18, sortedTiles.length * 4.5)}
+                  forcePaused={Boolean(openLocationCC)}
+                  className="-mx-4 sm:-mx-5"
+                  itemClassName="w-[278px] shrink-0 pr-4 flex"
+                  ariaLabel="Global country opportunity hubs"
+                  renderItem={(c, _idx, isClone) =>
+                    renderCountryCard(c, { isMobileMarquee: true, isClone })
+                  }
+                />
+
+                {openMobileCountry && openMobileCities.length > 0 && (
+                  <div
+                    data-country-location-dropdown
+                    className="mt-3 rounded-2xl border border-[#D6952F]/50 bg-white p-3.5 shadow-[0_14px_34px_-12px_rgba(6,27,54,0.22)] dark:border-[#D6952F]/40 dark:bg-[#081B33]"
+                  >
+                    <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[#E9E5DC] pb-2 dark:border-white/10">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#B37517] dark:text-[#F0C27B]">
+                        Exact Locations in {openMobileCountry.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setOpenLocationCC(null)}
+                        className="text-[11px] font-bold text-[#8C9AC0] hover:text-[#061B36] dark:hover:text-white cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto pr-0.5">
+                      {openMobileCities
+                        .slice()
+                        .sort(
+                          (a, b) =>
+                            (openMobileCountry.cityCounts[b] || 0) -
+                            (openMobileCountry.cityCounts[a] || 0),
+                        )
+                        .map((city) => {
+                          const cityCount = openMobileCountry.cityCounts[city] || 0;
+                          return (
+                            <Link
+                              key={city}
+                              href={`/opportunities?country=${encodeURIComponent(openMobileCountry.name)}&search=${encodeURIComponent(city)}`}
+                              onClick={() => setOpenLocationCC(null)}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#E9E5DC] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-semibold text-[#061B36] transition hover:border-[#D6952F] hover:bg-[#D6952F]/15 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:border-[#D6952F]"
+                            >
+                              <HiMapPin className="h-3 w-3 shrink-0 text-[#D6952F]" />
+                              <span>{city}</span>
+                              {cityCount > 0 && (
+                                <span className="rounded-full bg-[#061B36] px-1.5 py-0.2 text-[10px] font-extrabold text-[#F0C27B]">
+                                  {cityCount}
+                                </span>
+                              )}
+                            </Link>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div
+                className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-4 mt-7"
+                id="countryGrid"
+              >
+                {visibleTiles.map((c, idx) => (
+                  <ScrollReveal
+                    key={c.name}
+                    delay={(idx % 3) * 80}
+                    className={`h-full ${openLocationCC === c.cc ? 'relative z-30' : ''}`}
+                  >
+                    {renderCountryCard(c)}
+                  </ScrollReveal>
+                ))}
+              </div>
+            </>
+          );
+        })()}
+
+        {/* View All / Show Less Toggle Button (Desktop Grid) */}
         {sortedTiles.length > 6 && (
-          <div className="mt-8 flex flex-col items-center justify-center gap-2">
+          <div className="mt-8 hidden md:flex flex-col items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setShowAll((prev) => !prev)}

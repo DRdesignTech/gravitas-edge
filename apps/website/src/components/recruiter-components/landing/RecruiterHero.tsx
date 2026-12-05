@@ -11,6 +11,7 @@ import {
   HiShieldCheck,
   HiSparkles,
 } from 'react-icons/hi2';
+import { RecruiterLoginCard } from './RecruiterLoginCard';
 
 interface RecruiterHeroProps {
   onStartPosting: () => void;
@@ -266,7 +267,7 @@ export function RecruiterHero({ onStartPosting, onExploreCountries }: RecruiterH
             className="pointer-events-none absolute inset-0 z-[-1] hidden min-[901px]:block"
             style={{
               background:
-                'linear-gradient(90deg, #061B36 0%, #061B36 42%, rgba(6,27,54,0.88) 55%, rgba(6,27,54,0.38) 74%, rgba(6,27,54,0.08) 100%), linear-gradient(0deg, rgba(6,27,54,0.75), rgba(6,27,54,0) 40%)',
+                'linear-gradient(90deg, #061B36 0%, #061B36 40%, rgba(6,27,54,0.88) 56%, rgba(6,27,54,0.58) 76%, rgba(6,27,54,0.44) 100%), linear-gradient(0deg, rgba(6,27,54,0.75), rgba(6,27,54,0) 40%)',
             }}
           />
 
@@ -282,158 +283,168 @@ export function RecruiterHero({ onStartPosting, onExploreCountries }: RecruiterH
 
         {/* Main Aligned Container */}
         <div className="relative z-10 mx-auto w-full max-w-[1320px] px-4 sm:px-5">
-          {/* Category Slide Navigation Pills */}
-          <div
-            ref={tabsContainerRef}
-            className="relative flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 mb-4 overflow-x-auto pb-1 sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {RECRUITER_SLIDES.map((s, idx) => (
-              <button
-                key={s.id}
-                ref={(el) => {
-                  tabRefs.current[idx] = el;
-                }}
-                type="button"
-                onClick={() => handleTabClick(idx)}
-                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] sm:text-[0.72rem] font-bold tracking-wider uppercase transition-all cursor-pointer ${
-                  idx === currentSlideIndex
-                    ? 'bg-[#D6952F] text-[#061B36] shadow-[0_4px_12px_rgba(214,149,47,0.35)]'
-                    : 'bg-white/10 hover:bg-white/20 text-[#C9D3EA] border border-white/10'
-                }`}
+          <div className="grid grid-cols-1 lg:grid-cols-12 lg:items-center gap-8 lg:gap-10">
+            {/* Left Column: Recruiter Hero Carousel & Corridor Metrics */}
+            <div className="lg:col-span-7 min-w-0">
+              {/* Category Slide Navigation Pills */}
+              <div
+                ref={tabsContainerRef}
+                className="relative flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 mb-4 overflow-x-auto pb-1 sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
               >
-                <span>{s.topic}</span>
-              </button>
-            ))}
-          </div>
+                {RECRUITER_SLIDES.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    ref={(el) => {
+                      tabRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    onClick={() => handleTabClick(idx)}
+                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] sm:text-[0.72rem] font-bold tracking-wider uppercase transition-all cursor-pointer ${
+                      idx === currentSlideIndex
+                        ? 'bg-[#D6952F] text-[#061B36] shadow-[0_4px_12px_rgba(214,149,47,0.35)]'
+                        : 'bg-white/10 hover:bg-white/20 text-[#C9D3EA] border border-white/10'
+                    }`}
+                  >
+                    <span>{s.topic}</span>
+                  </button>
+                ))}
+              </div>
 
-          {/* Stable Fixed-Height Slide Grid Stack */}
-          <div className="grid">
-            {RECRUITER_SLIDES.map((s, idx) => {
-              const isActive = idx === currentSlideIndex;
-              return (
-                <div
-                  key={isActive ? `${s.id}-active` : s.id}
-                  aria-hidden={!isActive}
-                  className={`col-start-1 row-start-1 max-w-3xl text-left ${
-                    isActive
-                      ? 'hero-slide-scroll relative z-10'
-                      : 'invisible opacity-0 pointer-events-none select-none'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 mb-2 sm:mb-2.5">
-                    {s.badgeIcon}
-                    <span className="text-[10.5px] sm:text-[0.78rem] font-bold tracking-[0.14em] uppercase text-[#F0C27B]">
-                      {s.badge}
-                    </span>
-                  </div>
-
-                  <h1 className="text-white font-bold tracking-[-0.02em] leading-[1.14] text-[1.85rem] sm:text-[clamp(2.2rem,4.7vw,3.55rem)]">
-                    {s.titleLeading}{' '}
-                    <em className="not-italic text-[#D6952F]">{s.titleHighlight}</em>
-                  </h1>
-
-                  <p className="text-[#C9D3EA] text-sm sm:text-[1.08rem] leading-[1.58] max-w-[640px] mt-3 sm:mt-4 mb-5">
-                    {s.subtitle}
-                  </p>
-
-                  {/* 3 Quick Highlight Chips */}
-                  <div className="hidden sm:grid sm:grid-cols-3 gap-2.5 max-w-[740px] mb-6">
-                    {s.bulletPoints.map((point) => (
-                      <div
-                        key={point}
-                        className="flex items-center gap-2 bg-white/[0.08] backdrop-blur-sm border border-white/15 rounded-lg px-3 py-2 text-[0.79rem] text-slate-100"
-                      >
-                        <span className="text-[#D6952F] font-bold">✓</span>
-                        <span className="leading-snug">{point}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Primary & Secondary Action CTAs (with Home/Vendor shine effect) */}
-          <div className="mt-2 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
-            <button
-              type="button"
-              onClick={() => scrollToTarget(slide.ctaPrimary.action)}
-              className="relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-b from-[#D3A24C] to-[#B8832F] px-6 py-3.5 text-sm sm:text-[0.95rem] font-bold text-[#061B36] shadow-[0_12px_30px_-12px_rgba(200,148,62,0.75)] ring-1 ring-inset ring-white/20 transition-all duration-300 [@media(hover:hover)]:lg:hover:-translate-y-0.5 hover:from-[#DBAA55] hover:to-[#C08A32] cursor-pointer"
-            >
-              <span>{slide.ctaPrimary.label}</span>
-              <span
-                aria-hidden="true"
-                className="btn-shine absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent"
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => scrollToTarget(slide.ctaSecondary.action)}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 bg-white/[0.06] px-6 py-3.5 text-sm sm:text-[0.95rem] font-bold text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/[0.12] cursor-pointer"
-            >
-              <span>{slide.ctaSecondary.label}</span>
-            </button>
-
-            <Link
-              href="/recruitment-vendor"
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-[#F0C27B] hover:underline no-underline"
-            >
-              <span>Agency Empanelment &amp; RFPs →</span>
-            </Link>
-          </div>
-
-          {/* Signature Mint Metric Strip */}
-          <div className="grid grid-cols-3 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-8 mt-6 sm:mt-8">
-            <div>
-              <b className="block text-xl sm:text-[1.75rem] text-[#86EFAC] font-bold font-sans leading-tight">
-                ₹0 / $0
-              </b>
-              <span className="text-[#AEB9D6] text-[11px] sm:text-[0.82rem] leading-tight block">
-                no subscription needed
-              </span>
-            </div>
-            <div>
-              <b className="block text-xl sm:text-[1.75rem] text-[#86EFAC] font-bold font-sans leading-tight">
-                6 Vaults
-              </b>
-              <span className="text-[#AEB9D6] text-[11px] sm:text-[0.82rem] leading-tight block">
-                segmented by seniority
-              </span>
-            </div>
-            <div>
-              <b className="block text-xl sm:text-[1.75rem] text-[#86EFAC] font-bold font-sans leading-tight">
-                24+
-              </b>
-              <span className="text-[#AEB9D6] text-[11px] sm:text-[0.82rem] leading-tight block">
-                active global hubs
-              </span>
-            </div>
-          </div>
-
-          {/* Global Corridor Marquee Strip (aligned with Home Hero) */}
-          <div className="mt-5 overflow-hidden py-1 max-w-full [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-20px),transparent)]">
-            <div className="flex w-max items-center animate-country-marquee">
-              {[0, 1].map((copyIdx) => (
-                <div
-                  key={copyIdx}
-                  aria-hidden={copyIdx === 1}
-                  className="flex shrink-0 items-center gap-2 pr-2"
-                >
-                  {CORRIDOR_MARQUEE.map((country) => (
-                    <button
-                      key={`${copyIdx}-${country}`}
-                      type="button"
-                      tabIndex={copyIdx === 1 ? -1 : undefined}
-                      onClick={onExploreCountries}
-                      className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 bg-[rgba(34,197,94,0.14)] hover:bg-white/[0.18] border border-[rgba(134,239,172,0.5)] text-white rounded-full py-1 px-3 text-xs font-semibold transition-colors cursor-pointer"
+              {/* Stable Fixed-Height Slide Grid Stack */}
+              <div className="grid">
+                {RECRUITER_SLIDES.map((s, idx) => {
+                  const isActive = idx === currentSlideIndex;
+                  return (
+                    <div
+                      key={isActive ? `${s.id}-active` : s.id}
+                      aria-hidden={!isActive}
+                      className={`col-start-1 row-start-1 max-w-3xl text-left ${
+                        isActive
+                          ? 'hero-slide-scroll relative z-10'
+                          : 'invisible opacity-0 pointer-events-none select-none'
+                      }`}
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#86EFAC]" />
-                      <span>{country}</span>
-                    </button>
+                      <div className="flex items-center gap-2 mb-2 sm:mb-2.5">
+                        {s.badgeIcon}
+                        <span className="text-[10.5px] sm:text-[0.78rem] font-bold tracking-[0.14em] uppercase text-[#F0C27B]">
+                          {s.badge}
+                        </span>
+                      </div>
+
+                      <h1 className="text-white font-bold tracking-[-0.02em] leading-[1.14] text-[1.85rem] sm:text-[clamp(2.1rem,3.6vw,3.15rem)]">
+                        {s.titleLeading}{' '}
+                        <em className="not-italic text-[#D6952F]">{s.titleHighlight}</em>
+                      </h1>
+
+                      <p className="text-[#C9D3EA] text-sm sm:text-[1.03rem] leading-[1.58] max-w-[620px] mt-3 sm:mt-4 mb-5">
+                        {s.subtitle}
+                      </p>
+
+                      {/* 3 Quick Highlight Chips */}
+                      <div className="hidden sm:grid sm:grid-cols-3 gap-2.5 max-w-[700px] mb-6">
+                        {s.bulletPoints.map((point) => (
+                          <div
+                            key={point}
+                            className="flex items-center gap-2 bg-white/[0.08] backdrop-blur-sm border border-white/15 rounded-lg px-3 py-2 text-[0.79rem] text-slate-100"
+                          >
+                            <span className="text-[#D6952F] font-bold">✓</span>
+                            <span className="leading-snug">{point}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Primary & Secondary Action CTAs (with Home/Vendor shine effect) */}
+              <div className="mt-2 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => scrollToTarget(slide.ctaPrimary.action)}
+                  className="relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-b from-[#D3A24C] to-[#B8832F] px-6 py-3.5 text-sm sm:text-[0.95rem] font-bold text-[#061B36] shadow-[0_12px_30px_-12px_rgba(200,148,62,0.75)] ring-1 ring-inset ring-white/20 transition-all duration-300 [@media(hover:hover)]:lg:hover:-translate-y-0.5 hover:from-[#DBAA55] hover:to-[#C08A32] cursor-pointer"
+                >
+                  <span>{slide.ctaPrimary.label}</span>
+                  <span
+                    aria-hidden="true"
+                    className="btn-shine absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => scrollToTarget(slide.ctaSecondary.action)}
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 bg-white/[0.06] px-6 py-3.5 text-sm sm:text-[0.95rem] font-bold text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/[0.12] cursor-pointer"
+                >
+                  <span>{slide.ctaSecondary.label}</span>
+                </button>
+
+                <Link
+                  href="/recruitment-vendor"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-[#F0C27B] hover:underline no-underline"
+                >
+                  <span>Agency Empanelment &amp; RFPs →</span>
+                </Link>
+              </div>
+
+              {/* Signature Mint Metric Strip */}
+              <div className="grid grid-cols-3 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-8 mt-6 sm:mt-8">
+                <div>
+                  <b className="block text-xl sm:text-[1.75rem] text-[#86EFAC] font-bold font-sans leading-tight">
+                    ₹0 / $0
+                  </b>
+                  <span className="text-[#AEB9D6] text-[11px] sm:text-[0.82rem] leading-tight block">
+                    no subscription needed
+                  </span>
+                </div>
+                <div>
+                  <b className="block text-xl sm:text-[1.75rem] text-[#86EFAC] font-bold font-sans leading-tight">
+                    6 Vaults
+                  </b>
+                  <span className="text-[#AEB9D6] text-[11px] sm:text-[0.82rem] leading-tight block">
+                    segmented by seniority
+                  </span>
+                </div>
+                <div>
+                  <b className="block text-xl sm:text-[1.75rem] text-[#86EFAC] font-bold font-sans leading-tight">
+                    24+
+                  </b>
+                  <span className="text-[#AEB9D6] text-[11px] sm:text-[0.82rem] leading-tight block">
+                    active global hubs
+                  </span>
+                </div>
+              </div>
+
+              {/* Global Corridor Marquee Strip (aligned with Home Hero) */}
+              <div className="mt-5 overflow-hidden py-1 max-w-full [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-20px),transparent)]">
+                <div className="flex w-max items-center animate-country-marquee">
+                  {[0, 1].map((copyIdx) => (
+                    <div
+                      key={copyIdx}
+                      aria-hidden={copyIdx === 1}
+                      className="flex shrink-0 items-center gap-2 pr-2"
+                    >
+                      {CORRIDOR_MARQUEE.map((country) => (
+                        <button
+                          key={`${copyIdx}-${country}`}
+                          type="button"
+                          tabIndex={copyIdx === 1 ? -1 : undefined}
+                          onClick={onExploreCountries}
+                          className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 bg-[rgba(34,197,94,0.14)] hover:bg-white/[0.18] border border-[rgba(134,239,172,0.5)] text-white rounded-full py-1 px-3 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#86EFAC]" />
+                          <span>{country}</span>
+                        </button>
+                      ))}
+                    </div>
                   ))}
                 </div>
-              ))}
+              </div>
+            </div>
+
+            {/* Right Column: Recruiter-Only Login Form */}
+            <div className="lg:col-span-5 w-full max-w-[460px] mx-auto lg:max-w-none">
+              <RecruiterLoginCard onStartPosting={onStartPosting} />
             </div>
           </div>
         </div>

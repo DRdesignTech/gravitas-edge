@@ -9,6 +9,7 @@ import { fetchOpportunities, fetchVaultOpportunityCounts } from '@/lib/services'
 import Eyebrow from './Eyebrow';
 import ScrollReveal from './ScrollReveal';
 import PreviewOpportunityCard3D from './PreviewOpportunityCard3D';
+import MobileInfiniteCarousel from './MobileInfiniteCarousel';
 import {
   HiBriefcase,
   HiBuildingOffice2,
@@ -112,107 +113,115 @@ const ROI_CARDS = [
     badge: 'All-in-One Access',
     title: 'One Platform, Multiple Opportunities',
     description:
-      'Access curated leadership, specialist, and executive roles across industries and seniority bands from one unified platform—no need to juggle scattered job boards or agencies.',
+      'Access curated specialist, leadership, and executive roles across industries in one unified platform.',
   },
   {
     icon: <HiGlobeAlt className="h-5 w-5" aria-hidden="true" />,
     badge: '24+ Countries',
     title: 'Single Plan, Multi-Country Access',
     description:
-      'One transparent career vault access tier unlocks all active London (£80k–£200k), UAE (AED 35k–80k/mo tax-free), and global opportunities simultaneously without separate fees.',
+      'One transparent tier unlocks London (£80k–£200k), UAE (AED 35k–80k/mo tax-free), and global roles together.',
   },
   {
     icon: <HiCursorArrowRays className="h-5 w-5" aria-hidden="true" />,
     badge: '0 ATS Filters',
     title: 'Direct Hiring Executive Contact',
     description:
-      'Skip dead-end portal queues and ATS keyword filters. Receive direct corporate email addresses and unmasked pathways to decision-makers.',
+      'Skip ATS filters and portal queues with direct corporate emails and hiring-manager contacts.',
   },
 ];
 
 function RoiCard3D({
   card,
   delay = 0,
+  skipReveal = false,
 }: {
   card: (typeof ROI_CARDS)[number];
   delay?: number;
+  skipReveal?: boolean;
 }) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, mx: 50, my: 50, hovering: false });
 
-  return (
-    <ScrollReveal delay={delay} className="h-full">
+  const inner = (
+    <div
+      className="group relative h-full w-full select-none"
+      style={{ perspective: '1000px' }}
+      onMouseMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width;
+        const py = (e.clientY - rect.top) / rect.height;
+        setTilt({
+          rx: (0.5 - py) * 14,
+          ry: (px - 0.5) * 14,
+          mx: px * 100,
+          my: py * 100,
+          hovering: true,
+        });
+      }}
+      onMouseLeave={() => setTilt({ rx: 0, ry: 0, mx: 50, my: 50, hovering: false })}
+    >
       <div
-        className="group relative h-full select-none"
-        style={{ perspective: '1000px' }}
-        onMouseMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          const px = (e.clientX - rect.left) / rect.width;
-          const py = (e.clientY - rect.top) / rect.height;
-          setTilt({
-            rx: (0.5 - py) * 14,
-            ry: (px - 0.5) * 14,
-            mx: px * 100,
-            my: py * 100,
-            hovering: true,
-          });
+        className="relative flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.06] p-5 text-left backdrop-blur-md transition-colors duration-300 group-hover:border-[#D6952F]/60 group-hover:bg-white/[0.09] group-hover:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.65)]"
+        style={{
+          transformStyle: 'preserve-3d',
+          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(${
+            tilt.hovering ? 1.025 : 1
+          })`,
+          transition: tilt.hovering
+            ? 'transform 110ms ease-out, border-color 300ms, background-color 300ms, box-shadow 300ms'
+            : 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1), border-color 300ms, background-color 300ms, box-shadow 300ms',
         }}
-        onMouseLeave={() => setTilt({ rx: 0, ry: 0, mx: 50, my: 50, hovering: false })}
       >
+        {/* Cursor-following gold 3D spotlight */}
         <div
-          className="relative flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-white/[0.06] p-5 text-left backdrop-blur-md transition-colors duration-300 group-hover:border-[#D6952F]/60 group-hover:bg-white/[0.09] group-hover:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.65)]"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300"
           style={{
-            transformStyle: 'preserve-3d',
-            transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(${
-              tilt.hovering ? 1.025 : 1
-            })`,
-            transition: tilt.hovering
-              ? 'transform 110ms ease-out, border-color 300ms, background-color 300ms, box-shadow 300ms'
-              : 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1), border-color 300ms, background-color 300ms, box-shadow 300ms',
+            opacity: tilt.hovering ? 1 : 0,
+            background: `radial-gradient(260px circle at ${tilt.mx}% ${tilt.my}%, rgba(214, 149, 47, 0.22), transparent 70%)`,
           }}
-        >
-          {/* Cursor-following gold 3D spotlight */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300"
-            style={{
-              opacity: tilt.hovering ? 1 : 0,
-              background: `radial-gradient(260px circle at ${tilt.mx}% ${tilt.my}%, rgba(214, 149, 47, 0.22), transparent 70%)`,
-            }}
-          />
+        />
 
-          <div style={{ transformStyle: 'preserve-3d' }}>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#D6952F]/30 bg-[#D6952F]/15 text-[#F0C27B] shadow-sm transition-transform duration-300 group-hover:scale-110"
-                style={{ transform: 'translateZ(30px)' }}
-              >
-                {card.icon}
-              </div>
-
-              <span
-                className="inline-flex items-center rounded-full border border-[#D6952F]/35 bg-[#D6952F]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F0C27B] opacity-75 transition-all duration-300 group-hover:opacity-100"
-                style={{ transform: 'translateZ(24px)' }}
-              >
-                {card.badge}
-              </span>
+        <div style={{ transformStyle: 'preserve-3d' }}>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#D6952F]/30 bg-[#D6952F]/15 text-[#F0C27B] shadow-sm transition-transform duration-300 group-hover:scale-110"
+              style={{ transform: 'translateZ(30px)' }}
+            >
+              {card.icon}
             </div>
 
-            <h4
-              className="mb-1.5 text-base font-bold text-white transition-colors group-hover:text-[#F6D58A]"
-              style={{ transform: 'translateZ(20px)' }}
+            <span
+              className="inline-flex items-center rounded-full border border-[#D6952F]/35 bg-[#D6952F]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F0C27B] opacity-75 transition-all duration-300 group-hover:opacity-100"
+              style={{ transform: 'translateZ(24px)' }}
             >
-              {card.title}
-            </h4>
-
-            <p
-              className="text-xs leading-relaxed text-[#C9D3EA]"
-              style={{ transform: 'translateZ(12px)' }}
-            >
-              {card.description}
-            </p>
+              {card.badge}
+            </span>
           </div>
+
+          <h4
+            className="mb-1.5 text-base font-bold text-white transition-colors group-hover:text-[#F6D58A]"
+            style={{ transform: 'translateZ(20px)' }}
+          >
+            {card.title}
+          </h4>
+
+          <p
+            className="text-xs leading-relaxed text-[#C9D3EA]"
+            style={{ transform: 'translateZ(12px)' }}
+          >
+            {card.description}
+          </p>
         </div>
       </div>
+    </div>
+  );
+
+  if (skipReveal) return inner;
+
+  return (
+    <ScrollReveal delay={delay} className="h-full">
+      {inner}
     </ScrollReveal>
   );
 }
@@ -541,7 +550,8 @@ export default function LiveFreePreview({
             Explore &amp; Search Opportunities
           </h2>
           <p className="text-[#5B6479] dark:text-[#93A3BE] text-[1.05rem] max-w-[660px] mx-auto leading-[1.55]">
-            Search any live role across our career vaults by title, location, salary, or experience. Select a vault stat card below to filter instantly.
+            Search live roles by title, location, pay, or experience—click any vault card below to
+            filter.
           </p>
         </ScrollReveal>
 
@@ -1008,11 +1018,23 @@ export default function LiveFreePreview({
               Why Executives Choose Gravitas Edge Over Traditional Recruiters
             </h3>
             <p className="mt-2 text-sm text-[#C9D3EA]">
-              Direct unmediated pathways to hiring managers across London, the UAE, and global markets — with zero third-party commissions.
+              Direct pathways to hiring managers across London, UAE, and global markets — zero agency
+              commissions.
             </p>
           </div>
 
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-5">
+          <MobileInfiniteCarousel
+            items={ROI_CARDS}
+            getKey={(card) => card.title}
+            durationSeconds={20}
+            className="relative z-10 md:hidden -mx-6 sm:-mx-10"
+            itemClassName="w-[286px] shrink-0 pr-4 flex"
+            edgeFadeClassName="from-[#061B36]"
+            ariaLabel="Executive value proposition highlights"
+            renderItem={(card) => <RoiCard3D card={card} skipReveal />}
+          />
+
+          <div className="relative z-10 hidden md:grid md:grid-cols-3 gap-5">
             {ROI_CARDS.map((card, idx) => (
               <RoiCard3D key={card.title} card={card} delay={idx * 90} />
             ))}

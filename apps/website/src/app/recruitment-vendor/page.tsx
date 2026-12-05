@@ -24,6 +24,7 @@ import {
 } from '@/components/cards';
 import Eyebrow from '@/components/marketing/Eyebrow';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
+import MobileInfiniteCarousel from '@/components/marketing/MobileInfiniteCarousel';
 import VendorHeroCarousel from '@/components/marketing/VendorHeroCarousel';
 import {
   VendorServicesSection,
@@ -42,11 +43,11 @@ const VIEW_KEY = 'rva-preview-view';
 
 /** Category blurb keyed by the canonical RVA category value (labels come from the API). */
 const CATEGORY_BLURBS: Record<string, string> = {
-  VENDOR_ENABLEMENT: 'Vendor registration, empanelment and partner onboarding opportunities.',
-  RFP_EOI_RFQ: 'Requests for proposal, expressions of interest and tender opportunities.',
-  STAFFING_RPO: 'Staffing, RPO and contingent workforce partnership requirements.',
-  EXECUTIVE_SEARCH: 'Executive search, leadership and C-suite mandates.',
-  OTHER: 'Other recruitment and talent partnership opportunities.',
+  VENDOR_ENABLEMENT: 'Vendor registration and corporate empanelment drives.',
+  RFP_EOI_RFQ: 'Corporate RFPs, EOIs, and staffing tenders.',
+  STAFFING_RPO: 'Staffing, RPO, and contingent workforce mandates.',
+  EXECUTIVE_SEARCH: 'Executive search, leadership, and CXO mandates.',
+  OTHER: 'Additional recruitment and talent partnerships.',
 };
 
 /** Primary categories shown in the "key areas" grid (OTHER is excluded by design). */
@@ -374,14 +375,43 @@ export default function RecruitmentVendorPage() {
         scrollToId={scrollToId}
       />
 
-      {/* Bottom feature strip — navy bar with gold outline icons. */}
+      {/* Bottom feature strip — mobile continuous circular carousel + desktop 4-column grid */}
       <div className="relative z-10 border-t border-[#C8943E]/20 bg-[#061B36]">
-        <div className="mx-auto grid w-full max-w-[1320px] grid-cols-2 divide-x divide-white/10 px-2 py-3 sm:grid-cols-4 sm:px-6 sm:py-5 lg:px-8">
+        <MobileInfiniteCarousel
+          items={HERO_FEATURES}
+          getKey={(f) => f.label}
+          durationSeconds={14}
+          className="sm:hidden py-3.5"
+          itemClassName="shrink-0 flex items-stretch"
+          edgeFadeClassName="from-[#061B36]"
+          ariaLabel="Recruitment vendor platform highlights"
+          renderItem={(feature) => (
+            <div className="flex items-center gap-2.5 border-r border-white/10 px-6 py-0.5 text-left">
+              <svg
+                className="h-5 w-5 shrink-0 text-[#C8943E]"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.7}
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                {feature.paths.map((d) => (
+                  <path key={d} strokeLinecap="round" strokeLinejoin="round" d={d} />
+                ))}
+              </svg>
+              <span className="whitespace-nowrap text-xs font-medium leading-tight text-white/90">
+                {feature.label}
+              </span>
+            </div>
+          )}
+        />
+
+        <div className="mx-auto hidden w-full max-w-[1320px] sm:grid sm:grid-cols-4 divide-x divide-white/10 px-6 py-5 lg:px-8">
           {HERO_FEATURES.map((feature, idx) => (
             <ScrollReveal
               key={feature.label}
               delay={idx * 80}
-              className="flex flex-col items-center gap-1.5 px-1.5 text-center sm:gap-2"
+              className="flex flex-col items-center gap-2 px-1.5 text-center"
             >
               <svg
                 className="h-6 w-6 text-[#C8943E]"
@@ -395,7 +425,7 @@ export default function RecruitmentVendorPage() {
                   <path key={d} strokeLinecap="round" strokeLinejoin="round" d={d} />
                 ))}
               </svg>
-              <span className="text-[11px] font-medium leading-tight text-white/90 sm:text-sm">
+              <span className="text-sm font-medium leading-tight text-white/90">
                 {feature.label}
               </span>
             </ScrollReveal>
@@ -430,7 +460,7 @@ export default function RecruitmentVendorPage() {
                 Opportunities Across Key Areas
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-content-muted">
-                The vault is organised by the types of partnerships companies are looking to build.
+                Organized by the recruitment partnerships companies are actively seeking.
               </p>
             </ScrollReveal>
 
@@ -530,8 +560,8 @@ export default function RecruitmentVendorPage() {
                 Explore Recent Opportunities
               </h2>
               <p className="mt-2 text-sm text-content-muted sm:text-base">
-                A preview of recently published opportunities. Commercial and contact details are
-                masked until you subscribe.
+                Preview live opportunities — commercial and contact details unlock when you
+                subscribe.
               </p>
             </ScrollReveal>
 
@@ -608,8 +638,7 @@ export default function RecruitmentVendorPage() {
                         )}
                       </div>
                       <p className="text-center text-xs text-content-muted">
-                        You can search anything — try multiple keywords like opportunity type,
-                        organisation, industry, geography, or Job ID
+                        Search by keyword, type, company, sector, location, or Job ID
                       </p>
                       <button
                         type="submit"
@@ -714,8 +743,7 @@ export default function RecruitmentVendorPage() {
             <ScrollReveal delay={100}>
               <div className="mt-10 flex flex-col items-start gap-2 rounded-2xl border border-line bg-surface-muted px-5 py-4 text-sm text-content-muted dark:bg-surface/60 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <p>
-                  Full commercial and contact details become available with a Recruitment Vendor
-                  Access plan.
+                  Unlock commercial and contact details with a Recruitment Vendor Access plan.
                 </p>
                 <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1">
                   <button
@@ -754,8 +782,7 @@ export default function RecruitmentVendorPage() {
                 Choose Your Access Plan
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-content-muted">
-                Full access to all Recruitment Vendor Access opportunities for the duration of your
-                plan.
+                Full access to all Recruitment Vendor opportunities throughout your plan.
               </p>
             </ScrollReveal>
 
@@ -819,10 +846,10 @@ export default function RecruitmentVendorPage() {
       {/* ══════════════════════════════════════════════════════════════ */}
       {/* 6. FINAL CTA BANNER (COMPACT EXECUTIVE DESIGN)                  */}
       {/* ══════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-surface-muted py-8 sm:py-12 border-t border-line">
-        <div className="mx-auto max-w-[1320px] px-5">
+      <section className="relative overflow-hidden bg-surface-muted py-5 sm:py-12 border-t border-line">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-5">
           <ScrollReveal direction="scale">
-            <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-b from-[#061B36] via-[#092244] to-[#041226] text-white shadow-xl border border-[#D6952F]/25 px-5 py-7 sm:px-10 sm:py-9 text-center">
+            <div className="relative overflow-hidden rounded-2xl sm:rounded-[1.75rem] bg-gradient-to-b from-[#061B36] via-[#092244] to-[#041226] text-white shadow-xl border border-[#D6952F]/25 px-4 py-5 sm:px-10 sm:py-9 text-center">
               {/* Ambient luxury lighting */}
               <div
                 aria-hidden="true"
@@ -834,53 +861,53 @@ export default function RecruitmentVendorPage() {
               />
 
               <div className="relative z-10 mx-auto max-w-2xl">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase bg-[#D6952F]/15 text-[#F0C27B] border border-[#D6952F]/35 shadow-sm mb-3">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold tracking-widest uppercase bg-[#D6952F]/15 text-[#F0C27B] border border-[#D6952F]/35 shadow-sm mb-2 sm:mb-3">
                   <span className="text-[#D6952F]">✦</span>
                   <span>Recruitment Partner Vault</span>
                 </span>
 
-                <h2 className="font-serif-heading text-2xl sm:text-3xl font-bold text-white tracking-tight leading-snug">
+                <h2 className="font-serif-heading text-lg sm:text-3xl font-bold text-white tracking-tight leading-snug">
                   Explore the Free Preview and see{' '}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#F0C27B] via-[#D6952F] to-[#E5A93C]">
                     current opportunities.
                   </span>
                 </h2>
 
-                <p className="mt-2 text-xs sm:text-sm text-[#C9D3EA] leading-relaxed max-w-xl mx-auto font-sans">
-                  Review verified corporate empanelment notices, commercial staffing tenders, and
-                  active vendor requirements before choosing your access plan.
+                <p className="mt-1.5 sm:mt-2 text-[11.5px] sm:text-sm text-[#C9D3EA] leading-relaxed max-w-xl mx-auto font-sans">
+                  Preview verified empanelment drives, staffing tenders, and active vendor mandates
+                  before choosing your plan.
                 </p>
 
                 {/* Action Buttons */}
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <div className="mt-3.5 sm:mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={() => scrollToId('free-preview')}
-                    className="inline-flex items-center justify-center gap-2 rounded-full py-2.5 px-6 font-bold text-sm bg-gradient-to-r from-[#D6952F] to-[#C08124] hover:from-[#E0A23D] hover:to-[#CF8F30] text-[#061B36] shadow-[0_8px_20px_-4px_rgba(214,149,47,0.5)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer border-0"
+                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full py-2 px-4 sm:py-2.5 sm:px-6 font-bold text-xs sm:text-sm bg-gradient-to-r from-[#D6952F] to-[#C08124] hover:from-[#E0A23D] hover:to-[#CF8F30] text-[#061B36] shadow-[0_8px_20px_-4px_rgba(214,149,47,0.5)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer border-0"
                   >
                     <span>Explore Free Opportunities</span>
-                    <span className="text-base leading-none font-bold">→</span>
+                    <span className="text-sm sm:text-base leading-none font-bold">→</span>
                   </button>
 
                   <Link
                     href="/contact"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 px-5 font-semibold text-sm text-white/95 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/35 backdrop-blur-sm transition-all no-underline cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-4 sm:py-2.5 sm:px-5 font-semibold text-xs sm:text-sm text-white/95 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/35 backdrop-blur-sm transition-all no-underline cursor-pointer"
                   >
                     Talk to us
                   </Link>
                 </div>
 
                 {/* Trust Indicators */}
-                <div className="mt-6 pt-5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
-                  <div className="flex items-center justify-center gap-1.5 text-xs text-[#D7DFEE]">
+                <div className="mt-4 pt-3.5 sm:mt-6 sm:pt-5 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 sm:grid sm:grid-cols-3 sm:gap-2.5 text-center">
+                  <div className="flex items-center justify-center gap-1 text-[10.5px] sm:text-xs text-[#D7DFEE]">
                     <span className="text-emerald-400 font-bold">✓</span>
                     <span>100% Verified Mandates</span>
                   </div>
-                  <div className="flex items-center justify-center gap-1.5 text-xs text-[#D7DFEE]">
+                  <div className="flex items-center justify-center gap-1 text-[10.5px] sm:text-xs text-[#D7DFEE]">
                     <span className="text-emerald-400 font-bold">✓</span>
                     <span>Direct Procurement Access</span>
                   </div>
-                  <div className="flex items-center justify-center gap-1.5 text-xs text-[#D7DFEE]">
+                  <div className="flex items-center justify-center gap-1 text-[10.5px] sm:text-xs text-[#D7DFEE]">
                     <span className="text-emerald-400 font-bold">✓</span>
                     <span>Zero Agency Commission</span>
                   </div>

@@ -139,10 +139,22 @@ export default function ChatbotWidget() {
   }, [messages, typing]);
 
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    // Avoid auto-opening the virtual keyboard on narrow mobile screens
+    if (window.innerWidth >= 640) {
       const t = window.setTimeout(() => inputRef.current?.focus(), 60);
-      return () => window.clearTimeout(t);
+      return () => {
+        window.removeEventListener('keydown', onKeyDown);
+        window.clearTimeout(t);
+      };
     }
+
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
   const nextId = () => idRef.current++;
@@ -290,14 +302,20 @@ export default function ChatbotWidget() {
   return (
     <>
       {open ? (
-        <div
-          className="fixed inset-x-4 bottom-4 z-[60] flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop dark:border-brand-800 dark:bg-surface-elevated sm:inset-auto sm:bottom-6 sm:right-6"
-          style={{ width: 'min(400px, calc(100vw - 2rem))', maxHeight: 'calc(100dvh - 2rem)' }}
-          role="dialog"
-          aria-label="Gravitas Edge AI Assistant"
-        >
-          {/* ── Header ─────────────────────────────────────────────── */}
-          <header className="relative flex items-center gap-3 bg-gradient-to-r from-[#061B36] via-[#0E2B52] to-[#1E3B68] px-4 py-3.5 text-white">
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-[59] bg-[#041122]/45 backdrop-blur-[2px] sm:hidden"
+          />
+          <div
+            className="fixed inset-x-2.5 bottom-2.5 z-[60] flex h-[min(78dvh,580px)] max-h-[calc(100dvh-1.25rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop dark:border-brand-800 dark:bg-surface-elevated sm:inset-auto sm:bottom-6 sm:right-6 sm:h-auto sm:w-[400px] sm:max-h-[calc(100dvh-3rem)]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Gravitas Edge AI Assistant"
+          >
+            {/* ── Header ─────────────────────────────────────────────── */}
+            <header className="relative flex shrink-0 items-center gap-2.5 sm:gap-3 bg-gradient-to-r from-[#061B36] via-[#0E2B52] to-[#1E3B68] px-3.5 py-3 sm:px-4 sm:py-3.5 text-white">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-[#D6952F]/20 blur-2xl"
@@ -354,7 +372,7 @@ export default function ChatbotWidget() {
           <div
             ref={scrollRef}
             aria-live="polite"
-            className="scrollbar-thin max-h-[calc(100dvh-14rem)] flex-1 overflow-y-auto bg-surface-muted/50 px-3 py-3 sm:h-[min(440px,calc(100dvh-15rem))] sm:max-h-none sm:flex-initial sm:px-4 sm:py-4 dark:bg-surface"
+            className="scrollbar-thin min-h-0 flex-1 overflow-y-auto bg-surface-muted/50 px-3 py-3 sm:h-[min(440px,calc(100dvh-15rem))] sm:flex-initial sm:px-4 sm:py-4 dark:bg-surface"
           >
             <div className="space-y-4">
               {messages.map((message) =>
@@ -425,7 +443,7 @@ export default function ChatbotWidget() {
           </div>
 
           {/* ── Suggestions + input ───────────────────────────────── */}
-          <div className="border-t border-line bg-surface dark:bg-surface-elevated">
+          <div className="shrink-0 border-t border-line bg-surface dark:bg-surface-elevated">
             {suggestions.length > 0 && (
               <div className="border-b border-line/60 px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
@@ -464,7 +482,7 @@ export default function ChatbotWidget() {
                 </div>
 
                 {showSuggestions && (
-                  <div className="scrollbar-thin mt-2 max-h-32 overflow-y-auto">
+                  <div className="scrollbar-thin mt-2 max-h-24 sm:max-h-32 overflow-y-auto">
                     <div className="flex flex-wrap gap-1.5">
                       {suggestions.map((suggestion) => {
                         if (suggestion.kind === 'topic') {
@@ -473,7 +491,7 @@ export default function ChatbotWidget() {
                               key={suggestion.topic.id}
                               type="button"
                               onClick={() => handleTopic(suggestion.topic)}
-                              className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-content-muted transition-colors hover:border-[#D6952F] hover:bg-[#FFF3D9]/40 hover:text-[#061B36] dark:hover:border-[#F0C27B] dark:hover:bg-[#1E3557] dark:hover:text-[#F0C27B]"
+                              className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11.5px] sm:text-xs font-medium text-content-muted transition-colors hover:border-[#D6952F] hover:bg-[#FFF3D9]/40 hover:text-[#061B36] dark:hover:border-[#F0C27B] dark:hover:bg-[#1E3557] dark:hover:text-[#F0C27B]"
                             >
                               <span className="truncate">{suggestion.topic.question}</span>
                             </button>
@@ -485,7 +503,7 @@ export default function ChatbotWidget() {
                               key={suggestion.text}
                               type="button"
                               onClick={() => handleCustomPrompt(suggestion.text)}
-                              className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#D6952F]/40 bg-[#FFF3D9]/20 px-3 py-1.5 text-xs font-medium text-[#061B36] transition-colors hover:border-[#D6952F] hover:bg-[#FFF3D9]/60 dark:border-[#F0C27B]/30 dark:bg-[#1E3557]/40 dark:text-[#F0C27B] dark:hover:bg-[#1E3557]"
+                              className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#D6952F]/40 bg-[#FFF3D9]/20 px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11.5px] sm:text-xs font-medium text-[#061B36] transition-colors hover:border-[#D6952F] hover:bg-[#FFF3D9]/60 dark:border-[#F0C27B]/30 dark:bg-[#1E3557]/40 dark:text-[#F0C27B] dark:hover:bg-[#1E3557]"
                             >
                               <span className="truncate">{suggestion.text}</span>
                             </button>
@@ -497,7 +515,7 @@ export default function ChatbotWidget() {
                               key="ask"
                               type="button"
                               onClick={handleAskOwn}
-                              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-dashed border-[#D6952F] bg-[#FFF3D9]/40 px-3 py-1.5 text-xs font-semibold text-[#8C5814] transition-colors hover:bg-[#FFF3D9] dark:border-[#F0C27B] dark:bg-[#1E3557] dark:text-[#F0C27B] dark:hover:bg-[#284570]"
+                              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-dashed border-[#D6952F] bg-[#FFF3D9]/40 px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11.5px] sm:text-xs font-semibold text-[#8C5814] transition-colors hover:bg-[#FFF3D9] dark:border-[#F0C27B] dark:bg-[#1E3557] dark:text-[#F0C27B] dark:hover:bg-[#284570]"
                             >
                               <svg
                                 className="h-3.5 w-3.5 shrink-0"
@@ -533,8 +551,17 @@ export default function ChatbotWidget() {
               </div>
             )}
 
-            <form onSubmit={handleSend} className="flex items-center gap-2 px-3 py-3">
-              <div className="relative flex-1">
+            {customMode && (
+              <p className="px-3.5 pt-2 text-[11px] font-medium text-[#C8842D] dark:text-[#F0C27B]">
+                ✍️ Ask anything — our AI advisor will assist you immediately.
+              </p>
+            )}
+
+            <form
+              onSubmit={handleSend}
+              className="flex items-center gap-2 px-3 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:py-3"
+            >
+              <div className="relative min-w-0 flex-1">
                 <input
                   ref={inputRef}
                   type="text"
@@ -542,13 +569,8 @@ export default function ChatbotWidget() {
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask about vaults, jobs, resume or pricing..."
                   aria-label="Type your question"
-                  className="h-11 w-full rounded-full border border-line bg-surface px-4 pr-4 text-[13px] text-content shadow-sm transition placeholder:font-medium placeholder:text-hint focus:border-[#061B36] focus:outline-none focus:ring-2 focus:ring-[#061B36]/20 dark:bg-surface dark:focus:border-[#D6952F]"
+                  className="h-11 w-full rounded-full border border-line bg-surface px-4 pr-4 text-base sm:text-[13px] text-content shadow-sm transition placeholder:text-[13px] placeholder:font-medium placeholder:text-hint focus:border-[#061B36] focus:outline-none focus:ring-2 focus:ring-[#061B36]/20 dark:bg-surface dark:focus:border-[#D6952F]"
                 />
-                {customMode && (
-                  <span className="pointer-events-none absolute -top-7 left-1 whitespace-nowrap text-[11px] font-medium text-[#C8842D] dark:text-[#F0C27B]">
-                    ✍️ Ask anything — our AI advisor will assist you immediately.
-                  </span>
-                )}
               </div>
               <button
                 type="submit"
@@ -584,6 +606,7 @@ export default function ChatbotWidget() {
             }
           `}</style>
         </div>
+        </>
       ) : (
         <div className={`fixed z-[60] flex flex-col items-end gap-3 ${launcherPosition}`}>
           <style>{`
@@ -633,12 +656,12 @@ export default function ChatbotWidget() {
             rel="noopener noreferrer"
             aria-label="Chat on WhatsApp"
             title="Chat on WhatsApp"
-            className="group relative flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2EE574] to-[#1DB954] text-white shadow-[0_12px_26px_-6px_rgba(37,211,102,0.55),inset_0_1px_1px_rgba(255,255,255,0.4)] transition-all duration-200 hover:scale-110 border-0"
+            className="group relative flex h-12 w-12 sm:h-[54px] sm:w-[54px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2EE574] to-[#1DB954] text-white shadow-[0_12px_26px_-6px_rgba(37,211,102,0.55),inset_0_1px_1px_rgba(255,255,255,0.4)] transition-all duration-200 hover:scale-110 border-0"
           >
-            <span className="pointer-events-none absolute right-[64px] whitespace-nowrap rounded-full bg-[#061B36] px-3 py-1.5 text-[11px] font-semibold text-white opacity-0 translate-x-2 shadow-lg transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0">
+            <span className="hidden sm:block pointer-events-none absolute right-[64px] whitespace-nowrap rounded-full bg-[#061B36] px-3 py-1.5 text-[11px] font-semibold text-white opacity-0 translate-x-2 shadow-lg transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0">
               Chat on WhatsApp
             </span>
-            <svg viewBox="0 0 32 32" className="h-[27px] w-[27px] fill-white drop-shadow-sm" aria-hidden="true">
+            <svg viewBox="0 0 32 32" className="h-6 w-6 sm:h-[27px] sm:w-[27px] fill-white drop-shadow-sm" aria-hidden="true">
               <path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.9.9 3.9.8a3.3 3.3 0 0 0 2.2-1.6 2.7 2.7 0 0 0 .2-1.6c-.1-.2-.3-.2-.6-.4z" />
             </svg>
           </a>
@@ -649,17 +672,17 @@ export default function ChatbotWidget() {
             onClick={() => setOpen(true)}
             aria-label="Open AI chat assistant"
             title="Chat with Gravitas Edge AI Assistant"
-            className="group relative flex h-[62px] w-[62px] items-center justify-center rounded-full bg-gradient-to-br from-[#123A6E] via-[#061B36] to-[#030E1F] border-2 border-[#F0C27B]/60 shadow-[0_16px_34px_-6px_rgba(6,27,54,0.7),0_0_18px_-4px_rgba(214,149,47,0.45),inset_0_2px_3px_rgba(255,255,255,0.28)] transition-all duration-200 hover:scale-110 hover:border-[#F0C27B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6952F]"
+            className="group relative flex h-14 w-14 sm:h-[62px] sm:w-[62px] items-center justify-center rounded-full bg-gradient-to-br from-[#123A6E] via-[#061B36] to-[#030E1F] border-2 border-[#F0C27B]/60 shadow-[0_16px_34px_-6px_rgba(6,27,54,0.7),0_0_18px_-4px_rgba(214,149,47,0.45),inset_0_2px_3px_rgba(255,255,255,0.28)] transition-all duration-200 hover:scale-110 hover:border-[#F0C27B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6952F]"
           >
             {/* Hover speech pill */}
-            <span className="pointer-events-none absolute right-[72px] flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D6952F]/40 bg-[#061B36] px-3.5 py-1.5 text-[11px] font-bold text-[#F6D58A] opacity-0 translate-x-2 shadow-xl transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0">
+            <span className="hidden sm:flex pointer-events-none absolute right-[72px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D6952F]/40 bg-[#061B36] px-3.5 py-1.5 text-[11px] font-bold text-[#F6D58A] opacity-0 translate-x-2 shadow-xl transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Ask Gravitas AI
             </span>
 
             <svg
               viewBox="0 0 52 52"
-              className="ge-bot-float h-12 w-12 overflow-visible drop-shadow-[0_4px_8px_rgba(0,0,0,0.45)]"
+              className="ge-bot-float h-10 w-10 sm:h-12 sm:w-12 overflow-visible drop-shadow-[0_4px_8px_rgba(0,0,0,0.45)]"
               fill="none"
               aria-hidden="true"
             >

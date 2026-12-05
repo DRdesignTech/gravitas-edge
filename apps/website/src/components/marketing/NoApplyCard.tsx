@@ -220,8 +220,8 @@ export default function NoApplyCard() {
             <li className="my-1.5 leading-[1.55]">Share your resume directly</li>
           </ol>
           <p className="text-[#8C9AC0] text-[0.78rem] mt-3.5 leading-[1.5]">
-            Gravitas Edge is an opportunity-information service, not a recruitment agency. We
-            don&apos;t guarantee interviews or placements.
+            Opportunity-information service, not a recruitment agency — interviews and placements
+            aren&apos;t guaranteed.
           </p>
         </div>
 

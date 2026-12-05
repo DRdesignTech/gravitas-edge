@@ -56,6 +56,7 @@ import {
   isMeaningful,
 } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errors';
+import { getCourseSearchUrl } from '@/lib/brand';
 import { canRevealCompanyExperience } from '@/lib/opportunity-access';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
 
@@ -118,10 +119,6 @@ function buildApplyMailto(
     }.\n\nPlease find my resume and profile details attached.\n\nBest regards,`,
   );
   return `mailto:${email}?subject=${subject}&body=${body}`;
-}
-
-function getCourseSearchUrl(searchQuery: string): string {
-  return `https://www.coursera.org/search?query=${encodeURIComponent(searchQuery)}`;
 }
 
 function MatchDonut({ percentage }: { percentage: number }) {

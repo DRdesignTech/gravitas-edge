@@ -374,10 +374,9 @@ export default function Home() {
                 Skip the portals. Connect directly.
               </h2>
               <p className="text-[#5B6479] dark:text-[#9FB0CC] text-[1.05rem] leading-[1.55] max-w-[640px]">
-                Opportunities surface through many channels: recruiter networks, hiring managers,
-                consultants and company announcements. We find and select them, sort them by
-                country, city and experience, and give you the application pathway or hiring contact
-                where it&apos;s available.
+                We curate live roles from recruiter networks, hiring managers, and direct
+                announcements—organized by country, city, and seniority with hiring contacts
+                where available.
               </p>
             </ScrollReveal>
 
@@ -444,8 +443,7 @@ export default function Home() {
                 Find where you fit.
               </h2>
               <p className="mt-2 text-sm text-content-muted sm:text-base">
-                Opportunities segmented by seniority level, compensation tier, and target market
-                geography.
+                Roles segmented by seniority, pay band, and target region.
               </p>
             </ScrollReveal>
             <div className="flex flex-wrap items-center gap-2">
@@ -520,7 +518,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <WhatsAppChannel
             title="Stay Connected to New Opportunities"
-            description="Get regular updates on new opportunities, key markets and career insights."
+            description="Get instant alerts on new roles, key markets, and career insights."
             actionLabel="Join WhatsApp Channel"
           />
         </div>
@@ -541,7 +539,7 @@ export default function Home() {
           className="pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-blue-500/15 blur-[120px]"
         />
 
-        <div className="relative z-10 mx-auto max-w-[1280px] px-5 py-16 sm:py-24">
+        <div className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-5 py-12 sm:py-24">
           {/* Centered Executive Header */}
           <ScrollReveal className="mx-auto max-w-3xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#F0C27B]/35 bg-white/10 px-4 py-1 text-xs font-bold uppercase tracking-widest text-[#F0C27B]">
@@ -549,22 +547,22 @@ export default function Home() {
               <span>Executive Talent Profile</span>
             </span>
 
-            <h2 className="mt-4 font-serif-heading text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] leading-[1.15]">
+            <h2 className="mt-3 sm:mt-4 font-serif-heading text-2xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] leading-[1.15]">
               Upload your resume.{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#F0C27B] to-[#D6952F]">
                 Let the right roles find you.
               </span>
             </h2>
 
-            <p className="mt-3 text-sm leading-relaxed text-[#C9D3EA] sm:text-base">
+            <p className="hidden md:block mt-3 text-sm leading-relaxed text-[#C9D3EA] sm:text-base">
               Position your profile for pre-market roles across London, UAE, Singapore, North
-              America, and global corridors — no account required to start.
+              America &amp; global corridors — no account needed.
             </p>
           </ScrollReveal>
 
-          <div className="mt-8 sm:mt-12 grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-start">
-            {/* Left Column (5 cols): Interactive Talent Tier & Readiness Preview */}
-            <div className="min-w-0 order-2 lg:order-1 lg:col-span-5">
+          <div className="mt-6 sm:mt-12 grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-start">
+            {/* Left Column (5 cols, desktop only): Interactive Talent Tier & Readiness Preview */}
+            <div className="hidden lg:block min-w-0 lg:order-1 lg:col-span-5">
               <ScrollReveal direction="left">
                 <div className="rounded-2xl sm:rounded-3xl border border-white/15 bg-white/[0.06] p-4 sm:p-6 backdrop-blur-md shadow-xl">
                   <div className="flex items-center justify-between gap-2">

@@ -21,19 +21,19 @@ const DEFAULT_STEPS: HowItWorksStep[] = [
     num: '02',
     tag: 'Vault Access',
     title: 'Choose your vault',
-    description: 'Pick regional, global, or combined access that matches your experience.',
+    description: 'Pick regional, global, or bundle access matching your experience.',
   },
   {
     num: '03',
     tag: 'Unlock Access',
     title: 'Unlock your vault',
-    description: 'Activate your membership to reveal full role details, hiring contacts, and AI fit insights.',
+    description: 'Activate membership to reveal full role details, hiring contacts, and AI fit scores.',
   },
   {
     num: '04',
     tag: 'Direct Outreach',
     title: 'Reach out directly',
-    description: 'Use the contact or application pathway and send your resume.',
+    description: 'Use the direct contact or pathway to send your CV.',
   },
 ];
 
@@ -50,7 +50,7 @@ export default function HowItWorks({
   id = 'how',
   eyebrow = 'How it works',
   title = 'From discovery to direct outreach',
-  subtitle = 'A clear four-step path from previewing live roles to contacting hiring teams directly.',
+  subtitle = 'Four clear steps from previewing live roles to reaching hiring teams directly.',
   steps = DEFAULT_STEPS,
   showBackwardsAnchor = true,
 }: HowItWorksProps) {
