@@ -2,17 +2,15 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { recordInternalRoute } from '@/lib/navigation';
+import { recordInternalRoute, syncPopInternalRoute } from '@/lib/navigation';
 
 /**
- * Keeps a sessionStorage breadcrumb of the internal routes the visitor pushed
- * to (Links / router navigation). Browser Back/Forward pops are excluded, so a
- * page can reliably tell whether it was reached from a meaningful internal
- * route and make its "back" behaviour match history precisely.
+ * Keeps a sessionStorage trail of visited internal routes (including initial
+ * landing route and query strings). Popstate (Back/Forward) unwinds the trail
+ * cleanly so every Back button returns directly to the visitor's prior page.
  */
 export default function NavigationTracker() {
   const pathname = usePathname();
-  const first = useRef(true);
   const isPop = useRef(false);
 
   useEffect(() => {
@@ -24,17 +22,14 @@ export default function NavigationTracker() {
   }, []);
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    const search = typeof window !== 'undefined' ? window.location.search : '';
+    const fullRoute = `${pathname}${search}`;
     if (isPop.current) {
-      // Browser/Next Back-Forward pop — do not record; the route is already in
-      // the stack from when it was first pushed.
       isPop.current = false;
+      syncPopInternalRoute(fullRoute);
       return;
     }
-    recordInternalRoute(pathname);
+    recordInternalRoute(fullRoute);
   }, [pathname]);
 
   return null;

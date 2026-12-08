@@ -18,7 +18,7 @@ const REFERRAL_CODE_RE = /^REF-[A-Z2-9]{10}$/;
 const TRUST_MESSAGES = [
   '✦ Price Lock Guarantee • Subscribe Once, Keep Your Rate Forever',
   '✦ Direct Hiring Contacts • Pre-Market Roles',
-  '✦ Retained Search & CXO Mandates • India & GCC',
+  '✦ Retained Search & CXO Search • India & GCC',
   '✦ Zero Algorithmic Filtering • 100% Curated',
 ];
 
@@ -368,7 +368,7 @@ export default function AuthModal({
             </h2>
 
             <p className="mt-3 text-xs sm:text-sm text-slate-300/95 leading-relaxed hidden sm:block">
-              Curated executive &amp; leadership mandates with verified hiring manager and retained partner contacts across India, UAE, GCC &amp; global hubs.
+              Curated executive &amp; leadership search with verified hiring manager and retained partner contacts across India, UAE, GCC &amp; global hubs.
             </p>
           </div>
 

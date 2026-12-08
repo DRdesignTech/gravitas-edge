@@ -12,6 +12,7 @@ interface AdvantageItem {
   footerPill: string;
 }
 
+
 const ADVANTAGE_ITEMS: AdvantageItem[] = [
   {
     id: 'contacts',
@@ -19,7 +20,7 @@ const ADVANTAGE_ITEMS: AdvantageItem[] = [
     tag: 'Direct Routing',
     title: 'Direct Hiring Contacts',
     description:
-      'Each opportunity includes validated decision-maker contact details — name, title, and verified email route — so your inquiry reaches the actual hiring authority.',
+      'Each opportunity includes verified hiring contact details — name, title, and email address — helping your inquiry reach the relevant hiring team.',
     footerPill: 'Name, Title & Verified Email',
   },
   {
@@ -28,8 +29,8 @@ const ADVANTAGE_ITEMS: AdvantageItem[] = [
     tag: 'Early Access',
     title: 'Pre-Market & Retained Searches',
     description:
-      'Discover roles sourced directly from executive search partners and confidential institutional mandates before they are publicly broadcast.',
-    footerPill: 'Unadvertised Mandates',
+      'Discover opportunities sourced through executive search partners and confidential institutional hiring networks before they are publicly advertised.',
+    footerPill: 'Unadvertised Opportunities',
   },
   {
     id: 'mobility',
@@ -37,10 +38,11 @@ const ADVANTAGE_ITEMS: AdvantageItem[] = [
     tag: 'Global Reach',
     title: 'Cross-Border Global Mobility',
     description:
-      'Target leadership and executive mandates across high-growth international corridors including India, UAE, Singapore, the UK, and Europe.',
+      'Explore leadership and executive opportunities across high-growth international markets, including India, UAE, Singapore, the UK, and Europe.',
     footerPill: 'India · UAE · SG · UK · EU',
   },
 ];
+
 
 function AnimatedAdvantageIcon({ id, hovered }: { id: AdvantageItem['id']; hovered: boolean }) {
   if (id === 'contacts') {

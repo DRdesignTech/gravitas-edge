@@ -6,7 +6,7 @@ import { RECRUITER_SLUG_TO_STEP } from '@/components/recruiter-components/regist
 export const metadata: Metadata = {
   title: 'Recruiter Registration — Gravitas Edge Consulting',
   description:
-    'Register your company or recruitment consultancy to publish pre-market mandates directly into Gravitas Edge Opportunity Vaults.',
+    'Register your company or recruitment consultancy to publish pre-market jobs directly into Gravitas Edge Opportunity Vaults.',
 };
 
 export default async function RecruiterRegisterStepRoute({

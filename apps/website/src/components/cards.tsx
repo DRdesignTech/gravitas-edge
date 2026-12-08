@@ -164,7 +164,7 @@ export function PremiumAccessPanel({
   onClick?: React.MouseEventHandler<HTMLElement>;
   compact?: boolean;
 }) {
-  const href = vaultId ? `/vaults/${vaultId}` : '/plans';
+  const href = vaultId ? `/vaults/${vaultId}` : '/vaults';
 
   if (compact) {
     return (
@@ -178,27 +178,27 @@ export function PremiumAccessPanel({
           if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
         }}
         aria-label="Unlock full opportunity details with Opportunity Vault access"
-        className={`group/access relative flex items-center gap-3 overflow-hidden rounded-xl border border-brand-400/40 bg-gradient-to-br from-brand-50/80 via-surface to-surface p-3 shadow-[0_16px_40px_-28px_rgba(200,148,62,0.6)] transition-all duration-200 ease-premium hover:-translate-y-0.5 hover:border-brand-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-surface dark:border-brand-400/25 dark:from-brand-950/40 dark:via-surface-elevated dark:to-surface-elevated ${className}`}
+        className={`group/access relative flex items-center gap-2 sm:gap-3 overflow-hidden rounded-xl border border-brand-400/40 bg-gradient-to-br from-brand-50/80 via-surface to-surface px-2.5 py-1.5 sm:p-3 shadow-[0_16px_40px_-28px_rgba(200,148,62,0.6)] transition-all duration-200 ease-premium hover:-translate-y-0.5 hover:border-brand-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-surface dark:border-brand-400/25 dark:from-brand-950/40 dark:via-surface-elevated dark:to-surface-elevated ${className}`}
       >
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -right-10 -top-12 h-28 w-28 rounded-full"
           style={{ background: 'radial-gradient(circle, rgba(200,148,62,0.16), transparent 70%)' }}
         />
-        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#061B36] to-[#061B36] text-[#E3B968] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] ring-1 ring-inset ring-brand-400/40">
-          <LockIcon className="h-4 w-4" />
+        <span className="relative flex h-6 w-6 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#061B36] to-[#061B36] text-[#E3B968] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] ring-1 ring-inset ring-brand-400/40">
+          <LockIcon className="h-3 w-3 sm:h-4 sm:w-4" />
         </span>
         <div className="relative min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-500 dark:text-brand-300">
+          <p className="hidden sm:block text-[10px] font-bold uppercase tracking-[0.18em] text-brand-500 dark:text-brand-300">
             Premium Access
           </p>
-          <p className="text-[13px] font-bold leading-snug text-content">Unlock full details</p>
+          <p className="text-[11px] sm:text-[13px] font-bold leading-snug text-content">Unlock full details</p>
         </div>
         <span
           aria-hidden="true"
-          className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-300 to-brand-400 text-white shadow-[0_8px_18px_-10px_rgba(200,148,62,0.95)] transition-transform duration-200 group-hover/access:translate-x-0.5"
+          className="relative flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-300 to-brand-400 text-white shadow-[0_8px_18px_-10px_rgba(200,148,62,0.95)] transition-transform duration-200 group-hover/access:translate-x-0.5"
         >
-          <ArrowRightIcon className="h-3.5 w-3.5" />
+          <ArrowRightIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
         </span>
       </Link>
     );
@@ -300,11 +300,11 @@ export function OpportunityCard({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[#C8943E] to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100"
       />
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+      <div className="flex flex-1 flex-col px-3 py-2.5 sm:p-5">
+        <div className="flex items-center sm:items-start justify-between gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <div className="min-w-0">
-              <h3 className="truncate text-[15px] font-bold leading-snug text-content group-hover:text-brand-700 dark:group-hover:text-brand-300">
+              <h3 className="truncate text-[13.5px] sm:text-[15px] font-bold leading-snug text-content group-hover:text-brand-700 dark:group-hover:text-brand-300">
                 {o.title}
               </h3>
             </div>
@@ -316,7 +316,7 @@ export function OpportunityCard({
           )}
         </div>
 
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-1.5 sm:mt-2 flex flex-nowrap sm:flex-wrap items-center gap-1 sm:gap-1.5 overflow-hidden">
           {o.salary && (
             <MetaChip>
               {o.salary}
@@ -360,12 +360,12 @@ export function OpportunityCard({
               <ProtectedFields opportunity={o} showLock={false} />
             </div>
           ) : (
-            <PremiumAccessPanel vaultId={o.vaults?.[0]?.id} compact className="mt-4" />
+            <PremiumAccessPanel vaultId={o.vaults?.[0]?.id} compact className="mt-2 sm:mt-4" />
           ))}
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
+        <div className="mt-2 sm:mt-auto flex items-center justify-between gap-2 sm:gap-3 border-t border-line pt-2 sm:pt-4">
           <Badge variant="info">{titleCase(o.category)}</Badge>
-          <span className="text-xs text-content-faint">
+          <span className="text-[10.5px] sm:text-xs text-content-faint">
             {o.publishedDate ? formatDate(o.publishedDate) : ''}
           </span>
         </div>

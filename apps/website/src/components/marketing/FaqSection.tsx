@@ -144,11 +144,11 @@ export default function FaqSection({
   });
 
   return (
-    <section id="faq" className="border-t border-line bg-[#FCFBF7] py-16 sm:py-24 dark:bg-[#07162B]">
+    <section id="faq" className="border-t border-line bg-[#FCFBF7] py-6 sm:py-7 dark:bg-[#07162B]">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           {/* Left Sticky Column: Intro + Quick Search + Contact Desk */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24">
+          <div className="lg:col-span-5 lg:sticky lg:top-20">
             <ScrollReveal>
               <span className="inline-flex items-center gap-2 rounded-full border border-[#D6952F]/35 bg-[#D6952F]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#9C6424] dark:text-[#F0C27B]">
                 {eyebrow}

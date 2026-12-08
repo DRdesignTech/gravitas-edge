@@ -816,7 +816,7 @@ export default function DashboardPage() {
               My Vaults ({unlockedVaults.length})
             </Link>
             <Link
-              href={activeSub ? '/dashboard/subscriptions' : '/plans'}
+              href={activeSub ? '/dashboard/subscriptions' : '/vaults'}
               className="font-bold text-[#D6952F] hover:underline no-underline"
             >
               {activeSub ? 'Manage Plan →' : 'View Plans →'}
@@ -964,7 +964,7 @@ export default function DashboardPage() {
                   <span className="mt-0.5 block truncate font-bold text-[#061B36] dark:text-white">
                     {canRevealFeatured && isMeaningful(activeFeatured.company)
                       ? activeFeatured.company
-                      : 'Confidential Mandate'}
+                      : 'Confidential Client'}
                   </span>
                 </div>
 
@@ -1368,7 +1368,7 @@ export default function DashboardPage() {
                         ? o.salary
                         : hasExperience(o.experienceText, o.minExperience, o.maxExperience)
                           ? displayExperience(o.experienceText, o.minExperience, o.maxExperience)
-                          : 'Executive Mandate'}
+                          : 'Executive Role'}
                     </span>
                   </p>
                 </div>

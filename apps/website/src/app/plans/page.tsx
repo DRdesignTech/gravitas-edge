@@ -145,9 +145,7 @@ export default function PlansPage() {
             </h1>
 
             <p className="mt-5 max-w-3xl text-base leading-relaxed text-[#C9D3EA] sm:text-lg">
-              Seven curated vaults organized by geographic coverage and leadership seniority.
-              Bypass algorithmic black holes to gain verified direct access to hiring managers,
-              retained search partners, and pre-market leadership mandates.
+              Explore seven curated opportunity collections organized by geographic coverage and leadership seniority. Connect with relevant hiring managers and executive search partners to discover verified career opportunities, including confidential and pre-market openings.
             </p>
 
             {/* Trust Badges Strip (matching redesign prototype) */}
@@ -196,7 +194,7 @@ export default function PlansPage() {
                 <span className="text-xl">🔒</span>
                 <div>
                   <strong className="font-bold text-[#061B36] dark:text-white">
-                    Unlock Protected Mandates:
+                    Unlock Protected Roles:
                   </strong>{' '}
                   You don&apos;t have an active Vault subscription yet. Choose any plan below to unlock full unredacted contact details and verified application routes.
                 </div>
@@ -455,7 +453,7 @@ export default function PlansPage() {
                 <span>Browse FAQ Knowledge Base</span>
               </Link>
               <Link
-                href="/opportunities"
+                href="/opportunities?freePreview=true"
                 className="inline-flex items-center gap-2 rounded-xl border border-[#D6952F]/40 bg-[#D6952F]/10 px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#8A6524] hover:bg-[#D6952F]/20 transition dark:text-[#F0C27B]"
               >
                 <span>Explore Free Preview</span>

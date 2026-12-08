@@ -38,6 +38,15 @@ export class UserSubscriptionsController {
   }
 
   @Public()
+  @Get('recent-activity')
+  @ApiOperation({
+    summary: 'Public live platform activity (subscriptions, offers, vaults, opportunities)',
+  })
+  listPublicRecentActivity() {
+    return this.userSubscriptionsService.listPublicRecentActivity();
+  }
+
+  @Public()
   @Get('plans')
   @ApiOperation({ summary: 'Public catalog of active subscription plans' })
   listPublicPlans() {

@@ -107,7 +107,7 @@ export default function BundlesPage() {
                 Bundle offers will appear once at least two Opportunity Vaults are active.
               </p>
               <Link
-                href="/plans"
+                href="/vaults"
                 className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#061B36] px-5 py-2.5 text-xs font-bold text-white dark:bg-[#D6952F] dark:text-[#061B36]"
               >
                 Browse Individual Plans →
@@ -135,13 +135,13 @@ export default function BundlesPage() {
                   </p>
                   <div className="mt-5 flex flex-wrap gap-3">
                     <Link
-                      href="/plans"
+                      href="/vaults"
                       className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition no-underline"
                     >
                       View Single-Vault Plans →
                     </Link>
                     <Link
-                      href="/opportunities"
+                      href="/opportunities?freePreview=true"
                       className="inline-flex items-center gap-2 rounded-xl bg-[#D6952F] px-4 py-2.5 text-xs font-bold text-[#061B36] hover:brightness-105 transition no-underline"
                     >
                       Explore Free Preview →

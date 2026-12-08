@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Badge, Button, GridIcon, ListIcon, Pagination, Skeleton, useToast } from '@/components/ui';
 import { BarsIcon, IdIcon, LayersIcon, PinIcon, SearchIcon } from '@/components/cards';
 import Eyebrow from '@/components/marketing/Eyebrow';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import { formatDate } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errors';
 import { fetchRvaOpportunities } from '@/lib/services';
@@ -132,6 +133,14 @@ export default function RvaJobsPage() {
     return (
       <div className="section-glow relative">
         <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:py-24">
+          <Breadcrumbs
+            className="mb-6 justify-center"
+            items={[
+              { label: 'Home', href: '/' },
+              { label: 'Recruitment Vendor', href: '/recruitment-vendor' },
+              { label: 'Opportunities' },
+            ]}
+          />
           <Eyebrow>RECRUITMENT VENDOR ACCESS</Eyebrow>
           <h1 className="mt-3 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">
             RVA Opportunities
@@ -158,6 +167,14 @@ export default function RvaJobsPage() {
     <div className="overflow-x-clip">
       <section className="relative border-b border-line bg-surface-muted/60">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+          <Breadcrumbs
+            className="mb-5"
+            items={[
+              { label: 'Home', href: '/' },
+              { label: 'Recruitment Vendor', href: '/recruitment-vendor' },
+              { label: 'Opportunities' },
+            ]}
+          />
           <div className="max-w-2xl">
             <Eyebrow>RECRUITMENT VENDOR ACCESS</Eyebrow>
             <h1 className="mt-3 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">

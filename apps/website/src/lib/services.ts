@@ -21,6 +21,7 @@ import {
   PaginatedResult,
   PaymentSession,
   PricingGroup,
+  PublicActivityToastItem,
   PurchaseResult,
   ReferralCode,
   ReferralItem,
@@ -431,5 +432,77 @@ export function unsubscribeNewsletter(payload: {
   email?: string;
 }): Promise<NewsletterUnsubscribeResponse> {
   return api.post<NewsletterUnsubscribeResponse>('/newsletter/unsubscribe', payload);
+}
+
+/**
+ * Fetch live activity items (subscriptions, active offers, vaults with published
+ * roles, and recent opportunities) strictly from backend data with zero static fallback.
+ */
+export async function fetchPublicRecentActivity(): Promise<PublicActivityToastItem[]> {
+  try {
+    const live = await api.get<PublicActivityToastItem[]>('/subscriptions/recent-activity');
+    if (Array.isArray(live)) {
+      return live;
+    }
+  } catch {
+    // If /subscriptions/recent-activity is unavailable (e.g. rolling API deploy),
+    // aggregate strictly from existing live public endpoints; never synthesize static items.
+  }
+
+  try {
+    const [offersRes, vaultCountsRes, oppsRes] = await Promise.all([
+      fetchPublicOffers().catch(() => [] as BundleOfferRecord[]),
+      fetchVaultOpportunityCounts().catch(() => [] as VaultOpportunityCount[]),
+      fetchOpportunities({ limit: 4, balanced: true }).catch(() => null),
+    ]);
+
+    const offerItems: PublicActivityToastItem[] = (Array.isArray(offersRes) ? offersRes : [])
+      .slice(0, 3)
+      .map((o) => ({
+        id: `offer-${o.id}`,
+        kind: 'offer',
+        title: o.title,
+        location: null,
+        subtitle: o.badgeText?.trim() || `${o.durationDays} days`,
+        href: '/bundles',
+        timestamp: null,
+      }));
+
+    const oppItems: PublicActivityToastItem[] = (oppsRes?.items ?? []).slice(0, 4).map((opp) => ({
+      id: `opp-${opp.id}`,
+      kind: 'opportunity',
+      title: opp.title,
+      location: [opp.location, opp.country].filter(Boolean).join(', ') || null,
+      subtitle: opp.vaults?.[0]?.name ?? null,
+      href: `/opportunities/${opp.id}`,
+      timestamp: opp.publishedDate ?? opp.createdAt ?? null,
+    }));
+
+    const vaultItems: PublicActivityToastItem[] = (
+      Array.isArray(vaultCountsRes) ? vaultCountsRes : []
+    )
+      .filter((v) => v.count > 0)
+      .map((v) => ({
+        id: `vault-${v.vaultId}`,
+        kind: 'vault',
+        title: v.vaultName,
+        location: null,
+        subtitle: `${v.count} live ${v.count === 1 ? 'opportunity' : 'opportunities'}`,
+        href: `/vaults/${v.vaultId}`,
+        timestamp: null,
+      }));
+
+    const buckets = [offerItems, oppItems, vaultItems];
+    const maxLen = Math.max(...buckets.map((b) => b.length), 0);
+    const merged: PublicActivityToastItem[] = [];
+    for (let i = 0; i < maxLen; i += 1) {
+      for (const bucket of buckets) {
+        if (i < bucket.length) merged.push(bucket[i]);
+      }
+    }
+    return merged.slice(0, 12);
+  } catch {
+    return [];
+  }
 }
 

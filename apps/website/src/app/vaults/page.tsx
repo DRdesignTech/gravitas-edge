@@ -175,9 +175,7 @@ export default function VaultsPage() {
             </h1>
 
             <p className="mt-5 max-w-3xl text-base leading-relaxed text-[#C9D3EA] sm:text-lg">
-              Each Vault is built around a verified geographic market and leadership seniority level.
-              Bypass algorithmic job boards to access pre-market opportunities, direct decision-maker
-              contacts, and retained executive search mandates.
+              Each opportunity collection focuses on a specific geographic market and leadership level. Explore curated career opportunities sourced through our recruitment network, discover relevant hiring contacts, and connect with organizations seeking experienced talent.
             </p>
 
             {/* Trust Badges Strip */}
@@ -237,7 +235,7 @@ export default function VaultsPage() {
 
               <div className="shrink-0 pt-2 lg:pt-0">
                 <Link
-                  href="/opportunities"
+                  href="/opportunities?freePreview=true"
                   className="inline-flex items-center gap-2 rounded-xl border border-[#D6952F]/50 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-[#8A6524] shadow-xs hover:border-[#D6952F] hover:bg-[#FAF6EE] transition dark:bg-[#081B33] dark:text-[#F0C27B] dark:hover:bg-[#0B2342]"
                 >
                   <span>Open Free Preview First</span>
@@ -435,7 +433,7 @@ export default function VaultsPage() {
                           <svg className="h-3 w-3 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                           </svg>
-                          Verified Mandates
+                          Verified Opportunities
                         </span>
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-2.5 py-1 font-medium text-[#5B6479] border border-[#E9E5DC] dark:bg-[#081B33] dark:text-slate-300 dark:border-[#1E3557]">
                           <svg className="h-3 w-3 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
@@ -645,7 +643,7 @@ export default function VaultsPage() {
               <span>Visit FAQ Knowledge Base</span>
             </Link>
             <Link
-              href="/opportunities"
+              href="/opportunities?freePreview=true"
               className="inline-flex items-center gap-2 rounded-xl border border-[#D6952F]/40 bg-[#D6952F]/10 px-5 py-2.5 text-sm font-semibold text-[#8A6524] hover:bg-[#D6952F]/20 transition dark:text-[#F0C27B]"
             >
               <span>Explore Free Preview</span>

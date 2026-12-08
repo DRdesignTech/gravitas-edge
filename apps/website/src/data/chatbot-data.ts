@@ -148,7 +148,7 @@ export const chatbotTopics: ChatTopic[] = [
       'rates',
       'money',
     ],
-    actions: [{ label: 'View Plans', href: '/plans' }],
+    actions: [{ label: 'View Plans', href: '/vaults' }],
   },
   {
     id: 'contact',
@@ -226,7 +226,7 @@ export const chatbotTopics: ChatTopic[] = [
       'save 20',
       'special offer',
     ],
-    actions: [{ label: 'Build Your Bundle', href: '/plans' }],
+    actions: [{ label: 'Build Your Bundle', href: '/vaults' }],
   },
   {
     id: 'referrals',

@@ -157,7 +157,7 @@ export default function PricingSection({
           <p className="mt-12 text-center text-sm text-content-muted">
             Prefer to compare all options side by side?{' '}
             <Link
-              href="/plans"
+              href="/vaults"
               className="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
             >
               View full plans

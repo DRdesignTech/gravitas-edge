@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Country } from 'country-state-city';
 import { Vault } from '@/lib/types';
 import Eyebrow from '@/components/marketing/Eyebrow';
+import CountryFlagIcon from '@/components/ui/CountryFlagIcon';
 import {
   HiAcademicCap,
   HiChartBar,
@@ -81,7 +82,7 @@ const CONTINENT_OPTIONS: ContinentDef[] = [
   { key: 'asia_pacific', label: 'Asia-Pacific', subtitle: 'Singapore, India, Japan, AU' },
   { key: 'africa', label: 'Africa', subtitle: 'Kenya, Nigeria, South Africa' },
   { key: 'south_america', label: 'South America', subtitle: 'Brazil, Chile, Colombia' },
-  { key: 'remote', label: 'Cross-Border Remote', subtitle: 'Distributed Worldwide' },
+  { key: 'remote', label: 'Remote', subtitle: 'Distributed Worldwide' },
 ];
 
 const MIDDLE_EAST_CODES = new Set([
@@ -148,21 +149,23 @@ const ALL_COUNTRIES: CountryEntry[] = Country.getAllCountries()
   }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
-const QUICK_HUBS: { isoCode: string; label: string; flag: string; continent: ContinentOption }[] = [
-  { isoCode: 'GB', label: 'United Kingdom', flag: '🇬🇧', continent: 'europe' },
-  { isoCode: 'AE', label: 'UAE', flag: '🇦🇪', continent: 'middle_east' },
-  { isoCode: 'US', label: 'United States', flag: '🇺🇸', continent: 'north_america' },
-  { isoCode: 'SG', label: 'Singapore', flag: '🇸🇬', continent: 'asia_pacific' },
-  { isoCode: 'DE', label: 'Germany', flag: '🇩🇪', continent: 'europe' },
-  { isoCode: 'CA', label: 'Canada', flag: '🇨🇦', continent: 'north_america' },
-  { isoCode: 'AU', label: 'Australia', flag: '🇦🇺', continent: 'asia_pacific' },
-  { isoCode: 'IN', label: 'India', flag: '🇮🇳', continent: 'asia_pacific' },
+const QUICK_HUBS: { isoCode: string; label: string }[] = [
+  { isoCode: 'REMOTE', label: 'Remote' },
+  { isoCode: 'GB', label: 'United Kingdom' },
+  { isoCode: 'AE', label: 'UAE' },
+  { isoCode: 'US', label: 'United States' },
+  { isoCode: 'SG', label: 'Singapore' },
+  { isoCode: 'DE', label: 'Germany' },
+  { isoCode: 'CA', label: 'Canada' },
+  { isoCode: 'AU', label: 'Australia' },
+  { isoCode: 'IN', label: 'India' },
 ];
 
 interface VaultFit {
   experience: ExperienceOption | 'any';
   continents: ContinentOption[];
   countries?: string[]; // empty/undefined = all countries in matched continents
+  isRemote?: boolean;
 }
 
 const ALL_INTL_CONTINENTS: ContinentOption[] = [
@@ -185,32 +188,34 @@ function getVaultFit(vault: Vault): VaultFit {
   else if (lower.includes('executive') || lower.includes('c-suite')) exp = 'executive';
 
   if (lower.includes('remote')) {
-    return { experience: exp, continents: ALL_INTL_CONTINENTS };
+    return { experience: exp, continents: ALL_INTL_CONTINENTS, isRemote: true };
   }
   if (lower.includes('uae') || lower.includes('middle east') || lower.includes('gcc')) {
     return {
       experience: exp,
       continents: lower.includes('global') ? ALL_INTL_CONTINENTS : ['middle_east'],
+      isRemote: false,
     };
   }
   if (lower.includes('global') || lower.includes('international')) {
-    return { experience: exp, continents: ALL_INTL_CONTINENTS };
+    return { experience: exp, continents: ALL_INTL_CONTINENTS, isRemote: false };
   }
 
   switch (vault.type?.toUpperCase()) {
     case 'INDIA':
-      return { experience: exp, continents: ['asia_pacific'], countries: ['IN'] };
+      return { experience: exp, continents: ['asia_pacific'], countries: ['IN'], isRemote: false };
     case 'MIDDLE_EAST':
       return {
         experience: exp,
         continents: ['middle_east'],
         countries: Array.from(MIDDLE_EAST_CODES),
+        isRemote: false,
       };
     case 'INTERNATIONAL':
     case 'GLOBAL':
-      return { experience: exp, continents: ALL_INTL_CONTINENTS };
+      return { experience: exp, continents: ALL_INTL_CONTINENTS, isRemote: false };
     default:
-      return { experience: exp, continents: ALL_INTL_CONTINENTS };
+      return { experience: exp, continents: ALL_INTL_CONTINENTS, isRemote: false };
   }
 }
 
@@ -225,19 +230,16 @@ export function findRecommendedVaults(
   const { experience, continent, countryCode } = options;
   if (!experience && !continent && !countryCode) return new Set();
 
-  const selectedCountry = countryCode
-    ? ALL_COUNTRIES.find((c) => c.isoCode === countryCode)
-    : undefined;
-  const effectiveContinent = continent || selectedCountry?.continent || null;
-
   const recommended = vaults
     .filter((vault) => {
       const fit = getVaultFit(vault);
       const expMatch = !experience || fit.experience === 'any' || fit.experience === experience;
-      const continentMatch =
-        !effectiveContinent || fit.continents.includes(effectiveContinent);
+      const continentMatch = !continent || fit.continents.includes(continent);
       const countryMatch =
-        !countryCode || !fit.countries || fit.countries.includes(countryCode);
+        !countryCode ||
+        (countryCode === 'REMOTE'
+          ? Boolean(fit.isRemote)
+          : !fit.countries || fit.countries.includes(countryCode));
       return expMatch && continentMatch && countryMatch;
     })
     .map((vault) => vault.id);
@@ -262,36 +264,17 @@ export default function VaultFinder({
   const [continent, setContinent] = useState<ContinentOption | null>(null);
   const [countryCode, setCountryCode] = useState<string>('');
 
-  const filteredCountries = useMemo(() => {
-    if (!continent || continent === 'remote') return ALL_COUNTRIES;
-    return ALL_COUNTRIES.filter((c) => c.continent === continent);
-  }, [continent]);
-
   useEffect(() => {
-    onRecommendedChange(
-      findRecommendedVaults(vaults, { experience, continent, countryCode }),
-    );
+    onRecommendedChange(findRecommendedVaults(vaults, { experience, continent, countryCode }));
   }, [vaults, experience, continent, countryCode, onRecommendedChange]);
 
+  // Experience, Continent, and Country filters operate independently (never auto-select or clear each other)
   const handleSelectContinent = (next: ContinentOption) => {
-    const toggled = continent === next ? null : next;
-    setContinent(toggled);
-    if (toggled && toggled !== 'remote' && countryCode) {
-      const match = ALL_COUNTRIES.find((c) => c.isoCode === countryCode);
-      if (match && match.continent !== toggled) {
-        setCountryCode('');
-      }
-    }
+    setContinent((prev) => (prev === next ? null : next));
   };
 
   const handleSelectCountry = (iso: string) => {
     setCountryCode(iso);
-    if (iso) {
-      const match = ALL_COUNTRIES.find((c) => c.isoCode === iso);
-      if (match) {
-        setContinent(match.continent);
-      }
-    }
   };
 
   const reset = () => {
@@ -304,8 +287,13 @@ export default function VaultFinder({
 
   const hasSelection = experience !== null || continent !== null || countryCode !== '';
   const selectedCountryObj = countryCode
-    ? ALL_COUNTRIES.find((c) => c.isoCode === countryCode)
+    ? countryCode === 'REMOTE'
+      ? { isoCode: 'REMOTE', name: 'Remote', flag: '💻', continent: 'remote' as ContinentOption }
+      : ALL_COUNTRIES.find((c) => c.isoCode === countryCode)
     : undefined;
+  const activeContinentLabel = continent
+    ? (CONTINENT_OPTIONS.find((c) => c.key === continent)?.label ?? null)
+    : null;
 
   return (
     <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-line bg-gradient-to-b from-surface via-surface to-surface-muted p-4 shadow-card transition-all duration-300 dark:from-surface-elevated dark:via-surface-elevated dark:to-surface sm:p-8">
@@ -330,7 +318,8 @@ export default function VaultFinder({
               Explore executive vaults by seniority, continent &amp; country
             </h3>
             <p className="mt-1 text-xs sm:text-sm text-content-muted">
-              Filter international opportunities across every continent and 250+ countries to spot matching vaults.
+              Filter international opportunities across every continent and 250+ countries to spot
+              matching vaults.
             </p>
           </div>
 
@@ -389,7 +378,9 @@ export default function VaultFinder({
                           <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </span>
                         <div className="min-w-0">
-                          <p className="font-bold text-xs sm:text-sm leading-tight truncate">{opt.label}</p>
+                          <p className="font-bold text-xs sm:text-sm leading-tight truncate">
+                            {opt.label}
+                          </p>
                           <p
                             className={`text-[10px] sm:text-[11px] font-semibold truncate ${
                               isSelected ? 'text-[#E3B968]' : 'text-content-faint'
@@ -425,12 +416,20 @@ export default function VaultFinder({
               <p className="text-xs font-bold uppercase tracking-wider text-content-faint">
                 2. Continent &amp; Country Filter
               </p>
-              <span className="text-[11px] font-medium text-content-muted">
-                {selectedCountryObj
-                  ? `${selectedCountryObj.flag} ${selectedCountryObj.name}`
-                  : continent
-                    ? CONTINENT_OPTIONS.find((c) => c.key === continent)?.label
-                    : 'Worldwide'}
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-content-muted">
+                {activeContinentLabel && <span>{activeContinentLabel}</span>}
+                {activeContinentLabel && selectedCountryObj && <span>·</span>}
+                {selectedCountryObj && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <CountryFlagIcon
+                      isoCode={selectedCountryObj.isoCode}
+                      fallbackEmoji={selectedCountryObj.flag}
+                      className="h-3 w-4"
+                    />
+                    <span>{selectedCountryObj.name}</span>
+                  </span>
+                )}
+                {!activeContinentLabel && !selectedCountryObj && <span>Worldwide</span>}
               </span>
             </div>
 
@@ -438,12 +437,9 @@ export default function VaultFinder({
             <div className="mt-2.5 sm:mt-3 flex max-w-full min-w-0 flex-nowrap sm:flex-wrap gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               <button
                 type="button"
-                onClick={() => {
-                  setContinent(null);
-                  setCountryCode('');
-                }}
+                onClick={() => setContinent(null)}
                 className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                  continent === null && !countryCode
+                  continent === null
                     ? 'border-[#D6952F] bg-[#061B36] text-[#F0C27B] shadow-sm'
                     : 'border-line bg-surface text-content-muted hover:border-[#D6952F]/60 hover:text-content dark:bg-surface-elevated'
                 }`}
@@ -477,14 +473,14 @@ export default function VaultFinder({
               })}
             </div>
 
-            {/* Country Dropdown + Quick Global Hubs */}
+            {/* Country Dropdown + Quick Global Hubs (includes Remote) */}
             <div className="mt-2.5 sm:mt-3.5 rounded-2xl border border-line bg-surface p-3 sm:p-3.5 dark:bg-surface-elevated">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <label
                   htmlFor="vault-country-select"
                   className="text-xs font-bold text-content shrink-0"
                 >
-                  Select Country ({filteredCountries.length}):
+                  Select Country ({ALL_COUNTRIES.length} + Remote):
                 </label>
                 <select
                   id="vault-country-select"
@@ -492,12 +488,9 @@ export default function VaultFinder({
                   onChange={(e) => handleSelectCountry(e.target.value)}
                   className="w-full sm:max-w-xs rounded-xl border border-line bg-surface-muted px-3 py-2 text-xs font-semibold text-content outline-none transition focus:border-[#D6952F] dark:bg-[#081B33] dark:text-white"
                 >
-                  <option value="">
-                    {continent && continent !== 'remote'
-                      ? `All countries in ${CONTINENT_OPTIONS.find((c) => c.key === continent)?.label}`
-                      : 'All Countries (Worldwide)'}
-                  </option>
-                  {filteredCountries.map((c) => (
+                  <option value="">All Countries (Worldwide)</option>
+                  <option value="REMOTE">💻 Remote (Cross-Border / Distributed)</option>
+                  {ALL_COUNTRIES.map((c) => (
                     <option key={c.isoCode} value={c.isoCode}>
                       {c.flag} {c.name}
                     </option>
@@ -517,13 +510,13 @@ export default function VaultFinder({
                       key={hub.isoCode}
                       type="button"
                       onClick={() => handleSelectCountry(active ? '' : hub.isoCode)}
-                      className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                      className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                         active
                           ? 'border-[#D6952F] bg-[#D6952F] text-[#061B36]'
                           : 'border-line bg-surface-muted text-content-muted hover:border-[#D6952F]/60 hover:text-content dark:bg-white/5'
                       }`}
                     >
-                      <span>{hub.flag}</span>
+                      <CountryFlagIcon isoCode={hub.isoCode} className="h-3 w-4" />
                       <span>{hub.label}</span>
                     </button>
                   );
@@ -583,7 +576,8 @@ export default function VaultFinder({
             <div className="flex items-center gap-2 text-xs text-content-muted">
               <HiInformationCircle className="h-4 w-4 shrink-0 text-[#D6952F]" />
               <span>
-                Select an experience level, continent, or country above to spotlight matching international vaults below.
+                Select an experience level, continent, or country above to spotlight matching
+                international vaults below.
               </span>
             </div>
           )}

@@ -621,7 +621,7 @@ export function RecruiterRegisterPage({ step = 1 }: { step?: StepNumber }) {
                 </span>
               </h1>
               <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#5B6479] dark:text-slate-300 max-w-lg">
-                Onboard your company or recruitment practice to publish open mandates straight into
+                Onboard your company or recruitment practice to publish open roles straight into
                 segmented Opportunity Vaults with zero placement fees.
               </p>
             </div>
@@ -657,7 +657,7 @@ export function RecruiterRegisterPage({ step = 1 }: { step?: StepNumber }) {
                 <CheckmarkIcon />
                 <div>
                   <h3 className="text-sm font-bold text-[#061B36] dark:text-white">
-                    Free Mandate Publishing
+                    Free Job Publishing
                   </h3>
                   <p className="mt-0.5 text-xs sm:text-sm text-[#5B6479] dark:text-slate-400 leading-relaxed">
                     No employer subscription plans or commission cuts—publish roles directly to

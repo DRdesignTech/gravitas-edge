@@ -143,7 +143,7 @@ export default function BundleOffersSection({
           Bundle deals and Pick-Any-N vault packs published by our team will appear here automatically. You can subscribe to any individual vault plan anytime.
         </p>
         <Link
-          href="/plans"
+          href="/vaults"
           className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#061B36] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#102849] transition dark:bg-[#D6952F] dark:text-[#061B36] no-underline"
         >
           <span>Browse Individual Plans</span>
@@ -201,7 +201,14 @@ export default function BundleOffersSection({
   };
 
   return (
-    <div id="bundles" className={variant === 'compact' ? 'mt-12 sm:mt-14' : 'mb-10 sm:mb-12'}>
+    <div
+      id="bundles"
+      className={
+        variant === 'compact'
+          ? 'mt-6 sm:mt-8 pt-6 sm:pt-7 border-t border-line/60'
+          : 'mb-10 sm:mb-12'
+      }
+    >
       {/* Mobile Promotional Summary Card (Homepage Compact View Only — links to /bundles) */}
       {variant === 'compact' && (
         <div className="md:hidden relative overflow-hidden rounded-2xl border border-[#D6952F]/40 bg-gradient-to-br from-[#061B36] via-[#0B2243] to-[#041226] p-5 text-white shadow-lg">

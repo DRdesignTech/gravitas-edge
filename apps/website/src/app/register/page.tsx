@@ -19,7 +19,7 @@ const ALLOWED_RESUME_EXTS = ['.pdf', '.doc', '.docx'];
 
 const TRUST_MESSAGES = [
   '✦ Direct Hiring Contacts • Pre-Market Roles',
-  '✦ Retained Search & CXO Mandates • India & GCC',
+  '✦ Retained Search & CXO Search • India & GCC',
   '✦ Zero Algorithmic Filtering • 100% Curated',
 ];
 
@@ -328,7 +328,7 @@ function RegisterForm() {
                 <span className="text-[#C8842D] dark:text-[#F0C27B] italic font-medium">Explore Pre-Market Roles.</span>
               </h1>
               <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#5B6479] dark:text-slate-300 max-w-lg">
-                Create your free account to explore curated executive mandates, preview opportunities, and apply directly to verified decision-makers.
+                Create your free account to explore curated executive search, preview opportunities, and apply directly to verified decision-makers.
               </p>
             </div>
 

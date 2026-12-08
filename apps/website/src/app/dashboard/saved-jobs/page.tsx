@@ -137,7 +137,7 @@ export default function SavedJobsPage() {
               Saved Opportunities
             </h1>
             <p className="mt-1 text-xs sm:text-sm font-medium text-[#334155] dark:text-slate-300 max-w-2xl">
-              Review your bookmarked executive mandates, run AI profile fit analytics, and apply directly when ready.
+              Review your bookmarked executive roles, run AI profile fit analytics, and apply directly when ready.
             </p>
           </div>
 
@@ -246,7 +246,7 @@ export default function SavedJobsPage() {
           <EmptyState
             icon={<HiBookmark className="h-8 w-8 text-[#D6952F]" />}
             title="No saved opportunities yet"
-            description="Bookmark roles from the dashboard or opportunities directory to keep track of mandates and run AI match checks later."
+            description="Bookmark roles from the dashboard or opportunities directory to keep track of openings and run AI match checks later."
             action={
               <Link
                 href="/opportunities"
@@ -396,7 +396,7 @@ export default function SavedJobsPage() {
                     </a>
                   ) : (
                     <Link
-                      href={unlocked ? `/dashboard/opportunities/${o.id}` : '/plans'}
+                      href={unlocked ? `/dashboard/opportunities/${o.id}` : '/vaults'}
                       className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-3 py-1.5 text-[11px] font-bold text-white transition hover:from-[#E0A33F] hover:to-[#CF8E2E] no-underline"
                     >
                       {unlocked ? 'View Details' : 'Unlock Access'}

@@ -39,9 +39,9 @@ export const VENDOR_HERO_SLIDES: VendorHeroSlide[] = [
     badge: 'Enterprise Supplier Access',
     badgeIcon: <HiOutlineBuildingOffice2 className="w-4 h-4 text-[#F0C27B]" />,
     titleLeading: 'Win recruitment empanelment and',
-    titleHighlight: 'corporate vendor mandates.',
+    titleHighlight: 'corporate vendor opportunities.',
     subtitle:
-      'Direct gateway for agencies and search firms to discover enterprise empanelment drives and vendor mandates.',
+      'Direct gateway for agencies and search firms to discover enterprise empanelment drives and vendor opportunities.',
     bulletPoints: [
       'Verified vendor empanelment notices',
       'Direct procurement & TA contacts',
@@ -59,7 +59,7 @@ export const VENDOR_HERO_SLIDES: VendorHeroSlide[] = [
   },
   {
     id: 'vendor-rfp',
-    topic: 'RFPs & Tender Mandates',
+    topic: '	REFS & TENDER OPPORTUNITIES',
     badge: 'Bidding & Tender Pipeline',
     badgeIcon: <HiOutlineDocumentText className="w-4 h-4 text-[#F0C27B]" />,
     titleLeading: 'Access high-value RFPs, EOIs and',
@@ -93,27 +93,27 @@ export const VENDOR_HERO_SLIDES: VendorHeroSlide[] = [
     bulletPoints: [
       'High-volume staffing requisitions',
       'Contract-to-hire & payroll deals',
-      'Auto-refreshed active mandates',
+      '	Auto-refreshed staffing opportunities',
     ],
     ctaPrimary: {
       label: 'Compare Access Plans →',
       targetId: 'plans',
     },
     ctaSecondary: {
-      label: 'Explore Mandates',
+      label: 'Explore Opportunities',
       targetId: 'free-preview',
     },
     image: '/images/refer_earn_hero_bg.jpg',
   },
   {
     id: 'vendor-search',
-    topic: 'Executive Search Mandates',
+    topic: '	EXECUTIVE SEARCH',
     badge: 'Leadership & C-Suite Retainers',
     badgeIcon: <HiShieldCheck className="w-4 h-4 text-[#F0C27B]" />,
     titleLeading: 'Retained executive search and',
-    titleHighlight: 'exclusive leadership mandates.',
+    titleHighlight: 'Executive Leadership Search',
     subtitle:
-      'Confidential CXO and board retained mandates directly from corporate boards across India & global hubs.',
+      'Confidential CXO and board-level search opportunities through our corporate recruitment network across India and global markets.',
     bulletPoints: [
       'Exclusive CXO & VP search briefs',
       'Direct board & CHRO contacts',
@@ -321,7 +321,7 @@ export default function VendorHeroCarousel({
           })}
         </div>
 
-        {/* Live Mandates Counter (styled to match Home Hero emerald stat metric) */}
+        {/* Live Opportunities Counter (styled to match Home Hero emerald stat metric) */}
         {!loading && publishedCount > 0 && (
           <div className="mt-1 sm:mt-2 mb-5 sm:mb-6 flex items-baseline gap-2">
             <b className="text-xl sm:text-[1.7rem] text-[#86EFAC] font-bold font-sans leading-tight">

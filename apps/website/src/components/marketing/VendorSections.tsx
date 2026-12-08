@@ -43,7 +43,7 @@ const VENDOR_SERVICES = [
   },
   {
     icon: <HiOutlineDocumentText className="w-6 h-6 text-[#D6952F]" />,
-    title: 'RFP & Tender Mandates',
+    title: '	RFP & Tender Opportunities',
     tag: 'Bidding Pipeline',
     description:
       'Early access to corporate staffing tenders, RFPs, and EOIs before public portals close.',
@@ -62,7 +62,7 @@ const VENDOR_SERVICES = [
     benefits: [
       'High-velocity tech & ops roles',
       'Flexible payroll & contract terms',
-      'Continuous active mandate pipeline',
+      'Continuous Staffing Requirements',
     ],
   },
   {
@@ -70,9 +70,9 @@ const VENDOR_SERVICES = [
     title: 'Retained Executive Search',
     tag: 'C-Suite & Board',
     description:
-      'Confidential leadership mandates from boards and CHROs seeking boutique search partners.',
+      '	Confidential Leadership Search Opportunities from boards and CHROs seeking boutique search partners.',
     benefits: [
-      'Exclusive CXO & Director mandates',
+      'Exclusive CXO & Director Search Opportunities',
       'Zero intermediary agency markups',
       'Direct client interview routing',
     ],
@@ -102,14 +102,12 @@ function VendorServiceCard({ service: s }: { service: (typeof VENDOR_SERVICES)[n
         <h3 className="text-lg font-bold text-content leading-snug mb-2.5 group-hover:text-[#D6952F] transition-colors">
           {s.title}
         </h3>
-        <p className="text-[0.88rem] leading-relaxed text-content-muted mb-5">
-          {s.description}
-        </p>
+        <p className="text-[0.88rem] leading-relaxed text-content-muted mb-5">{s.description}</p>
       </div>
 
       <div className="relative z-10 pt-4 border-t border-line/60">
         <span className="block text-[0.68rem] font-bold uppercase tracking-wider text-content-faint mb-2.5">
-          Key Mandate Highlights:
+          Key Highlights:
         </span>
         <ul className="space-y-2">
           {s.benefits.map((b, i) => (
@@ -154,8 +152,8 @@ export function VendorServicesSection() {
             Recruitment Vendor &amp; Staffing Services
           </h2>
           <p className="mt-4 text-base leading-relaxed text-content-muted">
-            From boutique search firms to high-volume staffing and RPO agencies—connect directly with
-            hiring enterprises.
+            From boutique search firms to high-volume staffing and RPO agencies—connect directly
+            with hiring enterprises.
           </p>
         </ScrollReveal>
 
@@ -187,8 +185,8 @@ export function VendorServicesSection() {
 const ONBOARDING_STEPS: HowItWorksStep[] = [
   {
     num: '01',
-    tag: 'Mandate Discovery',
-    title: 'Discover Active Mandates',
+    tag: 'Opportunity Discovery',
+    title: 'Discover Active Requirements',
     description:
       'Browse live empanelment notices, staffing tenders, and RFPs by sector and region.',
   },
@@ -240,7 +238,7 @@ const TRADITIONAL_POINTS = [
 
 const GRAVITAS_POINTS = [
   {
-    lead: 'Funded Corporate Mandates:',
+    lead: 'Funded Corporate Requirements:',
     text: 'Reach enterprises running active vendor onboarding and RFPs.',
   },
   {
@@ -356,7 +354,10 @@ export function VendorComparisonSection() {
                   </span>
                 </div>
 
-                <ul className="space-y-1.5 sm:space-y-2.5 text-xs sm:text-sm" style={{ transform: 'translateZ(14px)' }}>
+                <ul
+                  className="space-y-1.5 sm:space-y-2.5 text-xs sm:text-sm"
+                  style={{ transform: 'translateZ(14px)' }}
+                >
                   {TRADITIONAL_POINTS.map((point) => (
                     <li
                       key={point}
@@ -374,7 +375,10 @@ export function VendorComparisonSection() {
           {/* Gravitas Edge Vendor Access */}
           <ScrollReveal direction="right" delay={140} className="h-full">
             <ComparisonCard3D variant="gravitas">
-              <div className="flex h-full flex-col justify-between" style={{ transformStyle: 'preserve-3d' }}>
+              <div
+                className="flex h-full flex-col justify-between"
+                style={{ transformStyle: 'preserve-3d' }}
+              >
                 <div>
                   <div
                     className="mb-3 sm:mb-5 flex items-center justify-between gap-2"
@@ -391,7 +395,10 @@ export function VendorComparisonSection() {
                     </span>
                   </div>
 
-                  <ul className="space-y-1.5 sm:space-y-2.5 text-xs sm:text-sm text-[#E2E8F5]" style={{ transform: 'translateZ(16px)' }}>
+                  <ul
+                    className="space-y-1.5 sm:space-y-2.5 text-xs sm:text-sm text-[#E2E8F5]"
+                    style={{ transform: 'translateZ(16px)' }}
+                  >
                     {GRAVITAS_POINTS.map((point) => (
                       <li
                         key={point.lead}
@@ -399,8 +406,7 @@ export function VendorComparisonSection() {
                       >
                         <span className="text-emerald-400 shrink-0 font-bold mt-0.5">✓</span>
                         <span>
-                          <strong className="text-[#F6D58A]">{point.lead}</strong>{' '}
-                          {point.text}
+                          <strong className="text-[#F6D58A]">{point.lead}</strong> {point.text}
                         </span>
                       </li>
                     ))}
@@ -747,8 +753,7 @@ export function VendorEnquirySection() {
                 Recruitment Vendor &amp; Partner Enquiry
               </h2>
               <p className="mt-2 sm:mt-4 text-sm sm:text-base leading-relaxed text-content-muted max-w-xl mx-auto lg:mx-0">
-                Need enterprise multi-seat access, bulk accounts, or custom mandate alerts? Send
-                your agency brief to connect directly with our team.
+                Need enterprise multi-seat access, bulk accounts, or custom opportunity alerts?
               </p>
 
               {/* Key Partnership Highlights (Desktop only — mobile shows clean header + enquiry form) */}
@@ -761,7 +766,7 @@ export function VendorEnquirySection() {
                   },
                   {
                     icon: <HiOutlineShieldCheck className="h-5 w-5 text-[#D6952F]" />,
-                    title: 'Verified VMS & RFP Mandates',
+                    title: 'Verified VMS & RFP Opportunities',
                     desc: 'Direct empanelment notices across India, UAE/GCC & UK.',
                   },
                   {
@@ -1038,7 +1043,7 @@ export function VendorEnquirySection() {
 
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-content-muted mb-1.5">
-                        Partnership Note or Mandate Requirement
+                        Partnership Note or Hiring Requirement
                       </label>
                       <textarea
                         rows={3}

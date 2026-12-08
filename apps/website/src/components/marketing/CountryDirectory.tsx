@@ -14,12 +14,17 @@ import {
 import Eyebrow from './Eyebrow';
 import ScrollReveal from './ScrollReveal';
 import MobileInfiniteCarousel from './MobileInfiniteCarousel';
+import InteractiveGlobalAtlas from './InteractiveGlobalAtlas';
 import {
   HiMapPin,
   HiArrowUpRight,
   HiArrowRight,
   HiChevronDown,
   HiChevronUp,
+  HiGlobeAmericas,
+  HiSparkles,
+  HiPlay,
+  HiPause,
 } from 'react-icons/hi2';
 
 export interface CountryInfo {
@@ -41,19 +46,35 @@ interface MarkerCluster {
 const MAPW = 960;
 const MAPH = 470;
 
-// Sample fallback countries (Reflecting ~10 London opportunities and priority UAE corridors)
+const CORRIDOR_ARC_PAIRS: readonly [string, string][] = [
+  ['US', 'GB'],
+  ['US', 'CA'],
+  ['GB', 'DE'],
+  ['GB', 'AE'],
+  ['AE', 'SA'],
+  ['KE', 'AE'],
+  ['AE', 'SG'],
+  ['SG', 'AU'],
+  ['IN', 'SG'],
+  ['FR', 'GB'],
+];
+
+const LAT_LINES = [95, 165, 235, 315, 395] as const;
+const LON_LINES = [160, 320, 480, 640, 800] as const;
+
+// Sample fallback countries balanced across global regions when no live listings are passed
 const FALLBACK_COUNTRIES: { name: string; cc: string; count: number; cities: string[]; inds: string[] }[] = [
-  { name: 'United Kingdom', cc: 'GB', count: 10, cities: ['London', 'Canary Wharf', 'Mayfair', 'Manchester'], inds: ['Technology', 'Investment Banking', 'Private Equity', 'Legal', 'Consulting'] },
   { name: 'United Arab Emirates', cc: 'AE', count: 12, cities: ['Dubai', 'Abu Dhabi', 'DIFC', 'ADGM'], inds: ['Finance & Wealth', 'Energy & Utilities', 'Digital & Cloud', 'Logistics', 'Real Estate'] },
+  { name: 'United Kingdom', cc: 'GB', count: 10, cities: ['London', 'Canary Wharf', 'Mayfair', 'Manchester'], inds: ['Technology', 'Investment Banking', 'Private Equity', 'Legal', 'Consulting'] },
+  { name: 'United States', cc: 'US', count: 8, cities: ['New York', 'Austin', 'San Francisco'], inds: ['Technology', 'Financial Services', 'AI & Cloud'] },
+  { name: 'Singapore', cc: 'SG', count: 6, cities: ['Singapore'], inds: ['Fintech', 'Technology', 'Banking & Asset Management'] },
   { name: 'Saudi Arabia', cc: 'SA', count: 6, cities: ['Riyadh', 'Jeddah', 'NEOM'], inds: ['Construction & Infrastructure', 'Human Resources', 'Logistics', 'Tech'] },
-  { name: 'Singapore', cc: 'SG', count: 5, cities: ['Singapore'], inds: ['Fintech', 'Technology', 'Banking & Asset Management'] },
-  { name: 'Germany', cc: 'DE', count: 4, cities: ['Berlin', 'Munich', 'Frankfurt'], inds: ['Technology', 'Manufacturing', 'Automotive'] },
+  { name: 'Germany', cc: 'DE', count: 5, cities: ['Berlin', 'Munich', 'Frankfurt'], inds: ['Technology', 'Manufacturing', 'Automotive'] },
+  { name: 'India', cc: 'IN', count: 5, cities: ['Bengaluru', 'Mumbai', 'Gurugram', 'Hyderabad'], inds: ['Marketing', 'Finance', 'Technology', 'Consulting'] },
+  { name: 'Canada', cc: 'CA', count: 4, cities: ['Toronto', 'Vancouver'], inds: ['Banking', 'AI & Technology'] },
   { name: 'Qatar', cc: 'QA', count: 3, cities: ['Doha'], inds: ['Finance', 'Hospitality', 'Energy'] },
   { name: 'Kenya', cc: 'KE', count: 3, cities: ['Nairobi'], inds: ['Finance', 'Development Sector', 'AgriTech'] },
-  { name: 'Canada', cc: 'CA', count: 3, cities: ['Toronto', 'Vancouver'], inds: ['Banking', 'AI & Technology'] },
-  { name: 'United States', cc: 'US', count: 4, cities: ['New York', 'Austin', 'San Francisco'], inds: ['Technology', 'Financial Services'] },
   { name: 'Oman', cc: 'OM', count: 2, cities: ['Muscat'], inds: ['Logistics', 'Maritime'] },
-  { name: 'India', cc: 'IN', count: 15, cities: ['Bengaluru', 'Mumbai', 'Pune', 'Gurugram', 'Hyderabad', 'Chennai'], inds: ['Marketing', 'Finance', 'Manufacturing', 'Technology', 'Consulting', 'Sales'] },
 ];
 
 export default function CountryDirectory({
@@ -117,18 +138,50 @@ export default function CountryDirectory({
     return Object.fromEntries(countries.map((c) => [c.cc, c]));
   }, [countries]);
 
-  const intlCountries = useMemo(() => countries.filter((c) => c.cc !== 'IN'), [countries]);
-  const indiaCountry = useMemo(() => countries.find((c) => c.cc === 'IN'), [countries]);
   const sortedTiles = useMemo(() => {
-    // Sort countries by active opportunity count descending so top opportunity hubs appear first
-    return [...countries].sort((a, b) => b.count - a.count);
+    // Reverse alphabetical (Z-A) sort across orbit pills, overview summary, and country directory cards
+    return [...countries].sort((a, b) => b.name.localeCompare(a.name));
   }, [countries]);
+
+  const globeCountries = useMemo(
+    () => sortedTiles.map((c) => ({ cc: c.cc, name: c.name, count: c.count })),
+    [sortedTiles],
+  );
 
   const [showAll, setShowAll] = useState(false);
   const [openLocationCC, setOpenLocationCC] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'globe' | 'flat'>('globe');
+  const [autoSpin, setAutoSpin] = useState(true);
+  const [selectedCC, setSelectedCC] = useState<string | null>(null);
+  const [globeTarget, setGlobeTarget] = useState<{
+    cc?: string;
+    ccs?: string[];
+    lonDeg?: number;
+    latDeg?: number;
+    nonce: number;
+  } | null>(null);
   const visibleTiles = useMemo(() => {
     return showAll ? sortedTiles : sortedTiles.slice(0, 6);
   }, [showAll, sortedTiles]);
+
+  const activeCorridorArcs = useMemo(() => {
+    return CORRIDOR_ARC_PAIRS.filter(([a, b]) => byCC[a] && byCC[b] && MARKERS[a] && MARKERS[b]).map(
+      ([a, b]) => {
+        const [x1, y1] = MARKERS[a];
+        const [x2, y2] = MARKERS[b];
+        const mx = (x1 + x2) / 2;
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const arcLift = Math.min(72, Math.max(18, dist * 0.24));
+        const my = Math.min(y1, y2) - arcLift;
+        return {
+          key: `${a}-${b}`,
+          from: a,
+          to: b,
+          d: `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`,
+        };
+      },
+    );
+  }, [byCC]);
 
   useEffect(() => {
     if (!openLocationCC) return;
@@ -294,56 +347,93 @@ export default function CountryDirectory({
   const resetMap = useCallback(() => {
     setMapRegion('World');
     setPopup(null);
+    setSelectedCC(null);
     setHighlightedCC(null);
+    setAutoSpin(true);
     animateViewBox({ x: 0, y: 0, w: MAPW, h: MAPH });
+    setGlobeTarget({ lonDeg: 10, latDeg: 20, nonce: Date.now() });
   }, [animateViewBox]);
 
   const handleRegionClick = (regionName: string, ccs: string[]) => {
     setPopup(null);
     setMapRegion(regionName);
+    setSelectedCC(null);
+    setHighlightedCC(null);
     if (regionName === 'World') {
+      setAutoSpin(true);
       animateViewBox({ x: 0, y: 0, w: MAPW, h: MAPH });
+      setGlobeTarget({ lonDeg: 10, latDeg: 20, nonce: Date.now() });
     } else {
+      // Pause ambient drift so the globe spins directly onto the filtered region and stays centered there
+      setAutoSpin(false);
       zoomToCountries(ccs);
+      setGlobeTarget({ ccs, nonce: Date.now() });
     }
   };
 
-  const showPopupForCountry = useCallback((cc: string, clientX: number, clientY: number) => {
+  const showPopupForCountry = useCallback((cc: string, _clientX?: number, _clientY?: number) => {
     const c = byCC[cc];
-    if (!c || !stageRef.current) return;
+    if (!c) return;
+    setSelectedCC(cc);
     setHighlightedCC(cc);
-    const stageRect = stageRef.current.getBoundingClientRect();
-    let x = clientX - stageRect.left + 14;
-    let y = clientY - stageRect.top - 30;
-    if (x + 260 > stageRect.width) {
-      x = clientX - stageRect.left - 264;
-    }
-    y = Math.min(Math.max(y, 8), stageRect.height - 250);
-
     setPopup({
       cc,
       name: c.name,
       count: c.count,
       cities: Array.from(c.cities),
       inds: Array.from(c.inds).slice(0, 4),
-      x: Math.max(8, x),
-      y: Math.max(8, y),
+      x: 0,
+      y: 0,
     });
   }, [byCC]);
 
   const focusCountry = useCallback((cc: string) => {
     setMapRegion('');
-    zoomToCountries([cc], () => {
-      if (MARKERS[cc] && svgRef.current && stageRef.current) {
-        const svg = svgRef.current;
-        const pt = svg.createSVGPoint();
-        pt.x = MARKERS[cc][0];
-        pt.y = MARKERS[cc][1];
-        const screenPt = pt.matrixTransform(svg.getScreenCTM() || undefined);
-        showPopupForCountry(cc, screenPt.x, screenPt.y);
-      }
-    });
+    setAutoSpin(false);
+    showPopupForCountry(cc);
+    zoomToCountries([cc]);
+    setGlobeTarget({ cc, nonce: Date.now() });
   }, [zoomToCountries, showPopupForCountry]);
+
+  const activeFilteredCCs = useMemo<string[] | null>(() => {
+    if (selectedCC) return [selectedCC];
+    if (mapRegion && mapRegion !== 'World') {
+      const reg = availableRegions.find(([n]) => n === mapRegion);
+      return reg ? reg[1] : null;
+    }
+    return null;
+  }, [selectedCC, mapRegion, availableRegions]);
+
+  const featuredCountry = useMemo(() => {
+    if (selectedCC && byCC[selectedCC]) return byCC[selectedCC];
+    return null;
+  }, [selectedCC, byCC]);
+
+  const activeRegionSummary = useMemo(() => {
+    const regionEntry = availableRegions.find(([name]) => name === mapRegion);
+    const activeCountries = regionEntry
+      ? sortedTiles.filter((c) => regionEntry[1].includes(c.cc))
+      : sortedTiles;
+    const roles = activeCountries.reduce((acc, c) => acc + c.count, 0);
+    const cities = activeCountries.reduce((acc, c) => acc + c.cities.size, 0);
+    const topIndustries = Array.from(
+      new Set(activeCountries.flatMap((c) => Array.from(c.inds))),
+    ).slice(0, 4);
+    const topCities = activeCountries
+      .flatMap((c) =>
+        Array.from(c.cities).slice(0, 1).map((city) => ({ city, country: c.name, cc: c.cc })),
+      )
+      .slice(0, 5);
+    return {
+      label: mapRegion && mapRegion !== 'World' ? `${mapRegion} Network` : 'Global Talent Network',
+      isRegionFiltered: Boolean(mapRegion && mapRegion !== 'World'),
+      roles,
+      countryCount: activeCountries.length,
+      cities,
+      topIndustries,
+      topCities,
+    };
+  }, [availableRegions, mapRegion, sortedTiles]);
 
   // Pointer drag for panning
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -383,7 +473,7 @@ export default function CountryDirectory({
   };
 
   return (
-    <section id="countries" className="relative py-12 sm:py-[72px] bg-white dark:bg-[#0C1E38] scroll-mt-20">
+    <section id="countries" className="relative py-6 sm:py-7 bg-white dark:bg-[#0C1E38]">
       <div className="mx-auto max-w-[1180px] px-4 sm:px-5">
         {/* Section Header (.center) */}
         <ScrollReveal className="text-center">
@@ -399,506 +489,544 @@ export default function CountryDirectory({
           </p>
         </ScrollReveal>
 
-        {/* Global Opportunity Map Box (.gmap#mapBox) */}
+        {/* 3D Orbital Globe & Editorial Showcase Stage (#mapBox) — Gravitas Brand Palette */}
         <ScrollReveal direction="scale" delay={80}>
         <div
-          className="mt-[30px] rounded-[24px] overflow-hidden max-w-full text-white border border-[#F0C27B]/20 shadow-[0_30px_60px_-30px_rgba(6,27,54,0.6)]"
-          style={{
-            background:
-              'radial-gradient(900px 420px at 30% 0%, #123862 0%, rgba(18,56,98,0) 60%), linear-gradient(160deg, #061B36 0%, #0A2645 100%)',
-          }}
+          className="relative mt-[30px] rounded-[28px] overflow-hidden max-w-full border border-[#E5DEC9] bg-gradient-to-br from-[#FCFBF7] via-white to-[#F5EFE2] text-[#061B36] shadow-[0_28px_70px_-28px_rgba(6,27,54,0.16)] dark:border-[#D6952F]/25 dark:from-[#07152B] dark:via-[#0C1E38] dark:to-[#071326] dark:text-white dark:shadow-[0_36px_80px_-28px_rgba(0,0,0,0.65)]"
           id="mapBox"
         >
-          {/* Header (.gmap-head) */}
-          <div className="flex justify-between items-center gap-3.5 flex-wrap pt-5 px-[22px] pb-1.5 max-[640px]:pt-4 max-[640px]:px-3.5 max-[640px]:pb-1">
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 bg-[#22C55E]/15 text-[#86EFAC] text-[0.72rem] font-bold px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse" />
-                Live
-              </span>
-              <div>
-                <b className="text-[1.05rem] font-bold block text-white leading-tight">Global Opportunity Map</b>
-                <small className="text-[#9FB0CC] text-[0.78rem] block mt-0.5">
-                  Updates automatically as roles are published or expire
-                </small>
-              </div>
-            </div>
+          {/* Signature Brand Gold Hairline */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none h-[2.5px] w-full bg-gradient-to-r from-[#061B36] via-[#D6952F] to-[#F0C27B]"
+          />
 
-            {/* Region Filter Pills (.mregions) */}
-            <div
-              className="flex gap-1.5 flex-wrap max-[640px]:flex-nowrap max-[640px]:overflow-x-auto max-[640px]:w-full max-[640px]:pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-              id="mapRegions"
-            >
-              {availableRegions.map(([name, ccs]) => {
-                const count = ccs.reduce((acc, cc) => acc + (byCC[cc]?.count || 0), 0);
-                const isActive = mapRegion === name;
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => handleRegionClick(name, ccs)}
-                    className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.76rem] font-semibold transition-colors flex items-center cursor-pointer ${
-                      isActive
-                        ? 'bg-[#D6952F] text-[#061B36] font-bold border border-[#D6952F]'
-                        : 'bg-white/[0.06] border border-white/[0.14] text-[#DCE5F5] hover:bg-white/[0.12]'
-                    }`}
-                  >
-                    <span>{name}</span>
-                    <em className="not-italic opacity-70 ml-1">{count}</em>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Map Body (.gmap-body) */}
-          <div className="grid grid-cols-1 min-[961px]:grid-cols-[1fr_280px]">
-            {/* Interactive SVG Stage (.mstage) */}
-            <div
-              ref={stageRef}
-              className={`relative overflow-hidden p-1.5 min-[961px]:p-2.5 min-h-[210px] sm:min-h-0 flex items-center justify-center ${
-                viewBox.w < MAPW ? 'touch-none' : 'touch-pan-y'
-              } cursor-grab active:cursor-grabbing select-none`}
-              id="mapStage"
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerLeave={() => {
-                dragRef.current.isDown = false;
-                setTooltip(null);
-              }}
-            >
-              <svg
-                ref={svgRef}
-                id="mapSvg"
-                viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
-                preserveAspectRatio="xMidYMid meet"
-                className={`w-full h-auto block ${highlightedCC ? 'focus' : ''}`}
-                role="img"
-                aria-label="World map of countries with live opportunities"
-              >
-                <defs>
-                  <pattern id="mdots" width="9" height="9" patternUnits="userSpaceOnUse">
-                    <circle cx="1.5" cy="1.5" r="0.8" fill="rgba(255,255,255,0.07)" />
-                  </pattern>
-                  <linearGradient id="mgreen" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#4ADE80" />
-                    <stop offset="1" stopColor="#16A34A" />
-                  </linearGradient>
-                  <linearGradient id="mindia" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#F0C27B" />
-                    <stop offset="1" stopColor="#C8842D" />
-                  </linearGradient>
-                  <style>{`
-                    @keyframes ring {
-                      0% {
-                        transform: scale(0.7);
-                        opacity: 0.9;
-                      }
-                      100% {
-                        transform: scale(2.1);
-                        opacity: 0;
-                      }
-                    }
-                    .map-marker-pulse {
-                      transform-box: fill-box;
-                      transform-origin: center;
-                      animation: ring 2.4s cubic-bezier(0.2, 0, 0.4, 1) infinite;
-                      pointer-events: none;
-                    }
-                  `}</style>
-                </defs>
-
-                {/* Dot grid background */}
-                <rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#mdots)" />
-
-                {/* Country Paths */}
-                <g id="worldMap">
-                  {WORLD_MAP_PATHS.map((p) => {
-                    const cc = NUM2CC[p.n];
-                    const c = cc ? byCC[cc] : null;
-                    const hasJobs = Boolean(c);
-                    const isHighlighted = highlightedCC === cc;
-
-                    let fill = '#1B3558';
-                    let filter: string | undefined = undefined;
-                    let cursor = 'default';
-
-                    if (hasJobs) {
-                      cursor = 'pointer';
-                      if (isHighlighted) {
-                        fill = '#86EFAC';
-                      } else {
-                        fill = 'url(#mgreen)';
-                        filter = 'drop-shadow(0 0 5px rgba(34,197,94,0.55))';
-                      }
-                    }
-
-                    const opacity = highlightedCC && hasJobs && !isHighlighted ? 0.55 : 1;
-
-                    return (
-                      <path
-                        key={p.n}
-                        d={p.d}
-                        fill={fill}
-                        stroke="#0B2440"
-                        strokeWidth={0.6}
-                        style={{
-                          vectorEffect: 'non-scaling-stroke',
-                          transition: 'fill 0.25s, opacity 0.25s',
-                          filter,
-                          cursor,
-                          opacity,
-                        }}
-                        onMouseEnter={(e) => {
-                          if (hasJobs && c && stageRef.current) {
-                            const rect = stageRef.current.getBoundingClientRect();
-                            setTooltip({
-                              text: `${COUNTRY_FLAGS[cc] || ''} ${c.name} · ${c.count} live ${c.count === 1 ? 'role' : 'roles'}`,
-                              x: e.clientX - rect.left + 14,
-                              y: e.clientY - rect.top + 14,
-                            });
-                          }
-                        }}
-                        onMouseLeave={() => setTooltip(null)}
-                        onClick={(e) => {
-                          if (hasJobs && c && !dragRef.current.moved) {
-                            showPopupForCountry(cc, e.clientX, e.clientY);
-                          }
-                        }}
-                      />
-                    );
-                  })}
-                </g>
-
-                {/* Marker pins & clusters */}
-                <g id="mapMarkers">
-                  {markerClusters.map((cl, idx) => {
-                    const isMulti = cl.m.length > 1;
-                    const isHl = highlightedCC && cl.m.some((m) => m.cc === highlightedCC);
-                    const k = Math.min(2.4, Math.max(1, 760 / svgWidth));
-                    const z = MAPW / viewBox.w / k;
-
-                    const r = (isMulti ? 11 : cl.n > 9 ? 10 : 8.5) / z;
-                    const sw = 1.6 / z;
-                    const fs = (isMulti ? 10 : 9.5) / z;
-
-                    let pinStroke = '#4ADE80';
-                    let ringFill = 'rgba(34,197,94,0.35)';
-                    let pinFill = '#0B2440';
-                    let textColor = '#ffffff';
-
-                    if (isMulti) {
-                      pinStroke = '#ffffff';
-                      ringFill = 'rgba(214,149,47,0.35)';
-                      pinFill = '#D6952F';
-                      textColor = '#061B36';
-                    }
-
-                    if (isHl) {
-                      pinFill = '#16A34A';
-                    }
-
-                    return (
-                      <g
-                        key={idx}
-                        className="cursor-pointer outline-none"
-                        tabIndex={0}
-                        role="button"
-                        onClick={(e) => {
-                          if (dragRef.current.moved) return;
-                          if (isMulti) {
-                            setPopup(null);
-                            setMapRegion('');
-                            zoomToCountries(cl.m.map((m) => m.cc));
-                          } else {
-                            showPopupForCountry(cl.m[0].cc, e.clientX, e.clientY);
-                          }
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!stageRef.current) return;
-                          const rect = stageRef.current.getBoundingClientRect();
-                          if (isMulti) {
-                            const ccs = cl.m.map((m) => m.cc);
-                            setTooltip({
-                              text: `${ccs.map((c) => COUNTRY_FLAGS[c] || '').join(' ')} ${ccs.length} countries · ${cl.n} live · tap to zoom`,
-                              x: e.clientX - rect.left + 14,
-                              y: e.clientY - rect.top + 14,
-                            });
-                          } else {
-                            const c = byCC[cl.m[0].cc];
-                            if (c) {
-                              setTooltip({
-                                text: `${COUNTRY_FLAGS[cl.m[0].cc] || ''} ${c.name} · ${c.count} live ${c.count === 1 ? 'role' : 'roles'}`,
-                                x: e.clientX - rect.left + 14,
-                                y: e.clientY - rect.top + 14,
-                              });
-                            }
-                          }
-                        }}
-                        onMouseLeave={() => setTooltip(null)}
-                      >
-                        <circle
-                          cx={cl.x}
-                          cy={cl.y}
-                          r={r + 3 / z}
-                          fill={ringFill}
-                          className="map-marker-pulse"
-                          style={{
-                            transformBox: 'fill-box',
-                            transformOrigin: 'center',
-                            animation: 'ring 2.4s cubic-bezier(0.2, 0, 0.4, 1) infinite',
-                            pointerEvents: 'none',
-                          }}
-                        />
-                        <circle cx={cl.x} cy={cl.y} r={r} fill={pinFill} stroke={pinStroke} strokeWidth={sw} />
-                        <text
-                          x={cl.x}
-                          y={cl.y}
-                          fontSize={fs}
-                          fill={textColor}
-                          fontFamily="'Poppins', sans-serif"
-                          fontWeight={700}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          className="pointer-events-none"
-                        >
-                          {cl.n}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </g>
-              </svg>
-
-              {/* Map Zoom Controls (.mzoom) */}
-              <div className="absolute left-[18px] bottom-[18px] flex flex-col gap-1.5 max-[640px]:left-auto max-[640px]:right-2 max-[640px]:bottom-2 max-[640px]:flex-row z-10">
-                <button
-                  type="button"
-                  aria-label="Zoom in"
-                  onClick={() => zoomBy(1.6)}
-                  className="w-[34px] h-[34px] rounded-[10px] border border-white/20 bg-[#061B36]/85 hover:bg-[#D6952F] hover:text-[#061B36] text-white text-[1.05rem] font-bold flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  aria-label="Zoom out"
-                  onClick={() => zoomBy(1 / 1.6)}
-                  className="w-[34px] h-[34px] rounded-[10px] border border-white/20 bg-[#061B36]/85 hover:bg-[#D6952F] hover:text-[#061B36] text-white text-[1.05rem] font-bold flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  aria-label="Reset view"
-                  onClick={resetMap}
-                  className="w-[34px] h-[34px] rounded-[10px] border border-white/20 bg-[#061B36]/85 hover:bg-[#D6952F] hover:text-[#061B36] text-white text-[1.05rem] font-bold flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  ⟲
-                </button>
-              </div>
-
-              {/* Pan Hint (.mhint) */}
-              <div className="absolute right-[18px] bottom-[16px] text-[0.7rem] text-[#7F92B2] max-[640px]:hidden pointer-events-none">
-                Drag to pan · tap a marker for details
-              </div>
-
-              {/* Tooltip (.mtip) */}
-              {tooltip && (
-                <div
-                  className="absolute pointer-events-none bg-white text-[#061B36] text-[0.78rem] font-semibold px-2.5 py-1.5 rounded-lg shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)] whitespace-nowrap z-20"
-                  style={{ left: tooltip.x, top: tooltip.y }}
-                >
-                  {tooltip.text}
-                </div>
-              )}
-
-              {/* Popup modal card (.mappop) — floating on desktop */}
-              {popup && (
-                <div
-                  className="hidden min-[641px]:block absolute bg-white dark:bg-[#10243E] text-[#1A2236] dark:text-white rounded-[16px] p-[16px_18px] shadow-[0_24px_50px_-16px_rgba(0,0,0,0.6)] w-[250px] z-30"
-                  style={{ left: popup.x, top: popup.y }}
-                >
-                  <button
-                    type="button"
-                    aria-label="Close"
-                    onClick={() => {
-                      setPopup(null);
-                      setHighlightedCC(null);
-                    }}
-                    className="absolute top-2 right-3 bg-transparent border-0 text-[1.2rem] text-[#5B6479] hover:text-[#061B36] dark:hover:text-white cursor-pointer"
-                  >
-                    ×
-                  </button>
-                  <div className="font-bold text-[#061B36] dark:text-white text-[1.02rem] flex items-center gap-1.5">
-                    <span>{COUNTRY_FLAGS[popup.cc] || '🌐'}</span>
-                    <span>{popup.name}</span>
+          <div className="p-5 sm:p-7 lg:p-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
+              {/* LEFT DECK: LIVE TELEMETRY, VIEW SWITCHER, REGION ORBIT & SPOTLIGHT */}
+              <div className="lg:col-span-5 space-y-5 min-w-0">
+                {/* Status + Telemetry Metrics Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#D6952F]/35 bg-[#D6952F]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#9A681B] dark:text-[#F6D58A]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#D6952F] animate-pulse" />
+                    <span>Live Global Network</span>
                   </div>
-                  <div className="text-[1.8rem] font-extrabold text-[#15803D] dark:text-[#4ADE80] leading-[1.1] mt-1">
-                    {popup.count}{' '}
-                    <small className="text-[0.8rem] font-medium text-[#5B6479] dark:text-[#AEB9D6]">
-                      live {popup.count === 1 ? 'opportunity' : 'opportunities'}
-                    </small>
-                  </div>
-                  {popup.cities.length > 0 && (
-                    <div className="text-[0.76rem] text-[#5B6479] dark:text-[#AEB9D6] my-2">
-                      📍 {popup.cities.join(' · ')}
-                    </div>
-                  )}
-                  {popup.inds.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mb-2.5">
-                      {popup.inds.map((ind) => (
-                        <span
-                          key={ind}
-                          className="text-[0.66rem] bg-[#F3F1EB] dark:bg-white/10 text-[#061B36] dark:text-white px-2 py-0.5 rounded-full font-semibold"
-                        >
-                          {ind}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <div className="text-[0.72rem] text-[#5B6479] dark:text-[#AEB9D6] mb-2.5">
-                    Access:{' '}
-                    <b className="text-[#061B36] dark:text-white">
-                      Global vaults · Executive Premier
-                    </b>
-                  </div>
-                  <Link
-                    href={`/opportunities?country=${encodeURIComponent(popup.name)}`}
-                    className="w-full inline-flex justify-center items-center rounded-full bg-[#061B36] dark:bg-[#D6952F] text-white dark:text-[#061B36] font-bold text-[0.82rem] py-2 px-4 transition-colors hover:bg-[#10243E] dark:hover:bg-[#C8842D]"
-                  >
-                    View {popup.name} jobs →
-                  </Link>
-                </div>
-              )}
-            </div>
 
-            {/* Mobile-only Country Details Card (rendered below map so it never covers map or zoom controls) */}
-            {popup && (
-              <div className="min-[641px]:hidden mx-3 mb-2 relative bg-white dark:bg-[#10243E] text-[#1A2236] dark:text-white rounded-[16px] p-4 shadow-[0_16px_36px_-12px_rgba(0,0,0,0.45)] border border-[#D6952F]/30">
-                <button
-                  type="button"
-                  aria-label="Close"
-                  onClick={() => {
-                    setPopup(null);
-                    setHighlightedCC(null);
-                  }}
-                  className="absolute top-2.5 right-3 bg-transparent border-0 text-[1.2rem] text-[#5B6479] hover:text-[#061B36] dark:hover:text-white cursor-pointer"
-                >
-                  ×
-                </button>
-                <div className="font-bold text-[#061B36] dark:text-white text-[1rem] flex items-center gap-1.5 pr-6">
-                  <span>{COUNTRY_FLAGS[popup.cc] || '🌐'}</span>
-                  <span>{popup.name}</span>
-                </div>
-                <div className="text-[1.5rem] font-extrabold text-[#15803D] dark:text-[#4ADE80] leading-[1.1] mt-1">
-                  {popup.count}{' '}
-                  <small className="text-[0.78rem] font-medium text-[#5B6479] dark:text-[#AEB9D6]">
-                    live {popup.count === 1 ? 'opportunity' : 'opportunities'}
-                  </small>
-                </div>
-                {popup.cities.length > 0 && (
-                  <div className="text-[0.76rem] text-[#5B6479] dark:text-[#AEB9D6] my-2">
-                    📍 {popup.cities.join(' · ')}
-                  </div>
-                )}
-                {popup.inds.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mb-2.5">
-                    {popup.inds.map((ind) => (
-                      <span
-                        key={ind}
-                        className="text-[0.66rem] bg-[#F3F1EB] dark:bg-white/10 text-[#061B36] dark:text-white px-2 py-0.5 rounded-full font-semibold"
-                      >
-                        {ind}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <Link
-                  href={`/opportunities?country=${encodeURIComponent(popup.name)}`}
-                  className="w-full inline-flex justify-center items-center rounded-full bg-[#061B36] dark:bg-[#D6952F] text-white dark:text-[#061B36] font-bold text-[0.82rem] py-2 px-4 transition-colors hover:bg-[#10243E] dark:hover:bg-[#C8842D]"
-                >
-                  View {popup.name} jobs →
-                </Link>
-              </div>
-            )}
-
-            {/* Right Sidebar (.mside) */}
-            <aside className="border-t min-[961px]:border-t-0 min-[961px]:border-l border-white/[0.08] p-[14px_16px_16px] flex flex-col gap-3 max-h-[520px] max-[960px]:max-h-none">
-              {/* Stats Row (.mstats) */}
-              <div className="grid grid-cols-3 gap-2" id="mapStats">
-                <div className="bg-white/[0.05] border border-white/[0.08] rounded-[12px] p-2.5 text-center">
-                  <b className="block text-[1.3rem] text-[#86EFAC] leading-[1.1] font-bold">{totalLiveRoles}</b>
-                  <span className="text-[0.6rem] text-[#9FB0CC] uppercase tracking-[0.02em] whitespace-nowrap block mt-0.5">
-                    live roles
-                  </span>
-                </div>
-                <div className="bg-white/[0.05] border border-white/[0.08] rounded-[12px] p-2.5 text-center">
-                  <b className="block text-[1.3rem] text-[#86EFAC] leading-[1.1] font-bold">{countries.length}</b>
-                  <span className="text-[0.6rem] text-[#9FB0CC] uppercase tracking-[0.02em] whitespace-nowrap block mt-0.5">
-                    countries
-                  </span>
-                </div>
-                <div className="bg-white/[0.05] border border-white/[0.08] rounded-[12px] p-2.5 text-center">
-                  <b className="block text-[1.3rem] text-[#86EFAC] leading-[1.1] font-bold">{totalCities}</b>
-                  <span className="text-[0.6rem] text-[#9FB0CC] uppercase tracking-[0.02em] whitespace-nowrap block mt-0.5">
-                    cities
-                  </span>
-                </div>
-              </div>
-
-              {/* Scrollable Country Rows (.mlist) */}
-              <div className="overflow-y-auto scrollbar-navy-gold flex flex-col gap-1 pr-1 sm:pr-2 max-[960px]:max-h-[260px] max-[960px]:grid max-[479px]:grid-cols-1 min-[480px]:max-[639px]:grid-cols-2 min-[640px]:max-[960px]:grid-cols-3" id="mapList">
-                {countries.map((c) => {
-                  const isHl = highlightedCC === c.cc;
-                  const barWidth = Math.max(8, (c.count / maxCount) * 100);
-
-                  return (
+                  {/* Mode Switcher: 3D Globe vs 2D Map */}
+                  <div className="inline-flex items-center rounded-full border border-[#E5DEC9] bg-white p-0.5 text-[11px] font-bold shadow-xs dark:border-white/15 dark:bg-white/[0.04]">
                     <button
-                      key={c.name}
                       type="button"
-                      onMouseEnter={() => setHighlightedCC(c.cc)}
-                      onMouseLeave={() => setHighlightedCC(null)}
-                      onClick={() => focusCountry(c.cc)}
-                      className={`grid grid-cols-[24px_1fr_auto] gap-x-2 gap-y-0.5 items-center text-left bg-transparent border rounded-[10px] p-[7px_8px] text-white text-[0.82rem] transition-colors cursor-pointer ${
-                        isHl
-                          ? 'bg-white/[0.07] border-[#86EFAC]/30'
-                          : 'border-transparent hover:bg-white/[0.07] hover:border-[#86EFAC]/30'
+                      onClick={() => setViewMode('globe')}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition cursor-pointer ${
+                        viewMode === 'globe'
+                          ? 'bg-[#061B36] text-[#F6D58A] shadow-xs dark:bg-[#D6952F] dark:text-[#061B36]'
+                          : 'text-[#5B6479] hover:text-[#061B36] dark:text-[#C9D3EA] dark:hover:text-white'
                       }`}
                     >
-                      <span className="text-[1.1rem] row-span-2">{COUNTRY_FLAGS[c.cc] || '🌐'}</span>
-                      <span className="font-semibold whitespace-nowrap overflow-hidden text-ellipsis">{c.name}</span>
-                      <span className="font-extrabold row-span-2 text-right text-[#86EFAC]">
-                        {c.count}
-                      </span>
-                      <span className="h-1 rounded-full bg-white/[0.08] overflow-hidden block">
-                        <i
-                          className="block h-full rounded-full bg-gradient-to-r from-[#16A34A] to-[#4ADE80]"
-                          style={{ width: `${barWidth}%` }}
-                        />
-                      </span>
+                      <HiGlobeAmericas className="h-3.5 w-3.5" />
+                      <span>3D Globe</span>
                     </button>
-                  );
-                })}
-              </div>
-            </aside>
-          </div>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('flat')}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition cursor-pointer ${
+                        viewMode === 'flat'
+                          ? 'bg-[#061B36] text-[#F6D58A] shadow-xs dark:bg-[#D6952F] dark:text-[#061B36]'
+                          : 'text-[#5B6479] hover:text-[#061B36] dark:text-[#C9D3EA] dark:hover:text-white'
+                      }`}
+                    >
+                      <span>Flat Map</span>
+                    </button>
+                  </div>
+                </div>
 
-          {/* Map Legend (.mlegend) */}
-          <div className="flex gap-4 min-[640px]:gap-[18px] flex-wrap justify-center text-[0.76rem] text-[#9FB0CC] p-[12px_16px_18px] border-t border-white/[0.06]">
-            <span className="inline-flex items-center">
-              <i className="w-[11px] h-[11px] rounded-[3px] bg-[#22C55E] inline-block mr-1.5" />
-              Jobs available
-            </span>
-            <span className="inline-flex items-center">
-              <i className="w-[11px] h-[11px] rounded-[3px] bg-[#1B3558] border border-[#2B4A73] inline-block mr-1.5" />
-              No live jobs right now
-            </span>
-            <span className="inline-flex items-center">
-              <i className="w-[11px] h-[11px] rounded-full bg-[#D6952F] inline-block mr-1.5" />
-              Grouped markers (cities)
-            </span>
+                {/* Inline Impact Counters */}
+                <div className="grid grid-cols-3 gap-2.5" id="mapStats">
+                  <div className="rounded-2xl border border-[#E9E5DC] bg-white px-3 py-3 text-center shadow-xs dark:border-white/10 dark:bg-[#10243E]">
+                    <b className="block text-xl sm:text-2xl font-extrabold text-[#061B36] dark:text-[#F6D58A] leading-none">
+                      {totalLiveRoles}
+                    </b>
+                    <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wider text-[#5B6479] dark:text-[#9FB0CC]">
+                      Live Roles
+                    </span>
+                  </div>
+                  <div className="rounded-2xl border border-[#E9E5DC] bg-white px-3 py-3 text-center shadow-xs dark:border-white/10 dark:bg-[#10243E]">
+                    <b className="block text-xl sm:text-2xl font-extrabold text-[#061B36] dark:text-[#F6D58A] leading-none">
+                      {countries.length}
+                    </b>
+                    <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wider text-[#5B6479] dark:text-[#9FB0CC]">
+                      Countries
+                    </span>
+                  </div>
+                  <div className="rounded-2xl border border-[#E9E5DC] bg-white px-3 py-3 text-center shadow-xs dark:border-white/10 dark:bg-[#10243E]">
+                    <b className="block text-xl sm:text-2xl font-extrabold text-[#061B36] dark:text-[#F6D58A] leading-none">
+                      {totalCities}
+                    </b>
+                    <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wider text-[#5B6479] dark:text-[#9FB0CC]">
+                      Hiring Cities
+                    </span>
+                  </div>
+                </div>
+
+                {/* Focused Market OR Global Overview Spotlight Card */}
+                {featuredCountry ? (
+                  <div className="relative overflow-hidden rounded-2xl border border-[#C8943E]/45 bg-white p-5 shadow-[0_18px_40px_-24px_rgba(6,27,54,0.22)] dark:border-[#D6952F]/40 dark:bg-[#10243E]">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E9E5DC] bg-[#FCFBF7] text-2xl leading-none shadow-inner dark:border-white/15 dark:bg-[#08172E]">
+                          {COUNTRY_FLAGS[featuredCountry.cc] || '🌐'}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#C8943E] dark:text-[#F0C27B]">
+                              Selected Market
+                            </span>
+                            <button
+                              type="button"
+                              onClick={resetMap}
+                              className="rounded-full border border-[#E9E5DC] bg-[#FCFBF7] px-2 py-0.5 text-[9.5px] font-semibold text-[#5B6479] hover:border-[#C8943E] hover:text-[#061B36] dark:border-white/15 dark:bg-white/[0.06] dark:text-[#C9D3EA] dark:hover:text-white transition cursor-pointer"
+                            >
+                              Global View ×
+                            </button>
+                          </div>
+                          <h3 className="text-lg font-extrabold text-[#061B36] dark:text-white leading-tight truncate mt-0.5">
+                            {featuredCountry.name}
+                          </h3>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <b className="block text-2xl font-extrabold text-[#061B36] dark:text-[#F6D58A] leading-none">
+                          {featuredCountry.count}
+                        </b>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5B6479] dark:text-[#9FB0CC]">
+                          {featuredCountry.count === 1 ? 'Role' : 'Roles'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {featuredCountry.cities.size > 0 && (
+                      <div className="mt-3.5 flex flex-wrap gap-1.5">
+                        {Array.from(featuredCountry.cities)
+                          .slice(0, 5)
+                          .map((city) => (
+                            <Link
+                              key={city}
+                              href={`/opportunities?country=${encodeURIComponent(featuredCountry.name)}&search=${encodeURIComponent(city)}`}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#E9E5DC] bg-[#FCFBF7] px-2.5 py-1 text-[11px] font-medium text-[#061B36] hover:border-[#C8943E] hover:bg-[#D6952F]/10 dark:border-white/15 dark:bg-[#08172E]/85 dark:text-[#E2E8F0] dark:hover:border-[#F0C27B] transition no-underline"
+                            >
+                              <HiMapPin className="h-3 w-3 text-[#C8943E] dark:text-[#F0C27B]" />
+                              <span>{city}</span>
+                            </Link>
+                          ))}
+                      </div>
+                    )}
+
+                    {featuredCountry.inds.size > 0 && (
+                      <p className="mt-3 text-[11px] text-[#5B6479] dark:text-[#9FB0CC] truncate">
+                        Key sectors: {Array.from(featuredCountry.inds).slice(0, 4).join(' · ')}
+                      </p>
+                    )}
+
+                    <Link
+                      href={`/opportunities?country=${encodeURIComponent(featuredCountry.name)}`}
+                      className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#061B36] to-[#0E2F5A] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#F6D58A] shadow-[0_12px_26px_-10px_rgba(6,27,54,0.45)] hover:from-[#0B2A52] hover:to-[#133D73] dark:from-[#E5A944] dark:to-[#C8842D] dark:text-[#061B36] dark:hover:from-[#F0C27B] dark:hover:to-[#D6952F] transition no-underline"
+                    >
+                      <span>Explore {featuredCountry.name} Opportunities</span>
+                      <HiArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="relative overflow-hidden rounded-2xl border border-[#E5DEC9] bg-white p-5 shadow-[0_18px_40px_-24px_rgba(6,27,54,0.18)] dark:border-[#D6952F]/35 dark:bg-[#10243E]">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D6952F]/30 bg-[#D6952F]/10 text-[#C8943E] dark:text-[#F6D58A] shadow-inner">
+                          <HiGlobeAmericas className="h-6 w-6" />
+                        </span>
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#C8943E] dark:text-[#F0C27B]">
+                            {activeRegionSummary.isRegionFiltered ? 'Regional Coverage' : 'Worldwide Coverage'}
+                          </span>
+                          <h3 className="text-lg font-extrabold text-[#061B36] dark:text-white leading-tight truncate">
+                            {activeRegionSummary.label}
+                          </h3>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <b className="block text-2xl font-extrabold text-[#061B36] dark:text-[#F6D58A] leading-none">
+                          {activeRegionSummary.roles}
+                        </b>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5B6479] dark:text-[#9FB0CC]">
+                          {activeRegionSummary.roles === 1 ? 'Role' : 'Roles'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {activeRegionSummary.topCities.length > 0 && (
+                      <div className="mt-3.5 flex flex-wrap gap-1.5">
+                        {activeRegionSummary.topCities.map((item) => (
+                          <Link
+                            key={`${item.cc}-${item.city}`}
+                            href={`/opportunities?country=${encodeURIComponent(item.country)}&search=${encodeURIComponent(item.city)}`}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#E9E5DC] bg-[#FCFBF7] px-2.5 py-1 text-[11px] font-medium text-[#061B36] hover:border-[#C8943E] hover:bg-[#D6952F]/10 dark:border-white/15 dark:bg-[#08172E]/85 dark:text-[#E2E8F0] dark:hover:border-[#F0C27B] transition no-underline"
+                          >
+                            <HiMapPin className="h-3 w-3 text-[#C8943E] dark:text-[#F0C27B]" />
+                            <span>{item.city}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+
+                    {activeRegionSummary.topIndustries.length > 0 && (
+                      <p className="mt-3 text-[11px] text-[#5B6479] dark:text-[#9FB0CC] truncate">
+                        Sectors: {activeRegionSummary.topIndustries.join(' · ')}
+                      </p>
+                    )}
+
+                    <Link
+                      href="/opportunities"
+                      className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#061B36] to-[#0E2F5A] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#F6D58A] shadow-[0_12px_26px_-10px_rgba(6,27,54,0.45)] hover:from-[#0B2A52] hover:to-[#133D73] dark:from-[#E5A944] dark:to-[#C8842D] dark:text-[#061B36] dark:hover:from-[#F0C27B] dark:hover:to-[#D6952F] transition no-underline"
+                    >
+                      <span>Browse All Global Opportunities</span>
+                      <HiArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* Quick-Jump Country Orbit Pills */}
+                <div>
+                  <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-[#9FB0CC]">
+                    <span>Fly to Hiring Hub</span>
+                    {viewMode === 'globe' && (
+                      <button
+                        type="button"
+                        onClick={() => setAutoSpin((s) => !s)}
+                        className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#C8943E] dark:text-[#F0C27B] hover:underline cursor-pointer"
+                      >
+                        {autoSpin ? (
+                          <>
+                            <HiPause className="h-3 w-3" />
+                            <span>Pause Spin</span>
+                          </>
+                        ) : (
+                          <>
+                            <HiPlay className="h-3 w-3" />
+                            <span>Spin Globe</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5" id="mapList">
+                    {sortedTiles.map((c) => {
+                      const active = featuredCountry?.cc === c.cc || highlightedCC === c.cc;
+                      return (
+                        <button
+                          key={c.name}
+                          type="button"
+                          onClick={() => focusCountry(c.cc)}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition cursor-pointer ${
+                            active
+                              ? 'border-[#061B36] bg-[#061B36] text-[#F6D58A] shadow-xs dark:border-[#F0C27B] dark:bg-[#D6952F] dark:text-[#061B36]'
+                              : 'border-[#E9E5DC] bg-white text-[#061B36] hover:border-[#C8943E] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#E2E8F0] dark:hover:border-[#D6952F]/50 dark:hover:bg-white/[0.09]'
+                          }`}
+                        >
+                          <span>{COUNTRY_FLAGS[c.cc] || '🌐'}</span>
+                          <span>{c.cc}</span>
+                          <span
+                            className={`text-[10.5px] font-extrabold ${
+                              active
+                                ? 'text-[#F6D58A] dark:text-[#061B36]'
+                                : 'text-[#C8943E] dark:text-[#F0C27B]'
+                            }`}
+                          >
+                            {c.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT VISUAL STAGE: 3D ROTATING GLOBE OR 2D CHOROPLETH ATLAS */}
+              <div className="lg:col-span-7 flex flex-col items-center justify-center min-w-0">
+                {/* Region Corridor Filter Ribbon above Globe */}
+                <div
+                  className="mb-3 flex max-w-full items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                  id="mapRegions"
+                >
+                  {availableRegions.map(([name, ccs]) => {
+                    const count = ccs.reduce((acc, cc) => acc + (byCC[cc]?.count || 0), 0);
+                    const isActive = mapRegion === name;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => handleRegionClick(name, ccs)}
+                        className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.74rem] font-semibold transition flex items-center cursor-pointer ${
+                          isActive
+                            ? 'bg-[#061B36] text-[#F6D58A] font-bold shadow-xs dark:bg-[#D6952F] dark:text-[#061B36]'
+                            : 'bg-white border border-[#E9E5DC] text-[#061B36] hover:border-[#C8943E] dark:bg-white/[0.05] dark:border-white/[0.12] dark:text-[#DCE5F5] dark:hover:border-[#D6952F]/45 dark:hover:bg-white/[0.1]'
+                        }`}
+                      >
+                        <span>{name}</span>
+                        <em className="not-italic opacity-75 ml-1">{count}</em>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {viewMode === 'globe' ? (
+                  <InteractiveGlobalAtlas
+                    countries={globeCountries}
+                    maxCount={maxCount}
+                    selectedCC={featuredCountry?.cc ?? highlightedCC}
+                    filteredCCs={activeFilteredCCs}
+                    targetFocus={globeTarget}
+                    autoSpin={autoSpin}
+                    onSelectCountry={(cc) => focusCountry(cc)}
+                  />
+                ) : (
+                  <div
+                    ref={stageRef}
+                    className={`relative w-full overflow-hidden rounded-2xl border border-[#061B36]/15 bg-[#061B36] p-2 sm:p-3 min-h-[260px] sm:min-h-[380px] flex items-center justify-center dark:border-white/10 ${
+                      viewBox.w < MAPW ? 'touch-none' : 'touch-pan-y'
+                    } cursor-grab active:cursor-grabbing select-none`}
+                    id="mapStage"
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerLeave={() => {
+                      dragRef.current.isDown = false;
+                      setTooltip(null);
+                    }}
+                  >
+                    <svg
+                      ref={svgRef}
+                      id="mapSvg"
+                      viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
+                      preserveAspectRatio="xMidYMid meet"
+                      className="w-full h-auto block"
+                      role="img"
+                      aria-label="Flat corridor atlas of countries with live opportunities"
+                    >
+                      <defs>
+                        <pattern id="mdots" width="12" height="12" patternUnits="userSpaceOnUse">
+                          <circle cx="1.5" cy="1.5" r="0.65" fill="rgba(240,194,123,0.14)" />
+                        </pattern>
+                        <linearGradient id="tierLow" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stopColor="#C8943E" />
+                          <stop offset="1" stopColor="#9A681B" />
+                        </linearGradient>
+                        <linearGradient id="tierMid" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stopColor="#F0C27B" />
+                          <stop offset="1" stopColor="#D6952F" />
+                        </linearGradient>
+                        <linearGradient id="tierHigh" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stopColor="#FFF0C2" />
+                          <stop offset="1" stopColor="#E5A944" />
+                        </linearGradient>
+                        <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#D6952F" stopOpacity="0.25" />
+                          <stop offset="50%" stopColor="#F6D58A" stopOpacity="0.9" />
+                          <stop offset="100%" stopColor="#D6952F" stopOpacity="0.25" />
+                        </linearGradient>
+                      </defs>
+
+                      <rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#mdots)" />
+                      <g stroke="rgba(240,194,123,0.08)" strokeWidth={0.6} pointerEvents="none">
+                        {LAT_LINES.map((y) => (
+                          <line key={`lat-${y}`} x1={0} y1={y} x2={MAPW} y2={y} />
+                        ))}
+                        {LON_LINES.map((x) => (
+                          <line key={`lon-${x}`} x1={x} y1={0} x2={x} y2={MAPH} />
+                        ))}
+                      </g>
+
+                      <g id="worldMap">
+                        {WORLD_MAP_PATHS.map((p) => {
+                          const cc = NUM2CC[p.n];
+                          const c = cc ? byCC[cc] : null;
+                          const hasJobs = Boolean(c);
+                          const isHighlighted = highlightedCC === cc || featuredCountry?.cc === cc;
+
+                          let fill = '#1B3B66';
+                          let stroke = '#061B36';
+                          let strokeWidth = 0.6;
+                          let cursor = 'default';
+
+                          if (hasJobs && c) {
+                            cursor = 'pointer';
+                            if (isHighlighted) {
+                              fill = '#FFF7DF';
+                              stroke = '#FFFFFF';
+                              strokeWidth = 1.3;
+                            } else {
+                              fill = 'url(#tierMid)';
+                              stroke = '#F6D58A';
+                            }
+                          }
+
+                          return (
+                            <path
+                              key={p.n}
+                              d={p.d}
+                              fill={fill}
+                              stroke={stroke}
+                              strokeWidth={strokeWidth}
+                              style={{
+                                vectorEffect: 'non-scaling-stroke',
+                                transition: 'fill 0.25s, stroke 0.2s',
+                                cursor,
+                              }}
+                              onMouseEnter={(e) => {
+                                if (hasJobs && c && stageRef.current) {
+                                  const rect = stageRef.current.getBoundingClientRect();
+                                  setTooltip({
+                                    text: `${COUNTRY_FLAGS[cc] || ''} ${c.name} · ${c.count} live ${c.count === 1 ? 'role' : 'roles'}`,
+                                    x: e.clientX - rect.left + 14,
+                                    y: e.clientY - rect.top + 14,
+                                  });
+                                }
+                              }}
+                              onMouseLeave={() => setTooltip(null)}
+                              onClick={() => {
+                                if (hasJobs && c && !dragRef.current.moved) {
+                                  focusCountry(cc);
+                                }
+                              }}
+                            />
+                          );
+                        })}
+                      </g>
+
+                      <g id="corridorArcs" pointerEvents="none">
+                        {activeCorridorArcs.map((arc) => (
+                          <path
+                            key={arc.key}
+                            d={arc.d}
+                            fill="none"
+                            stroke="url(#arcGrad)"
+                            strokeWidth={Math.max(0.8, 1.35 * (viewBox.w / MAPW))}
+                            strokeDasharray="4 4"
+                          />
+                        ))}
+                      </g>
+
+                      <g id="mapMarkers">
+                        {markerClusters.map((cl, idx) => {
+                          const isMulti = cl.m.length > 1;
+                          const isHl =
+                            Boolean(highlightedCC && cl.m.some((m) => m.cc === highlightedCC)) ||
+                            Boolean(featuredCountry && cl.m.some((m) => m.cc === featuredCountry.cc));
+                          const k = Math.min(2.4, Math.max(1, 760 / svgWidth));
+                          const z = MAPW / viewBox.w / k;
+                          const r = (isMulti ? 11 : 9.5) / z;
+                          const sw = 1.6 / z;
+                          const fs = 9 / z;
+
+                          return (
+                            <g
+                              key={idx}
+                              className="cursor-pointer outline-none"
+                              onClick={() => {
+                                if (dragRef.current.moved) return;
+                                if (isMulti) {
+                                  zoomToCountries(cl.m.map((m) => m.cc));
+                                } else {
+                                  focusCountry(cl.m[0].cc);
+                                }
+                              }}
+                            >
+                              <circle
+                                cx={cl.x}
+                                cy={cl.y}
+                                r={r}
+                                fill={isHl ? '#F6D58A' : isMulti ? '#D6952F' : '#061B36'}
+                                stroke={isHl ? '#FFFFFF' : isMulti ? '#FFFFFF' : '#F0C27B'}
+                                strokeWidth={sw}
+                              />
+                              <text
+                                x={cl.x}
+                                y={cl.y}
+                                fontSize={fs}
+                                fill={isHl || isMulti ? '#061B36' : '#F6D58A'}
+                                fontFamily="'Poppins', sans-serif"
+                                fontWeight={700}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                className="pointer-events-none"
+                              >
+                                {cl.n}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </g>
+                    </svg>
+
+                    <div className="mzoom absolute right-3 bottom-3 flex items-center gap-1.5 z-10">
+                      <button
+                        type="button"
+                        aria-label="Zoom in"
+                        onClick={() => zoomBy(1.6)}
+                        className="w-8 h-8 rounded-lg border border-[#D6952F]/35 bg-[#061B36]/90 hover:bg-[#D6952F] hover:text-[#061B36] text-white text-sm font-bold flex items-center justify-center cursor-pointer"
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Zoom out"
+                        onClick={() => zoomBy(1 / 1.6)}
+                        className="w-8 h-8 rounded-lg border border-[#D6952F]/35 bg-[#061B36]/90 hover:bg-[#D6952F] hover:text-[#061B36] text-white text-sm font-bold flex items-center justify-center cursor-pointer"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Reset view"
+                        onClick={resetMap}
+                        className="w-8 h-8 rounded-lg border border-[#D6952F]/35 bg-[#061B36]/90 hover:bg-[#D6952F] hover:text-[#061B36] text-white text-sm font-bold flex items-center justify-center cursor-pointer"
+                      >
+                        ⟲
+                      </button>
+                    </div>
+
+                    {tooltip && (
+                      <div
+                        className="absolute pointer-events-none bg-[#061B36]/95 border border-[#D6952F]/45 text-white text-xs font-semibold px-3 py-1.5 rounded-xl shadow-xl whitespace-nowrap z-20"
+                        style={{ left: tooltip.x, top: tooltip.y }}
+                      >
+                        {tooltip.text}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Compact Legend Beneath Visual Stage */}
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#5B6479] dark:text-[#9FB0CC]">
+                  <span className="inline-flex items-center">
+                    <i className="w-2.5 h-2.5 rounded-full bg-[#D6952F] inline-block mr-1.5" />
+                    Active Hiring Market
+                  </span>
+                  <span className="inline-flex items-center">
+                    <i className="w-2.5 h-2.5 rounded-full bg-[#FFF7DF] ring-1 ring-[#C8943E]/60 inline-block mr-1.5" />
+                    Selected Market
+                  </span>
+                  <span className="inline-flex items-center">
+                    <i className="w-2.5 h-2.5 rounded-full bg-[#1B3B66] inline-block mr-1.5" />
+                    Other Regions
+                  </span>
+                  <span className="inline-flex items-center">
+                    <HiSparkles className="h-3 w-3 text-[#C8943E] dark:text-[#F0C27B] mr-1" />
+                    Global Corridors
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         </ScrollReveal>
@@ -962,7 +1090,7 @@ export default function CountryDirectory({
 
                   {/* Metric Counter Display */}
                   <div className="mt-1.5 flex items-baseline gap-1.5">
-                    <span className="font-['Poppins',sans-serif] text-2xl font-extrabold tracking-tight text-[#061B36] transition-colors group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">
+                    <span className="font-['Poppins',sans-serif] text-2xl font-extrabold tracking-tight text-[#061B36] transition-colors group-hover:text-[#C8842D] dark:text-white dark:group-hover:text-[#F0C27B]">
                       {c.count}
                     </span>
                     <span className="text-[11px] font-medium text-[#5B6479] dark:text-[#AEB9D6]">
@@ -973,7 +1101,7 @@ export default function CountryDirectory({
                   {/* Opportunity Demand Volume Bar */}
                   <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[#F3F1EB] dark:bg-white/10">
                     <div
-                      className="ge-demand-bar h-full rounded-full transition-colors duration-300 bg-gradient-to-r from-[#16A34A] to-[#4ADE80] group-hover:from-[#C8842D] group-hover:to-[#F0C27B]"
+                      className="ge-demand-bar h-full rounded-full transition-colors duration-300 bg-gradient-to-r from-[#C8842D] to-[#F0C27B] group-hover:from-[#D97706] group-hover:to-[#FDE68A]"
                       style={{ width: `${Math.max(14, (c.count / maxCount) * 100)}%` }}
                     />
                   </div>

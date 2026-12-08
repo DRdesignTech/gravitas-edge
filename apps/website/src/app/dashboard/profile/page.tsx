@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { canGoBackInApp, useCanGoBack } from '@/lib/navigation';
 import {
   HiAcademicCap,
   HiArrowDownTray,
@@ -115,6 +117,8 @@ function getProfileImageUrl(img: string | null | undefined): string | null {
 }
 
 export default function ProfilePage() {
+  const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const { user, setUser } = useAuth();
   const { showToast } = useToast();
 
@@ -638,9 +642,15 @@ export default function ProfilePage() {
             </button>
             <Link
               href="/dashboard"
+              onClick={(e) => {
+                if (canGoBackInApp()) {
+                  e.preventDefault();
+                  router.back();
+                }
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3EE] bg-white px-4 py-2.5 text-xs font-bold text-[#061B36] shadow-2xs transition hover:border-[#D6952F] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-white no-underline"
             >
-              <span>Back to Dashboard</span>
+              <span>{hasPrevPage ? 'Back' : 'Back to Dashboard'}</span>
               <HiChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -680,7 +690,7 @@ export default function ProfilePage() {
             <p className="mt-2.5 text-[11px] leading-relaxed text-[#5B6479] dark:text-slate-400">
               {completeness < 100
                 ? 'Complete your details & keep an active CV to improve AI match scores and recruiter reachouts.'
-                : 'Your profile is 100% complete and optimized for global mandate matching.'}
+                : 'Your profile is 100% complete and optimized for global role matching.'}
             </p>
 
             <div className="mt-3.5 space-y-2 border-t border-[#F0EBE1] pt-3 text-[11px] dark:border-[#1E3557]">
@@ -786,7 +796,7 @@ export default function ProfilePage() {
             </h3>
             <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
               Confidential representation by senior search partners for director, VP &amp; CXO
-              mandates across global &amp; international markets.
+              roles across global &amp; international markets.
             </p>
             <Link href="/contact" className="mt-4 block">
               <Button
@@ -1161,7 +1171,7 @@ export default function ProfilePage() {
                         Career Preferences &amp; Target Roles
                       </h3>
                       <p className="text-xs text-[#5B6479] dark:text-slate-400 mt-0.5">
-                        Specifies your availability and target mandate tiers for headhunters
+                        Specifies your availability and target role tiers for headhunters
                       </p>
                     </div>
                   </div>

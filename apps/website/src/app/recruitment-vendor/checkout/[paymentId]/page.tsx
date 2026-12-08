@@ -7,6 +7,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, ErrorState, Input, Skeleton, Spinner } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
 import { getCouponErrorMessage, getErrorMessage } from '@/lib/errors';
+import { canGoBackInApp, goBackInApp, useCanGoBack } from '@/lib/navigation';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import {
   failRvaPayment,
   fetchAvailableRvaCoupons,
@@ -114,6 +116,7 @@ export default function RvaCheckoutPage() {
 
 function RvaCheckout({ paymentId }: { paymentId: string }) {
   const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const { refreshAccess } = useAuth();
   const [session, setSession] = useState<RvaPaymentSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -511,8 +514,8 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
               <Button className="w-full !py-3.5 !text-base" onClick={startOver} loading={retrying}>
                 Try again
               </Button>
-              <Button variant="outline" className="w-full" onClick={() => router.push('/recruitment-vendor')}>
-                Back to plans
+              <Button variant="outline" className="w-full" onClick={() => goBackInApp(router, '/recruitment-vendor')}>
+                {hasPrevPage ? 'Back' : 'Back to plans'}
               </Button>
             </div>
           </div>
@@ -533,7 +536,9 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
             choose a plan again.
           </p>
           <div className="mt-6">
-            <Button onClick={() => router.push('/recruitment-vendor')}>Back to plans</Button>
+            <Button onClick={() => goBackInApp(router, '/recruitment-vendor')}>
+              {hasPrevPage ? 'Back' : 'Back to plans'}
+            </Button>
           </div>
         </div>
       </div>
@@ -542,11 +547,25 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
+      <Breadcrumbs
+        className="mb-3"
+        items={[
+          { label: 'Home', href: '/' },
+          { label: 'Recruitment Vendor', href: '/recruitment-vendor' },
+          { label: 'Checkout' },
+        ]}
+      />
       <Link
         href="/recruitment-vendor"
+        onClick={(e) => {
+          if (canGoBackInApp()) {
+            e.preventDefault();
+            router.back();
+          }
+        }}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-content-muted transition-colors hover:text-content"
       >
-        <ArrowLeftIcon className="h-4 w-4" /> Back to Recruitment Vendor Access
+        <ArrowLeftIcon className="h-4 w-4" /> {hasPrevPage ? 'Back' : 'Back to Recruitment Vendor Access'}
       </Link>
 
       <div className="mt-4 overflow-hidden rounded-3xl border border-line bg-surface shadow-card dark:bg-surface-elevated">

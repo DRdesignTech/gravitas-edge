@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { canGoBackInApp, useCanGoBack } from '@/lib/navigation';
 import {
   HiArrowRight,
   HiBolt,
@@ -35,6 +37,8 @@ function getCompanyInitials(name: string): string {
 }
 
 export default function RecruiterCompanyProfilePage() {
+  const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const { showToast } = useToast();
   const { profile, updateProfile } = useRecruiterDashboard();
 
@@ -229,9 +233,15 @@ export default function RecruiterCompanyProfilePage() {
             </button>
             <Link
               href="/recruiter/dashboard"
+              onClick={(e) => {
+                if (canGoBackInApp()) {
+                  e.preventDefault();
+                  router.back();
+                }
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3EE] bg-white px-4 py-2.5 text-xs font-bold text-[#061B36] shadow-2xs transition hover:border-[#D6952F] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-white no-underline"
             >
-              <span>Back to Dashboard</span>
+              <span>{hasPrevPage ? 'Back' : 'Back to Dashboard'}</span>
               <HiChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -268,7 +278,7 @@ export default function RecruiterCompanyProfilePage() {
 
             <p className="mt-2.5 text-[11px] leading-relaxed text-[#5B6479] dark:text-slate-400">
               {completeness < 100
-                ? 'Complete your organization details to build higher candidate confidence on every published mandate.'
+                ? 'Complete your organization details to build higher candidate confidence on every published job.'
                 : 'Your organization profile is 100% complete and ready for vault publishing.'}
             </p>
 

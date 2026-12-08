@@ -132,10 +132,10 @@ export default function Footer() {
               Direct access to curated international opportunities and the people involved in
               hiring.
             </p>
-            <p className="text-[#AEB9D6] text-[0.88rem] leading-[1.55] mt-3">
+            {/* <p className="text-[#AEB9D6] text-[0.88rem] leading-[1.55] mt-3">
               704, Mount Sea View Co-operative Housing Society Ltd., J.P. Road, Versova, Andheri
               (West), Mumbai 400061
-            </p>
+            </p> */}
 
             {/* Social & WhatsApp Channel Strip (single line) */}
             <div className="mt-4 flex items-center gap-2 flex-nowrap">
@@ -278,7 +278,7 @@ export default function Footer() {
             </h4>
             <Link
               className="block text-[#AEB9D6] hover:text-white my-1.5 text-left text-[0.88rem] leading-[1.55] transition-colors"
-              href="/opportunities"
+              href="/opportunities?freePreview=true"
             >
               Free Preview
             </Link>

@@ -103,10 +103,15 @@
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
     font-size: 16px;
-    /* Offset section anchors by exactly the sticky header height (h-16 = 4rem = 64px),
-       so the tapped section starts flush below the header and the previous section
-       is not left visible above it. */
-    scroll-padding-top: 4rem;
+    /* Offset native hash jumps by the exact sticky header height (65px mobile, 69px sm+)
+       without setting conflicting scroll-mt classes on section targets (which stack). */
+    scroll-padding-top: 65px;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      scroll-padding-top: 69px;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

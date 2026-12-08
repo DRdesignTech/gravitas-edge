@@ -108,10 +108,10 @@ export default function RecruiterJobListPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-[#061B36] dark:text-white tracking-tight">
-            Job List &amp; Mandates
+            Job List
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[#5B6479] dark:text-slate-400">
-            Review performance, pause or reopen active mandates, and publish new openings.
+            Review performance, pause or reopen active jobs, and publish new openings.
           </p>
         </div>
 
@@ -180,10 +180,10 @@ export default function RecruiterJobListPage() {
       {filteredJobs.length === 0 ? (
         <div className="rounded-2xl border border-[#E9E5DC] bg-white p-10 text-center shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
           <p className="text-sm font-bold text-[#061B36] dark:text-white">
-            No matching mandates found
+            No matching roles found
           </p>
           <p className="mt-1 text-xs text-[#5B6479] dark:text-slate-400">
-            Try clearing your search filters or post a new mandate into a vault.
+            Try clearing your search filters or post a new opportunity into a vault.
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
             <button

@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/components/ui';
 import { Button, Input, Alert } from '@/components/ui';
 import BrandLogo from '@/components/brand/BrandLogo';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
+import { canGoBackInApp, useCanGoBack } from '@/lib/navigation';
 import { apiFetch } from '@/lib/api';
 import { parseApiError } from '@/lib/errors';
 import { getPasswordError } from '@/lib/password';
@@ -15,6 +18,8 @@ interface ResetPasswordClientProps {
 }
 
 export default function ResetPasswordClient({ token, email }: ResetPasswordClientProps) {
+  const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const { showToast } = useToast();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -76,6 +81,14 @@ export default function ResetPasswordClient({ token, email }: ResetPasswordClien
       </div>
 
       <div className="relative z-10 w-full max-w-[26rem]">
+        <Breadcrumbs
+          className="mb-3 justify-center sm:justify-start"
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Sign In', href: '/login' },
+            { label: 'Set New Password' },
+          ]}
+        />
         <div className="relative overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-premium sm:p-7 dark:bg-surface-elevated">
           {/* Gold hairline accent */}
           <span
@@ -201,9 +214,15 @@ export default function ResetPasswordClient({ token, email }: ResetPasswordClien
               <>
                 <Link
                   href="/login"
+                  onClick={(e) => {
+                    if (canGoBackInApp()) {
+                      e.preventDefault();
+                      router.back();
+                    }
+                  }}
                   className="font-semibold text-[#C8943E] hover:text-[#8a6524] dark:hover:text-[#E3B968]"
                 >
-                  Back to Sign In
+                  {hasPrevPage ? 'Back' : 'Back to Sign In'}
                 </Link>
               </>
             )}

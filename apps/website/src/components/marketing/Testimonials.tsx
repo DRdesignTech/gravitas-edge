@@ -234,7 +234,7 @@ export default function Testimonials() {
           goToIndex(activeIndex + 1);
         }
       }}
-      className="relative py-16 lg:py-24 bg-[radial-gradient(900px_320px_at_50%_0%,#F7EFE2_0%,rgba(247,239,226,0)_75%)] dark:bg-transparent"
+      className="relative py-6 sm:py-7 bg-[radial-gradient(900px_320px_at_50%_0%,#F7EFE2_0%,rgba(247,239,226,0)_75%)] dark:bg-transparent"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <ScrollReveal className="mx-auto max-w-3xl text-center">

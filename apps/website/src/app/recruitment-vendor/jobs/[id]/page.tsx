@@ -7,6 +7,8 @@ import { Badge, Button, Skeleton, useToast } from '@/components/ui';
 import { ArrowLeftIcon, CopyIcon, ExternalLinkIcon } from '@/components/cards';
 import Eyebrow from '@/components/marketing/Eyebrow';
 import { getErrorMessage } from '@/lib/errors';
+import { goBackInApp } from '@/lib/navigation';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import { fetchRvaOpportunity } from '@/lib/services';
 import { RvaOpportunity } from '@/lib/types';
 import { useAuth } from '@/lib/auth';
@@ -147,15 +149,22 @@ export default function RvaJobDetailPage() {
   if (error || !opportunity) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <button onClick={() => router.back()} className="inline-flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">
+        <Breadcrumbs
+          className="mb-4"
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Recruitment Vendor', href: '/recruitment-vendor' },
+            { label: 'Opportunities', href: '/recruitment-vendor/jobs' },
+            { label: 'Not Found' },
+          ]}
+        />
+        <button onClick={() => goBackInApp(router, '/recruitment-vendor/jobs')} className="inline-flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">
           <ArrowLeftIcon className="h-4 w-4" />
           Back
         </button>
         <div className="mt-8 rounded-2xl border border-line bg-surface-muted px-6 py-10 text-center">
           <p className="text-sm text-content-muted">{error || 'Opportunity not found'}</p>
-          <Link href="/recruitment-vendor/jobs">
-            <Button className="mt-4">Back to list</Button>
-          </Link>
+          <Button className="mt-4" onClick={() => goBackInApp(router, '/recruitment-vendor/jobs')}>Back</Button>
         </div>
       </div>
     );
@@ -165,11 +174,20 @@ export default function RvaJobDetailPage() {
     <div className="overflow-x-clip">
       <section className="border-b border-line bg-surface-muted/60">
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+          <Breadcrumbs
+            className="mb-4"
+            items={[
+              { label: 'Home', href: '/' },
+              { label: 'Recruitment Vendor', href: '/recruitment-vendor' },
+              { label: 'Opportunities', href: '/recruitment-vendor/jobs' },
+              { label: opportunity.title },
+            ]}
+          />
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <button onClick={() => router.back()} className="inline-flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700">
+              <button onClick={() => goBackInApp(router, '/recruitment-vendor/jobs')} className="inline-flex items-center gap-2 text-sm font-medium text-brand-600 hover:text-brand-700 cursor-pointer">
                 <ArrowLeftIcon className="h-4 w-4" />
-                Back to opportunities
+                Back
               </button>
               <h1 className="mt-4 font-serif-heading text-2xl font-bold leading-tight text-content sm:text-3xl">{opportunity.title}</h1>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-content-muted">

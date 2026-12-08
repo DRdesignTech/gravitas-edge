@@ -533,9 +533,9 @@ export default function LiveFreePreview({
   }, [opportunities]);
 
   return (
-    <section id="preview" className="relative py-12 sm:py-[72px] bg-[#FEFDF9] dark:bg-[#06142A] scroll-mt-20">
+    <section id="preview" className="relative py-6 sm:py-7 bg-[#FEFDF9] dark:bg-[#06142A]">
       {/* Anchor for backwards compatibility */}
-      <div id="free-preview" className="absolute -top-20" aria-hidden="true" />
+      <div id="free-preview" className="absolute top-0" aria-hidden="true" />
 
       <div className="mx-auto max-w-[1240px] px-4 sm:px-5">
         {/* Section Header */}
@@ -922,7 +922,7 @@ export default function LiveFreePreview({
                 <HiMapPin className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <h4 className="text-sm font-bold text-content">London &amp; UK Executive Mandates</h4>
+                <h4 className="text-sm font-bold text-content">London &amp; UK Executive Roles</h4>
                 <p className="text-xs text-content-muted">
                   Displaying approximately 10 verified opportunities across Canary Wharf, Mayfair, City of London, and Shoreditch.
                 </p>
@@ -976,7 +976,7 @@ export default function LiveFreePreview({
           </div>
         ) : (
           /* Unique Executive 3D Cards Grid */
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-5">
             {filteredOpportunities.map((o, idx) => (
               <PreviewOpportunityCard3D
                 key={o.id}
@@ -1042,7 +1042,7 @@ export default function LiveFreePreview({
 
           <div className="relative z-10 mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-center gap-4">
             <Link
-              href="/plans"
+              href="/vaults"
               className="inline-flex items-center gap-2 rounded-xl py-2.5 px-6 font-bold text-sm bg-gradient-to-r from-[#D6952F] to-[#C08124] hover:from-[#E0A23D] hover:to-[#CF8F30] text-[#061B36] shadow-md transition-all no-underline"
             >
               <span>Explore Vault Plans</span>

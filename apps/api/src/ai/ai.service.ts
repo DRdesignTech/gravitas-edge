@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GRAVITAS_AI_SYSTEM_PROMPT } from './ai-system-prompt';
 import { ChatActionItem, ChatMessageDto, ChatResponseDto } from './dto/chat.dto';
+import { answerFromKnowledgeBase } from './knowledge-base-fallback';
 import {
   OpportunityInsightsResponseDto,
   ProfileEnhancementItem,
@@ -36,7 +37,7 @@ export class AiService {
   ): Promise<ChatResponseDto> {
     if (!this.apiKey) {
       this.logger.warn('OPENAI_API_KEY is not configured; returning fallback guidance');
-      return this.getOfflineFallback(userMessage);
+      return this.getOfflineFallback(userMessage, history);
     }
 
     const messages: OpenAiMessage[] = [{ role: 'system', content: GRAVITAS_AI_SYSTEM_PROMPT }];
@@ -76,7 +77,7 @@ export class AiService {
       if (!response.ok) {
         const errorText = await response.text().catch(() => '');
         this.logger.error(`OpenAI API request failed: ${response.status} - ${errorText}`);
-        return this.getOfflineFallback(userMessage);
+        return this.getOfflineFallback(userMessage, history);
       }
 
       const data = (await response.json()) as any;
@@ -84,7 +85,7 @@ export class AiService {
 
       if (!content) {
         this.logger.warn('Empty response from OpenAI');
-        return this.getOfflineFallback(userMessage);
+        return this.getOfflineFallback(userMessage, history);
       }
 
       const parsed = JSON.parse(content);
@@ -103,34 +104,15 @@ export class AiService {
       };
     } catch (error: any) {
       this.logger.error(`Error during OpenAI chat completion: ${error?.message || error}`);
-      return this.getOfflineFallback(userMessage);
+      return this.getOfflineFallback(userMessage, history);
     }
   }
 
-  private isClearlyInScope(message?: string): boolean {
-    const q = (message || '').trim().toLowerCase();
-    if (!q) return true;
-    return /\b(gravitas|vault|vaults|plan|plans|price|pricing|subscrib|subscription|coupon|bundle|refund|cancel|register|signup|login|password|resume|cv|referral|refer|commission|vendor|rva|empanelment|rfp|job|jobs|opportunit|career|preview|recruiter|hiring|support|contact|whatsapp|dubai|uae|india|remote|global|executive|leadership|management|early career|hi|hello|hey|help)\b/.test(
-      q,
-    );
-  }
-
-  private getOfflineFallback(userMessage?: string): ChatResponseDto {
-    if (userMessage && !this.isClearlyInScope(userMessage)) {
-      return {
-        reply:
-          "Sorry, I can't answer that question, but I'm here to help with **Gravitas Edge Consulting** — our Opportunity Vaults, subscription plans, registration, and career opportunities.",
-        actions: this.getDefaultActions(),
-        suggestions: this.getDefaultSuggestions(),
-      };
-    }
-
-    return {
-      reply:
-        '**Gravitas Edge Consulting** provides senior professionals and executives with verified, **pre-market opportunities** across India, UAE/GCC, and global markets.\n\n- **Opportunity Vaults**: Unredacted decision-maker contacts across 5 seniority bands.\n- **Direct Outreach**: Apply directly to verified hiring managers.\n- *Note:* We are an opportunity-intelligence platform, not an employment agency.',
-      actions: this.getDefaultActions(),
-      suggestions: this.getDefaultSuggestions(),
-    };
+  private getOfflineFallback(
+    userMessage?: string,
+    history: ChatMessageDto[] = [],
+  ): ChatResponseDto {
+    return answerFromKnowledgeBase(userMessage ?? '', history);
   }
 
   private getDefaultActions(): ChatActionItem[] {

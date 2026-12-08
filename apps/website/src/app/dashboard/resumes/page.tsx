@@ -265,7 +265,7 @@ export default function ResumesPage() {
             </h1>
             <p className="mt-1 text-xs sm:text-sm font-medium text-[#334155] dark:text-slate-300 max-w-2xl">
               Upload and manage your executive CV to enable automatic AI candidate matching with
-              unadvertised Opportunity Vault mandates.
+              unadvertised Opportunity Vault roles.
             </p>
           </div>
 
@@ -457,7 +457,7 @@ export default function ResumesPage() {
                       >
                         Candidate Resume &amp; Recruitment Notice
                       </Link>
-                      , and agree to confidential matching for unadvertised executive mandates.
+                      , and agree to confidential matching for unadvertised executive roles.
                     </span>
                   </label>
                 </div>
@@ -641,7 +641,7 @@ export default function ResumesPage() {
                   <HiCheck className="h-4 w-4 text-[#F0C27B] shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-white">Direct to Verified Hiring Teams:</strong> Presented only to
-                    vetted organizations with active retained mandates.
+                    vetted organizations with active retained requirements.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">

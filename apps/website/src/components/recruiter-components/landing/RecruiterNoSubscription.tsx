@@ -65,7 +65,7 @@ const MODEL_PILLARS = [
   {
     icon: HiUserGroup,
     title: '1. Candidates Fund Vault Access',
-    desc: 'Senior talent subscribes for curated, pre-market mandates and direct recruiter contacts.',
+    desc: 'Senior talent subscribes for curated, pre-market roles and direct recruiter contacts.',
   },
   {
     icon: HiBolt,

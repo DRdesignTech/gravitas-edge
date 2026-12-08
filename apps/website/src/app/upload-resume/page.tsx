@@ -14,6 +14,7 @@ import { ApiError } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import { Alert, Button, useToast } from '@/components/ui';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx'];
@@ -267,7 +268,14 @@ export default function UploadResumePage() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#06142A] text-[#1A2236] dark:text-[#EAEFFB]">
-      <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
+      <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pt-8 sm:pb-16 lg:px-8 lg:pt-10 lg:pb-24">
+        <Breadcrumbs
+          className="mb-6 sm:mb-8"
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Upload Resume' },
+          ]}
+        />
         
         {/* 2-Column Main Layout Matching Screenshot 1:1 */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">

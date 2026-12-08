@@ -47,6 +47,7 @@ interface SavedListState {
   category?: string;
   employmentType?: string;
   country?: string;
+  freePreview?: boolean;
   sort?: SortOption;
   sortBy?: string;
   page?: number;
@@ -180,6 +181,8 @@ function OpportunityPageContent() {
   const initialSearch = searchParams.get('search') || '';
   const initialIndustry = searchParams.get('industry') || '';
   const initialSeniority = searchParams.get('seniority') || '';
+  const initialFreePreview =
+    searchParams.get('freePreview') === 'true' || searchParams.get('preview') === 'free';
 
   const { user, loading: authLoading, hasVaultAccess } = useAuth();
 
@@ -198,13 +201,14 @@ function OpportunityPageContent() {
   const [search, setSearch] = useState(initialSearch);
   const [place, setPlace] = useState('');
   const [placeDropdownOpen, setPlaceDropdownOpen] = useState(false);
-  const [selectedVaultId, setSelectedVaultId] = useState(vaultId);
+  const [selectedVaultId, setSelectedVaultId] = useState(initialFreePreview ? '' : vaultId);
   const [vaultCounts, setVaultCounts] = useState<VaultOpportunityCount[]>([]);
   const [category, setCategory] = useState(initialCategory);
   const [employmentType, setEmploymentType] = useState('');
   const [country, setCountry] = useState(initialCountry);
   const [industry, setIndustry] = useState(initialIndustry);
   const [seniority, setSeniority] = useState(initialSeniority);
+  const [freePreviewOnly, setFreePreviewOnly] = useState(initialFreePreview);
   const [sort, setSort] = useState<SortOption>('new');
   const [page, setPage] = useState(1);
   const [view, setView] = useState<OpportunityView>(readInitialView);
@@ -336,13 +340,16 @@ function OpportunityPageContent() {
       const targetVaultId = searchParams.get('vaultId') || '';
       const targetIndustry = searchParams.get('industry') || '';
       const targetSeniority = searchParams.get('seniority') || '';
+      const targetFreePreview =
+        searchParams.get('freePreview') === 'true' || searchParams.get('preview') === 'free';
 
       setCountry(targetCountry);
       setCategory(targetCategory);
       setSearch(targetSearch);
-      setSelectedVaultId(targetVaultId);
+      setSelectedVaultId(targetFreePreview ? '' : targetVaultId);
       setIndustry(targetIndustry);
       setSeniority(targetSeniority);
+      setFreePreviewOnly(targetFreePreview);
       setPage(1);
       pendingScroll.current = 0;
     }
@@ -421,7 +428,9 @@ function OpportunityPageContent() {
           searchParams.get('search') ||
           searchParams.get('vaultId') ||
           searchParams.get('industry') ||
-          searchParams.get('seniority')
+          searchParams.get('seniority') ||
+          searchParams.get('freePreview') ||
+          searchParams.get('preview')
         );
 
         if (!hasExplicitUrlParams && prev && /^\/opportunities\/.+/.test(prev)) {
@@ -435,6 +444,7 @@ function OpportunityPageContent() {
               category: saved.category ?? '',
               employmentType: saved.employmentType ?? '',
               country: saved.country ?? '',
+              freePreview: Boolean(saved.freePreview),
               sort: savedSort,
               page: saved.page || 1,
             };
@@ -443,6 +453,7 @@ function OpportunityPageContent() {
               next.category !== category ||
               next.employmentType !== employmentType ||
               next.country !== country ||
+              next.freePreview !== freePreviewOnly ||
               next.sort !== sort ||
               next.page !== page;
             if (changed) {
@@ -450,6 +461,7 @@ function OpportunityPageContent() {
               setCategory(next.category);
               setEmploymentType(next.employmentType);
               setCountry(next.country);
+              setFreePreviewOnly(next.freePreview);
               setSort(next.sort);
               setPage(next.page);
             }
@@ -482,10 +494,11 @@ function OpportunityPageContent() {
       ...(industry ? { industry } : {}),
       sortBy: apiSortBy,
       sortOrder: apiSortOrder,
-      ...(selectedVaultId ? { vaultId: selectedVaultId } : {}),
+      ...(freePreviewOnly ? { freePreview: true } : {}),
+      ...(selectedVaultId && !freePreviewOnly ? { vaultId: selectedVaultId } : {}),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, category, employmentType, country, industry, sort, selectedVaultId, load]);
+  }, [page, category, employmentType, country, industry, sort, selectedVaultId, freePreviewOnly, load]);
 
   // Persist the listing context
   useEffect(() => {
@@ -498,6 +511,7 @@ function OpportunityPageContent() {
           category,
           employmentType,
           country,
+          freePreview: freePreviewOnly,
           sort,
           page,
           scrollY: window.scrollY,
@@ -506,7 +520,7 @@ function OpportunityPageContent() {
     } catch {
       // Ignore storage failures.
     }
-  }, [data, search, category, employmentType, country, sort, page]);
+  }, [data, search, category, employmentType, country, freePreviewOnly, sort, page]);
 
   // Scroll position capture
   useEffect(() => {
@@ -566,9 +580,33 @@ function OpportunityPageContent() {
       ...(industry ? { industry } : {}),
       sortBy: apiSortBy,
       sortOrder: apiSortOrder,
-      ...(selectedVaultId ? { vaultId: selectedVaultId } : {}),
+      ...(freePreviewOnly ? { freePreview: true } : {}),
+      ...(selectedVaultId && !freePreviewOnly ? { vaultId: selectedVaultId } : {}),
     });
   };
+
+  const toggleFreePreview = useCallback(
+    (enabled: boolean) => {
+      setFreePreviewOnly(enabled);
+      if (enabled) setSelectedVaultId('');
+      setPage(1);
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        if (enabled) {
+          params.set('freePreview', 'true');
+          params.delete('vaultId');
+        } else {
+          params.delete('freePreview');
+          params.delete('preview');
+        }
+        params.delete('page');
+        const qs = params.toString();
+        prevSearchParamsRef.current = qs;
+        router.replace(`/opportunities${qs ? `?${qs}` : ''}`, { scroll: false });
+      }
+    },
+    [router],
+  );
 
   const clearFilters = () => {
     setSearch('');
@@ -580,6 +618,7 @@ function OpportunityPageContent() {
     setCountry('');
     setIndustry('');
     setSeniority('');
+    setFreePreviewOnly(false);
     setPage(1);
     if (searchParams.toString()) {
       prevSearchParamsRef.current = '';
@@ -601,6 +640,9 @@ function OpportunityPageContent() {
   const displayItems = useMemo(() => {
     if (!data?.items) return [];
     let items = [...data.items];
+    if (freePreviewOnly) {
+      items = items.filter((o) => !o.isPremium);
+    }
     if (seniority) {
       items = items.filter((o) => {
         const minExp = o.minExperience ?? 0;
@@ -632,7 +674,15 @@ function OpportunityPageContent() {
   const totalPages = data?.meta.totalPages ?? 1;
   const totalItems = data?.meta.totalItems ?? 0;
   const hasActiveFilters = Boolean(
-    search || place || selectedVaultId || category || employmentType || country || industry || seniority,
+    search ||
+      place ||
+      selectedVaultId ||
+      category ||
+      employmentType ||
+      country ||
+      industry ||
+      seniority ||
+      freePreviewOnly,
   );
   const activeFilterCount = [
     search,
@@ -641,6 +691,7 @@ function OpportunityPageContent() {
     category,
     employmentType,
     country,
+    freePreviewOnly ? 'freePreview' : '',
   ].filter(Boolean).length;
 
   const handleMobileApply = (e: React.FormEvent) => {
@@ -710,7 +761,11 @@ function OpportunityPageContent() {
             </Link>
             <span className="text-[#8C9AC0]">/</span>
             <span className="text-white">
-              {vaultId ? (vault?.name ?? 'Vault Opportunities') : 'Opportunities'}
+              {freePreviewOnly
+                ? 'Free Preview Opportunities'
+                : vaultId
+                  ? (vault?.name ?? 'Vault Opportunities')
+                  : 'Opportunities'}
             </span>
           </div>
 
@@ -721,11 +776,13 @@ function OpportunityPageContent() {
 
           {/* Heading */}
           <h1 className="font-sans text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
-            {vaultId
-              ? `Opportunities in ${vault?.name ?? 'this vault'}`
-              : isSubscriber
-              ? 'Subscriber Opportunity Access'
-              : 'Explore Global Opportunities'}
+            {freePreviewOnly
+              ? 'Free Preview Opportunities'
+              : vaultId
+                ? `Opportunities in ${vault?.name ?? 'this vault'}`
+                : isSubscriber
+                  ? 'Subscriber Opportunity Access'
+                  : 'Explore Global Opportunities'}
           </h1>
 
           {/* Subtitle */}
@@ -734,7 +791,7 @@ function OpportunityPageContent() {
               ? 'Every opportunity below belongs to this Vault. Full company, experience, source, contact and application details are unlocked by your active subscription.'
               : isSubscriber
               ? 'You are viewing the live international opportunity database with full subscriber access. Direct recruiter details and application links are unlocked for your active vaults.'
-              : 'Explore live international roles across North America, EMEA, GCC, and APAC. Filter by vault, place, country, or keyword to find your next global mandate.'}
+              : 'Explore live international opportunities across North America, EMEA, GCC, and APAC. Filter by category, location, country, or keyword to discover your next global career opportunity.'}
           </p>
 
           {/* Quick International Corridor Filter Shortcuts */}
@@ -804,7 +861,7 @@ function OpportunityPageContent() {
                 </span>
               </div>
               <Link
-                href="/plans"
+                href="/vaults"
                 className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#061B36] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#10243E] dark:bg-[#F0C27B] dark:text-[#061B36] transition-colors"
               >
                 View Plans →
@@ -839,6 +896,37 @@ function OpportunityPageContent() {
             </div>
 
             <form onSubmit={handleSearch} className="space-y-4">
+              {/* Access Tier: Free Preview Only */}
+              <div>
+                <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
+                  Access Type
+                </span>
+                <label
+                  htmlFor="opp-filter-free-preview"
+                  className={`flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition ${
+                    freePreviewOnly
+                      ? 'border-[#D6952F] bg-[#D6952F]/10 dark:bg-[#D6952F]/15'
+                      : 'border-[#E9E5DC] bg-[#FAF8F5] hover:border-[#D6952F]/50 dark:border-[#1E3557] dark:bg-[#081B33]'
+                  }`}
+                >
+                  <input
+                    id="opp-filter-free-preview"
+                    type="checkbox"
+                    checked={freePreviewOnly}
+                    onChange={(e) => toggleFreePreview(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-[#D6952F] accent-[#D6952F] cursor-pointer"
+                  />
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold text-[#061B36] dark:text-white">
+                      Free Preview Only
+                    </span>
+                    <span className="block text-[10.5px] leading-snug text-[#5B6479] dark:text-slate-400">
+                      Open roles viewable without a subscription
+                    </span>
+                  </div>
+                </label>
+              </div>
+
               {/* Keyword / Job ID */}
               <div>
                 <label
@@ -872,10 +960,16 @@ function OpportunityPageContent() {
                     onChange={(e) => {
                       const nextVault = e.target.value;
                       setSelectedVaultId(nextVault);
+                      if (nextVault) setFreePreviewOnly(false);
                       setPage(1);
                       const params = new URLSearchParams(window.location.search);
-                      if (nextVault) params.set('vaultId', nextVault);
-                      else params.delete('vaultId');
+                      if (nextVault) {
+                        params.set('vaultId', nextVault);
+                        params.delete('freePreview');
+                        params.delete('preview');
+                      } else {
+                        params.delete('vaultId');
+                      }
                       params.delete('page');
                       const qs = params.toString();
                       prevSearchParamsRef.current = qs;
@@ -1098,6 +1192,37 @@ function OpportunityPageContent() {
                     onSubmit={handleMobileApply}
                     className="flex-1 overflow-y-auto px-5 py-5 space-y-4"
                   >
+                    {/* Access Tier: Free Preview Only */}
+                    <div>
+                      <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
+                        Access Type
+                      </span>
+                      <label
+                        htmlFor="m-filter-free-preview"
+                        className={`flex items-start gap-2.5 rounded-xl border p-2.5 cursor-pointer transition ${
+                          freePreviewOnly
+                            ? 'border-[#D6952F] bg-[#D6952F]/10 dark:bg-[#D6952F]/15'
+                            : 'border-[#E9E5DC] bg-[#FAF8F5] hover:border-[#D6952F]/50 dark:border-[#1E3557] dark:bg-[#081B33]'
+                        }`}
+                      >
+                        <input
+                          id="m-filter-free-preview"
+                          type="checkbox"
+                          checked={freePreviewOnly}
+                          onChange={(e) => toggleFreePreview(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 rounded border-[#D6952F] accent-[#D6952F] cursor-pointer"
+                        />
+                        <div className="min-w-0">
+                          <span className="block text-xs font-bold text-[#061B36] dark:text-white">
+                            Free Preview Only
+                          </span>
+                          <span className="block text-[10.5px] leading-snug text-[#5B6479] dark:text-slate-400">
+                            Open roles viewable without a subscription
+                          </span>
+                        </div>
+                      </label>
+                    </div>
+
                     {/* Keyword / Job ID */}
                     <div>
                       <label
@@ -1131,10 +1256,16 @@ function OpportunityPageContent() {
                           onChange={(e) => {
                             const nextVault = e.target.value;
                             setSelectedVaultId(nextVault);
+                            if (nextVault) setFreePreviewOnly(false);
                             setPage(1);
                             const params = new URLSearchParams(window.location.search);
-                            if (nextVault) params.set('vaultId', nextVault);
-                            else params.delete('vaultId');
+                            if (nextVault) {
+                              params.set('vaultId', nextVault);
+                              params.delete('freePreview');
+                              params.delete('preview');
+                            } else {
+                              params.delete('vaultId');
+                            }
                             params.delete('page');
                             const qs = params.toString();
                             prevSearchParamsRef.current = qs;
@@ -1338,6 +1469,19 @@ function OpportunityPageContent() {
             {/* Active Filter Chips */}
             {hasActiveFilters && (
               <div className="flex flex-wrap items-center gap-1.5 mb-5">
+                {freePreviewOnly && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/35 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    ✨ Free Preview Only
+                    <button
+                      type="button"
+                      onClick={() => toggleFreePreview(false)}
+                      aria-label="Remove Free Preview filter"
+                      className="text-emerald-700 hover:text-[#061B36] dark:text-emerald-300 dark:hover:text-white cursor-pointer"
+                    >
+                      <CloseIcon className="h-3 w-3" />
+                    </button>
+                  </span>
+                )}
                 {selectedVaultId && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F]/10 border border-[#D6952F]/35 px-2.5 py-1 text-[11px] font-semibold text-[#9C6424] dark:text-[#F0C27B]">
                     Vault:{' '}
@@ -1509,7 +1653,7 @@ function OpportunityPageContent() {
               <>
                 {/* ─── GRID VIEW ────────────────────────────────────── */}
                 {view === 'grid' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-5">
                     {displayItems.map((o, idx) => {
                       const canReveal = canRevealCompanyExperience(o, hasVaultAccess);
                       const isFull = o.isFullAccess;
@@ -1528,48 +1672,48 @@ function OpportunityPageContent() {
                           }}
                           role="link"
                           tabIndex={0}
-                          className={`group relative flex flex-col justify-between rounded-2xl border border-[#E9E5DC] border-l-4 ${
+                          className={`group relative flex flex-col justify-between rounded-xl sm:rounded-2xl border border-[#E9E5DC] border-l-4 ${
                             isFull
                               ? 'border-l-[#22C55E] dark:border-l-[#22C55E]'
                               : 'border-l-[#D6952F] dark:border-l-[#F0C27B]'
-                          } bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-[#1E3557] dark:bg-[#0E2340] cursor-pointer`}
+                          } bg-white px-3 py-2.5 sm:p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-[#1E3557] dark:bg-[#0E2340] cursor-pointer`}
                         >
                           <div>
                             {/* Top row: Location chip + Job ID */}
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-semibold text-[#061B36] border border-[#E9E5DC] dark:bg-[#152943] dark:border-[#1E3557] dark:text-slate-200">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF8F5] px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-[11px] font-semibold text-[#061B36] border border-[#E9E5DC] dark:bg-[#152943] dark:border-[#1E3557] dark:text-slate-200 truncate">
                                 <span>{flag}</span>
-                                <span>
+                                <span className="truncate">
                                   {o.location ? `${o.location}, ` : ''}
                                   {o.country}
                                 </span>
                               </span>
-                              <span className="font-mono text-[11px] font-bold text-[#8C9AC0]">
+                              <span className="font-mono text-[10px] sm:text-[11px] font-bold text-[#8C9AC0] shrink-0">
                                 {formatJobId(o.id)}
                               </span>
                             </div>
 
                             {/* Job Title & Live indicator */}
-                            <div className="mt-3 flex items-start justify-between gap-3">
-                              <h3 className="font-sans text-[15px] sm:text-[16px] font-bold leading-snug text-[#061B36] group-hover:text-[#D6952F] transition-colors dark:text-white">
+                            <div className="mt-1.5 sm:mt-3 flex items-center sm:items-start justify-between gap-2 sm:gap-3">
+                              <h3 className="font-sans text-[13.5px] sm:text-[16px] font-bold leading-snug text-[#061B36] group-hover:text-[#D6952F] transition-colors dark:text-white truncate sm:whitespace-normal">
                                 {o.title}
                               </h3>
-                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
                                 <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E] animate-pulse" />
                                 Live
                               </span>
                             </div>
 
                             {/* Metadata list */}
-                            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#5B6479] dark:text-slate-400">
+                            <div className="mt-1 sm:mt-3 flex flex-nowrap sm:flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-1 text-[11px] sm:text-xs text-[#5B6479] dark:text-slate-400 overflow-hidden">
                               {o.industry && (
-                                <span className="inline-flex items-center gap-1">
+                                <span className="inline-flex items-center gap-1 shrink-0 truncate max-w-[130px] sm:max-w-none">
                                   <span>💼</span>
-                                  <span>{o.industry}</span>
+                                  <span className="truncate">{o.industry}</span>
                                 </span>
                               )}
                               {hasExperience(o.experienceText, o.minExperience, o.maxExperience) && (
-                                <span className="inline-flex items-center gap-1">
+                                <span className="inline-flex items-center gap-1 shrink-0">
                                   <span>⏳</span>
                                   <span>
                                     {displayExperience(o.experienceText, o.minExperience, o.maxExperience)}
@@ -1577,25 +1721,25 @@ function OpportunityPageContent() {
                                 </span>
                               )}
                               {o.employmentType && (
-                                <span className="inline-flex items-center gap-1">
+                                <span className="hidden sm:inline-flex items-center gap-1">
                                   <span>🏢</span>
                                   <span>{titleOption(o.employmentType)}</span>
                                 </span>
                               )}
-                              <span className="inline-flex items-center gap-1 text-[#8C9AC0]">
+                              <span className="inline-flex items-center gap-1 text-[#8C9AC0] shrink-0">
                                 <span>🗓</span>
                                 <span>{formatAgo(o.publishedDate || o.createdAt)}</span>
                               </span>
                             </div>
 
                             {/* Compensation / Salary */}
-                            <div className="mt-3">
+                            <div className="mt-1 sm:mt-3">
                               {isMeaningful(o.salary) ? (
-                                <p className="text-xs sm:text-sm font-bold text-[#061B36] dark:text-emerald-400">
+                                <p className="text-[11.5px] sm:text-sm font-bold text-[#061B36] dark:text-emerald-400 truncate">
                                   {o.salary}
                                 </p>
                               ) : (
-                                <p className="text-xs text-[#8C9AC0] italic">
+                                <p className="hidden sm:block text-xs text-[#8C9AC0] italic">
                                   Compensation not disclosed
                                 </p>
                               )}
@@ -1603,7 +1747,7 @@ function OpportunityPageContent() {
 
                             {/* Vault tags */}
                             {o.vaults && o.vaults.length > 0 && (
-                              <div className="mt-3 flex flex-wrap gap-1">
+                              <div className="hidden sm:flex mt-3 flex-wrap gap-1">
                                 {o.vaults.map((v) => (
                                   <span
                                     key={v.id}
@@ -1617,20 +1761,21 @@ function OpportunityPageContent() {
                           </div>
 
                           {/* Bottom Action / Lock Row */}
-                          <div className="mt-4 pt-3 border-t border-[#E9E5DC] dark:border-[#1E3557] flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div className="mt-2 sm:mt-4 pt-2 sm:pt-3 border-t border-[#E9E5DC] dark:border-[#1E3557] flex items-center justify-between gap-2 text-[11px] sm:text-xs">
                             {isFull ? (
                               <>
-                                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                                  ✓ Unlocked Subscriber Access
+                                <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 truncate">
+                                  ✓ <span className="sm:hidden">Unlocked</span><span className="hidden sm:inline">Unlocked Subscriber Access</span>
                                 </span>
                                 <div className="flex items-center gap-1.5 shrink-0">
                                   <Link
                                     href={user ? `/dashboard/opportunities/${o.id}` : '/login'}
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-[#061B36]/15 bg-[#061B36] px-2.5 py-1 text-[11px] font-bold text-[#F0C27B] hover:bg-[#102E57] transition-colors no-underline"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#061B36]/15 bg-[#061B36] px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-[11px] font-bold text-[#F0C27B] hover:bg-[#102E57] transition-colors no-underline"
                                   >
                                     <HiSparkles className="h-3 w-3" />
-                                    AI Analytics
+                                    <span className="hidden sm:inline">AI Analytics</span>
+                                    <span className="sm:hidden">AI Fit</span>
                                   </Link>
                                   {email ? (
                                     <a
@@ -1639,7 +1784,7 @@ function OpportunityPageContent() {
                                         company: canReveal ? o.company : undefined,
                                       })}
                                       onClick={(e) => e.stopPropagation()}
-                                      className="inline-flex items-center gap-1 rounded-lg bg-[#22C55E] px-3 py-1 font-bold text-white hover:bg-emerald-600 transition-colors"
+                                      className="inline-flex items-center gap-1 rounded-lg bg-[#22C55E] px-2.5 py-0.5 sm:px-3 sm:py-1 font-bold text-white hover:bg-emerald-600 transition-colors"
                                     >
                                       Apply →
                                     </a>
@@ -1652,7 +1797,7 @@ function OpportunityPageContent() {
                               </>
                             ) : (
                               <>
-                                <span className="text-[11px] text-[#5B6479] dark:text-slate-400 flex items-center gap-1 truncate">
+                                <span className="text-[10px] sm:text-[11px] text-[#5B6479] dark:text-slate-400 flex items-center gap-1 truncate">
                                   <span>🔒</span>
                                   <span className="truncate">
                                     {o.applicationContact ? 'Direct hiring contact' : 'Application pathway'} available
@@ -1662,17 +1807,18 @@ function OpportunityPageContent() {
                                   <Link
                                     href={user ? `/dashboard/opportunities/${o.id}` : '/login'}
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-[#061B36]/15 bg-[#061B36] px-2.5 py-1 text-[11px] font-bold text-[#F0C27B] hover:bg-[#102E57] transition-colors no-underline"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#061B36]/15 bg-[#061B36] px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-[11px] font-bold text-[#F0C27B] hover:bg-[#102E57] transition-colors no-underline"
                                   >
                                     <HiSparkles className="h-3 w-3" />
-                                    AI Analytics
+                                    <span className="hidden sm:inline">AI Analytics</span>
+                                    <span className="sm:hidden">AI Fit</span>
                                   </Link>
                                   <Link
-                                    href="/plans"
+                                    href="/vaults"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-[#F0C27B] px-3 py-1 text-xs font-bold text-[#061B36] hover:bg-[#D6952F] transition-colors"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-[#F0C27B] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[10.5px] sm:text-xs font-bold text-[#061B36] hover:bg-[#D6952F] transition-colors"
                                   >
-                                    <LockIcon className="h-3 w-3" />
+                                    <LockIcon className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                                     Unlock
                                   </Link>
                                 </div>
@@ -1789,7 +1935,7 @@ function OpportunityPageContent() {
                                 )
                               ) : (
                                 <Link
-                                  href="/plans"
+                                  href="/vaults"
                                   onClick={(e) => e.stopPropagation()}
                                   className="inline-flex items-center gap-1 rounded-lg bg-[#F0C27B] px-3.5 py-1.5 text-xs font-bold text-[#061B36] hover:bg-[#D6952F] transition-colors"
                                 >
@@ -1855,7 +2001,7 @@ function OpportunityPageContent() {
 
               <div className="flex shrink-0 flex-wrap gap-3">
                 <Link
-                  href={vaultId ? `/vaults/${vaultId}` : '/plans'}
+                  href={vaultId ? `/vaults/${vaultId}` : '/vaults'}
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#061B36] px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#10243E] dark:bg-[#F0C27B] dark:text-[#061B36] dark:hover:bg-[#D6952F] transition-all hover:-translate-y-0.5"
                 >
                   {vaultId ? `Manage ${vault?.name ?? 'Vault'} access` : 'View Vaults & Plans →'}

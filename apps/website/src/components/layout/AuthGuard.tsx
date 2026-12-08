@@ -9,7 +9,7 @@ import { LoadingSpinner } from '@/components/ui';
 /**
  * Route guard for protected dashboard routes.
  * Requires the user to be logged in AND have at least one active subscription (OV or RVA).
- * Users without active subscriptions are redirected to /plans.
+ * Users without active subscriptions are redirected to /vaults.
  * Loading/error states are handled gracefully to prevent redirect loops.
  */
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -34,7 +34,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     // Check subscription status only after user is loaded
     const hasActive = hasActiveSubscription(hasVaultAccess, hasRvaAccess);
     if (hasActive === false) {
-      router.replace('/plans');
+      router.replace('/vaults');
     }
     // If hasActive is null (loading/error) or true, allow access
   }, [loading, user, hasVaultAccess, hasRvaAccess, router]);

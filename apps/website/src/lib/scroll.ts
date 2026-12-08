@@ -1,16 +1,20 @@
 /**
- * Smoothly scroll the page to a section anchor.
- *
- * The sticky header is accounted for via `scroll-padding-top` on `html`
- * (see globals.css), which both `scrollIntoView` and native anchor jumps
- * respect, so section headings start flush below the header.
+ * Smoothly scroll the page to a section anchor so it starts flush
+ * right below the sticky header with no extra gap above the target.
  */
 export function scrollToAnchor(id: string) {
   if (typeof window === 'undefined') return;
   const el = document.getElementById(id);
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  if (!el) return;
+
+  const header = document.querySelector('header');
+  const headerHeight = header ? Math.ceil(header.getBoundingClientRect().height) : 68;
+  const targetTop = el.getBoundingClientRect().top + window.scrollY - headerHeight;
+
+  window.scrollTo({
+    top: Math.max(0, targetTop),
+    behavior: 'smooth',
+  });
 }
 
 export function scrollToHash(hash?: string) {

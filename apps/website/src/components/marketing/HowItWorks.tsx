@@ -102,10 +102,16 @@ export default function HowItWorks({
     <section
       ref={sectionRef}
       id={id}
-      className="relative overflow-hidden bg-gradient-to-b from-white via-[#FCFBF7] to-white dark:from-[#0C1E38] dark:via-[#08172E] dark:to-[#0C1E38] py-[76px] scroll-mt-20"
+      className="relative overflow-hidden bg-gradient-to-b from-white via-[#FCFBF7] to-white dark:from-[#0C1E38] dark:via-[#08172E] dark:to-[#0C1E38] py-6 sm:py-7"
     >
       {/* Anchor for backwards compatibility & header scroll spy */}
-      {showBackwardsAnchor && <div id="how-it-works" className="absolute -top-20" aria-hidden="true" />}
+      {showBackwardsAnchor && (
+        <div
+          id="how-it-works"
+          className="absolute top-0"
+          aria-hidden="true"
+        />
+      )}
 
       <div className="mx-auto max-w-[1180px] px-5">
         <div className="text-center">

@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * Resolve both entitlements in one pass. Vault and RVA are independent
    * products backed by separate tables, so each side is fetched on its own and
    * a failure on either side degrades to "unknown (null)" instead of "no access"
-   * to avoid incorrectly redirecting users to /plans on transient API failures.
+   * to avoid incorrectly redirecting users to /vaults on transient API failures.
    */
   const loadAccess = useCallback(async (): Promise<AccessFlags> => {
     let vaultSubs: unknown = null;
@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     // If either fetch errored, keep that side as null (unknown) rather than false
-    // This prevents redirecting to /plans on transient API failures
+    // This prevents redirecting to /vaults on transient API failures
     const hasVaultAccess: boolean | null = vaultError
       ? null
       : Array.isArray(vaultSubs) && vaultSubs.length > 0;

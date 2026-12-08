@@ -1,16 +1,21 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useToast } from '@/components/ui';
 import { Button, Input, Alert } from '@/components/ui';
 import BrandLogo from '@/components/brand/BrandLogo';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
+import { canGoBackInApp, useCanGoBack } from '@/lib/navigation';
 import { apiFetch } from '@/lib/api';
 import { parseApiError } from '@/lib/errors';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPasswordPage() {
+  const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<ReturnType<typeof parseApiError> | null>(null);
@@ -56,6 +61,14 @@ export default function ForgotPasswordPage() {
       </div>
 
       <div className="relative z-10 w-full max-w-[26rem]">
+        <Breadcrumbs
+          className="mb-3 justify-center sm:justify-start"
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Sign In', href: '/login' },
+            { label: 'Reset Password' },
+          ]}
+        />
         <div className="relative overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-premium sm:p-7 dark:bg-surface-elevated">
           {/* Gold hairline accent */}
           <span
@@ -113,9 +126,15 @@ export default function ForgotPasswordPage() {
             Remember your password?{' '}
             <Link
               href="/login"
+              onClick={(e) => {
+                if (canGoBackInApp()) {
+                  e.preventDefault();
+                  router.back();
+                }
+              }}
               className="font-semibold text-[#C8943E] hover:text-[#8a6524] dark:hover:text-[#E3B968]"
             >
-              Back to Sign In
+              {hasPrevPage ? 'Back' : 'Back to Sign In'}
             </Link>
           </p>
         </div>

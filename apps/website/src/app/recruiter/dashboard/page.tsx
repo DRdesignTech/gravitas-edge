@@ -78,7 +78,7 @@ export default function RecruiterDashboardPage() {
     const next: RecruiterJobStatus = current === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
     updateJobStatus(id, next);
     showToast(
-      next === 'ACTIVE' ? 'Mandate activated and visible in vault.' : 'Mandate paused.',
+      next === 'ACTIVE' ? 'Opportunity activated and visible in vault.' : 'Opportunity paused.',
       'success',
     );
   };
@@ -105,7 +105,7 @@ export default function RecruiterDashboardPage() {
                 Welcome Back, {firstName}
               </h1>
               <p className="mt-1 text-xs sm:text-sm font-medium text-[#334155] dark:text-slate-300">
-                Manage open mandates, monitor vault reach, and keep {profile.companyName} ready for direct candidates.
+                Manage open roles, monitor vault reach, and keep {profile.companyName} ready for direct candidates.
               </p>
             </div>
 
@@ -141,7 +141,7 @@ export default function RecruiterDashboardPage() {
               type="submit"
               className="rounded-2xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-5 py-2.5 text-xs font-extrabold text-white shadow-xs transition hover:from-[#E0A33F] hover:to-[#CF8E2E] cursor-pointer"
             >
-              Search Mandates
+              Search Roles
             </button>
           </form>
         </div>
@@ -160,7 +160,7 @@ export default function RecruiterDashboardPage() {
             {activeCount}
           </p>
           <p className="mt-1 text-[11px] text-[#64748B] dark:text-slate-400">
-            {jobs.length} total mandates listed
+            {jobs.length} total jobs listed
           </p>
         </div>
 
@@ -181,7 +181,7 @@ export default function RecruiterDashboardPage() {
 
         <div className="rounded-2xl border border-[#E9E5DC] bg-white p-4 sm:p-5 shadow-xs dark:border-[#1E3557] dark:bg-[#0E2340]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#5B6479] dark:text-slate-400">Mandate Views</span>
+            <span className="text-xs font-bold text-[#5B6479] dark:text-slate-400">Job Views</span>
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
               <HiEye className="h-4 w-4" />
             </span>
@@ -223,7 +223,7 @@ export default function RecruiterDashboardPage() {
                 Recent Posted Jobs
               </h2>
               <p className="text-xs text-[#5B6479] dark:text-slate-400 mt-0.5">
-                Track active mandates or update status directly from your desk.
+                Track active jobs or update status directly from your desk.
               </p>
             </div>
             <Link
@@ -239,7 +239,7 @@ export default function RecruiterDashboardPage() {
             <div className="py-12 text-center">
               <p className="text-sm font-bold text-[#061B36] dark:text-white">No jobs posted yet</p>
               <p className="mt-1 text-xs text-[#5B6479] dark:text-slate-400">
-                Publish your first mandate into one of our segmented Opportunity Vaults.
+                Publish your first job into one of our segmented Opportunity Vaults.
               </p>
               <Link
                 href="/recruiter/dashboard/post-job"

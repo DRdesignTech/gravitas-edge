@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import BrandLogo from '@/components/brand/BrandLogo';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import { Alert, Button, Input, useToast } from '@/components/ui';
 import { parseApiError } from '@/lib/errors';
 import { subscribeNewsletter, unsubscribeNewsletter } from '@/lib/services';
@@ -87,6 +88,13 @@ function UnsubscribeContent() {
       </div>
 
       <div className="relative z-10 w-full max-w-[30rem]">
+        <Breadcrumbs
+          className="mb-3 justify-center sm:justify-start"
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Unsubscribe' },
+          ]}
+        />
         <div className="relative overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-premium sm:p-8 dark:bg-surface-elevated">
           <span
             aria-hidden="true"
@@ -218,7 +226,7 @@ function UnsubscribeContent() {
             </p>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-medium">
               <Link
-                href="/plans"
+                href="/vaults"
                 className="rounded-full border border-line bg-surface-muted px-3.5 py-1.5 text-content transition-colors hover:border-[#C8943E] hover:text-[#C8943E]"
               >
                 Plans

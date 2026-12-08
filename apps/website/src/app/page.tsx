@@ -24,7 +24,7 @@ import CountryDirectory from '@/components/marketing/CountryDirectory';
 import ResumeUploadCard from '@/components/marketing/ResumeUploadCard';
 import WhatsAppChannel from '@/components/marketing/WhatsAppChannel';
 import FaqSection from '@/components/marketing/FaqSection';
-import { scrollToHash } from '@/lib/scroll';
+import { scrollToAnchor, scrollToHash } from '@/lib/scroll';
 import { HiSparkles } from 'react-icons/hi2';
 
 function CheckAccent({ className = 'h-4 w-4' }: { className?: string }) {
@@ -147,9 +147,7 @@ export default function Home() {
   }, [loading]);
 
   const scrollTo = (id: string) => {
-    if (typeof window === 'undefined') return;
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToAnchor(id);
   };
 
   const handleHeroSearch = (e: React.FormEvent) => {
@@ -359,7 +357,7 @@ export default function Home() {
       {/* 2. WHAT GRAVITAS EDGE DOES — #what                             */}
       <section
         id="what"
-        className="py-[72px] bg-[#FEFDF9] dark:bg-[#06142A] text-[#1A2236] dark:text-[#EAEFFB]"
+        className="py-6 sm:py-7 bg-[#FEFDF9] dark:bg-[#06142A] text-[#1A2236] dark:text-[#EAEFFB]"
       >
         {/* Retain anchor IDs for scroll compatibility */}
         <span id="why-gravitas-edge" className="sr-only" />
@@ -400,9 +398,9 @@ export default function Home() {
       {loading ? (
         <section
           id="preview"
-          className="relative py-[72px] bg-[#FEFDF9] dark:bg-[#06142A] scroll-mt-20"
+          className="relative py-6 sm:py-7 bg-[#FEFDF9] dark:bg-[#06142A]"
         >
-          <div id="free-preview" className="absolute -top-20" aria-hidden="true" />
+          <div id="free-preview" className="absolute top-0" aria-hidden="true" />
           <div className="mx-auto max-w-[1180px] px-5">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[18px]">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -414,9 +412,9 @@ export default function Home() {
       ) : error ? (
         <section
           id="preview"
-          className="relative py-[72px] bg-[#FEFDF9] dark:bg-[#06142A] scroll-mt-20"
+          className="relative py-6 sm:py-7 bg-[#FEFDF9] dark:bg-[#06142A]"
         >
-          <div id="free-preview" className="absolute -top-20" aria-hidden="true" />
+          <div id="free-preview" className="absolute top-0" aria-hidden="true" />
           <div className="mx-auto max-w-[1180px] px-5">
             <ErrorState message={error} onRetry={load} />
           </div>
@@ -430,8 +428,8 @@ export default function Home() {
         id="vaults"
         className="section-glow-navy relative border-t border-line bg-surface dark:bg-surface-elevated/50"
       >
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <ScrollReveal className="max-w-2xl">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#D6952F]">
@@ -488,7 +486,7 @@ export default function Home() {
               />
             </div>
           ) : (
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 pt-5">
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 pt-2">
               {visibleVaults.map((v, idx) => (
                 <ScrollReveal key={v.id} delay={(idx % 3) * 90} className="h-full">
                   <VaultCard
@@ -515,7 +513,7 @@ export default function Home() {
         id="whatsapp-free-2"
         className="section-glow relative border-t border-line bg-surface-muted"
       >
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
           <WhatsAppChannel
             title="Stay Connected to New Opportunities"
             description="Get instant alerts on new roles, key markets, and career insights."
@@ -527,7 +525,7 @@ export default function Home() {
       {/* 10. UPLOAD RESUME — #upload-resume                              */}
       <section
         id="upload-resume"
-        className="relative overflow-hidden border-t border-white/10 bg-gradient-to-br from-[#061B36] via-[#0B2243] to-[#041022] text-white scroll-mt-20"
+        className="relative overflow-hidden border-t border-white/10 bg-gradient-to-br from-[#061B36] via-[#0B2243] to-[#041022] text-white"
       >
         {/* Subtle gold & sapphire ambient glows */}
         <div
@@ -539,7 +537,7 @@ export default function Home() {
           className="pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-blue-500/15 blur-[120px]"
         />
 
-        <div className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-5 py-12 sm:py-24">
+        <div className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-5 py-6 sm:py-7">
           {/* Centered Executive Header */}
           <ScrollReveal className="mx-auto max-w-3xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#F0C27B]/35 bg-white/10 px-4 py-1 text-xs font-bold uppercase tracking-widest text-[#F0C27B]">
@@ -560,7 +558,7 @@ export default function Home() {
             </p>
           </ScrollReveal>
 
-          <div className="mt-6 sm:mt-12 grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="mt-6 sm:mt-8 grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-start">
             {/* Left Column (5 cols, desktop only): Interactive Talent Tier & Readiness Preview */}
             <div className="hidden lg:block min-w-0 lg:order-1 lg:col-span-5">
               <ScrollReveal direction="left">
@@ -602,7 +600,7 @@ export default function Home() {
                   {(() => {
                     const tierDetails = {
                       executive: {
-                        heading: 'C-Suite, VP & Board Mandates',
+                        heading: 'C-Suite, VP & Board Search',
                         sub: '15+ yrs · Direct Retained Search Desks',
                         points: [
                           'Auto-extracts leadership scope & contact details',

@@ -1,19 +1,18 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
 /**
- * Lightweight client navigation helpers used to keep browser history clean:
+ * Lightweight client navigation helpers used to keep browser history accurate:
  *
- * - NavigationTracker records the internal routes the visitor actually pushed
- *   to (not Back/Forward pops), so pages with a "back" affordance can detect a
- *   meaningful previous page and either use a real browser Back or fall back to
- *   a safe, defined target.
- * - The opportunities listing persists its filters/page/scroll and restores them
- *   when the visitor returns from a detail page, so Back lands on the exact
- *   listing they were reading.
+ * - NavigationTracker records visited internal routes in sessionStorage so every
+ *   Back affordance returns directly to the exact previous page the visitor
+ *   navigated from instead of opening a hardcoded route.
+ * - On Back/Forward pops (popstate), the recorded stack unwinds cleanly.
  */
 
 const STACK_KEY = 'ge-nav-stack';
-const MAX_STACK = 20;
+const MAX_STACK = 30;
 
 function readStack(): string[] {
   if (typeof window === 'undefined') return [];
@@ -28,31 +27,106 @@ function readStack(): string[] {
 function writeStack(stack: string[]) {
   if (typeof window === 'undefined') return;
   try {
-    sessionStorage.setItem(STACK_KEY, JSON.stringify(stack.slice(0, MAX_STACK)));
+    sessionStorage.setItem(STACK_KEY, JSON.stringify(stack.slice(-MAX_STACK)));
   } catch {
     // Storage unavailable (private mode, blocked cookies) — degrade gracefully.
   }
 }
 
-/**
- * Record a pushed (forward) internal route. Only called by NavigationTracker for
- * non-Back/Forward navigations; Back/Forward pops never record the current route
- * so "the most recent distinct page before this one" stays accurate.
- */
-export function recordInternalRoute(pathname: string) {
-  if (typeof window === 'undefined' || !pathname) return;
-  const stack = readStack();
-  writeStack([...stack, pathname]);
+function normalizePathname(route: string): string {
+  const qIdx = route.indexOf('?');
+  return qIdx >= 0 ? route.slice(0, qIdx) : route;
 }
 
-/** Path of the most recent distinct internal page visited before the current one. */
+/**
+ * Record a pushed (forward) internal route. Deduplicates identical consecutive
+ * routes so query updates on the same listing don't overwrite the true origin.
+ */
+export function recordInternalRoute(fullRoute: string) {
+  if (typeof window === 'undefined' || !fullRoute) return;
+  const stack = readStack();
+  const top = stack[stack.length - 1];
+  if (top === fullRoute) return;
+  writeStack([...stack, fullRoute]);
+}
+
+/**
+ * Pop back to the matching route on browser Back/Forward so forward clicks
+ * after returning keep the history trail clean.
+ */
+export function syncPopInternalRoute(fullRoute: string) {
+  if (typeof window === 'undefined' || !fullRoute) return;
+  const stack = readStack();
+  const targetPath = normalizePathname(fullRoute);
+  for (let i = stack.length - 1; i >= 0; i--) {
+    if (stack[i] === fullRoute || normalizePathname(stack[i]) === targetPath) {
+      writeStack(stack.slice(0, i + 1));
+      return;
+    }
+  }
+  writeStack([...stack, fullRoute]);
+}
+
+/**
+ * Path (without query params) of the most recent distinct internal page
+ * visited before the current pathname.
+ */
 export function previousInternalRoute(): string | null {
   if (typeof window === 'undefined') return null;
   const stack = readStack();
   if (stack.length === 0) return null;
-  const current = window.location.pathname;
+  const currentPath = window.location.pathname;
   for (let i = stack.length - 1; i >= 0; i--) {
-    if (stack[i] !== current) return stack[i];
+    const candidatePath = normalizePathname(stack[i]);
+    if (candidatePath !== currentPath) return stack[i];
   }
   return null;
+}
+
+/**
+ * True when the visitor has a real previous internal page in browser history
+ * (either tracked in sessionStorage or via same-origin referrer + history).
+ */
+export function canGoBackInApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.history.length <= 1) return false;
+  if (previousInternalRoute()) return true;
+  if (document.referrer) {
+    try {
+      const ref = new URL(document.referrer);
+      if (ref.origin === window.location.origin && ref.pathname !== window.location.pathname) {
+        return true;
+      }
+    } catch {
+      // Ignore invalid referrer strings.
+    }
+  }
+  return false;
+}
+
+/**
+ * Navigate back to the exact previous page in history if the user arrived from
+ * an internal page, otherwise navigate to `fallbackHref`.
+ */
+export function goBackInApp(
+  router: { back: () => void; push: (href: string) => void },
+  fallbackHref: string,
+) {
+  if (canGoBackInApp()) {
+    router.back();
+    return;
+  }
+  router.push(fallbackHref);
+}
+
+/**
+ * Hydration-safe hook that resolves to true after mount when the visitor
+ * arrived from a real previous internal page in this tab.
+ */
+export function useCanGoBack(): boolean {
+  const [canGoBack, setCanGoBack] = useState(false);
+  useEffect(() => {
+    setCanGoBack(canGoBackInApp());
+  }, []);
+  return canGoBack;
 }

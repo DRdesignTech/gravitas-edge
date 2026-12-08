@@ -192,7 +192,7 @@ export default function VaultsPage() {
             </h1>
             <p className="mt-1 text-xs sm:text-sm font-medium text-[#334155] dark:text-slate-300 max-w-2xl">
               Explore regional and functional candidate vaults holding unadvertised pre-market executive
-              mandates with unmasked direct recruiter contacts.
+              roles with unmasked direct recruiter contacts.
             </p>
           </div>
 
@@ -210,7 +210,7 @@ export default function VaultsPage() {
               )}
             </Link>
             <Link
-              href="/plans"
+              href="/vaults"
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:from-[#E0A33F] hover:to-[#CF8E2E] no-underline"
             >
               <span>Unlock More Vaults</span>
@@ -299,7 +299,7 @@ export default function VaultsPage() {
         <div className="rounded-2xl border border-[#1E3557]/20 bg-gradient-to-br from-[#061B36] to-[#0D2B52] p-5 text-white shadow-xs transition hover:shadow-md">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#9FB0CC]">
-              Mandate Exclusivity
+              Search Exclusivity
             </span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D6952F]/20 text-[#F0C27B]">
               <HiShieldCheck className="h-5 w-5" />
@@ -612,7 +612,7 @@ export default function VaultsPage() {
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#F0C27B]">
               <HiSparkles className="h-3.5 w-3.5" />
-              <span>Pre-Market Mandate Architecture</span>
+              <span>Pre-Market Search Architecture</span>
             </div>
             <h3 className="font-sans text-xl sm:text-2xl font-extrabold tracking-tight text-white">
               Why Subscribe to an Opportunity Vault?
@@ -633,7 +633,7 @@ export default function VaultsPage() {
               <span>Bundles &amp; Offers</span>
             </Link>
             <Link
-              href="/plans"
+              href="/vaults"
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-5 py-3 text-xs font-bold text-white shadow-xs transition hover:from-[#E0A33F] hover:to-[#CF8E2E] no-underline"
             >
               <span>Explore Subscription Plans</span>

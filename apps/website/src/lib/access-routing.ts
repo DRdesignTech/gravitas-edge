@@ -4,7 +4,7 @@
  *
  * Rules (single source of truth):
  * - Dashboard access IS gated on holding at least one active plan (OV or RVA).
- *   Users without any active subscription are redirected to /plans after login.
+ *   Users without any active subscription are redirected to /vaults after login.
  * - Vault (OV) and Recruitment Vendor Access (RVA) are independent products.
  *   An active subscription in either product grants dashboard access.
  * - The Vault plan-purchase banner only appears for signed-in users who hold
@@ -47,17 +47,17 @@ export function hasActiveSubscription(
 
 /**
  * Where to send a user right after login or registration.
- * Redirects to /plans if the user has no active OV or RVA subscription.
+ * Redirects to /vaults if the user has no active OV or RVA subscription.
  * Returns '/dashboard' if loading/error (null) or has active subscription.
  */
-export function resolvePostLoginRoute(flags: AccessFlags): '/dashboard' | '/plans' {
+export function resolvePostLoginRoute(flags: AccessFlags): '/dashboard' | '/vaults' {
   const active = hasActiveSubscription(flags.hasVaultAccess, flags.hasRvaAccess);
-  if (active === false) return '/plans';
+  if (active === false) return '/vaults';
   return '/dashboard';
 }
 
 /**
- * Whether the Vault purchase nudge on /plans should be shown. Only signed-in
+ * Whether the Vault purchase nudge on /vaults should be shown. Only signed-in
  * users with neither an OV nor an RVA subscription see it — subscribers of
  * either product are already served by their own vault and must not be pushed
  * towards an unrelated purchase.

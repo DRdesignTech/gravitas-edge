@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { canGoBackInApp, useCanGoBack } from '@/lib/navigation';
 import { Country } from 'country-state-city';
 import {
   HiArrowLeft,
@@ -81,13 +82,14 @@ Key Deliverables:
 - Build and mentor high-performing multidisciplinary teams.
 
 Ideal Pedigree:
-- Proven track record scaling similar mandates across high-growth or enterprise environments.`;
+- Proven track record scaling similar jobs across high-growth or enterprise environments.`;
 
 const inputClass =
   'w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base sm:text-sm font-medium text-[#061B36] placeholder-[#94A3B8] focus:border-[#D6952F] focus:outline-none dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white transition';
 
 export default function RecruiterPostJobPage() {
   const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const { showToast } = useToast();
   const { profile, addJob } = useRecruiterDashboard();
 
@@ -114,7 +116,7 @@ export default function RecruiterPostJobPage() {
       return;
     }
     if (skills.length >= 10) {
-      showToast('You can add up to 10 key skills per mandate.', 'info');
+      showToast('You can add up to 10 key skills per role.', 'info');
       return;
     }
     setSkills((prev) => [...prev, clean]);
@@ -137,7 +139,7 @@ export default function RecruiterPostJobPage() {
     { label: 'Target vault selected', done: Boolean(vaultName) },
     { label: 'Location & region set', done: Boolean(location.trim() && country.trim()) },
     { label: 'At least 1 key skill tagged', done: skills.length > 0 },
-    { label: 'Mandate description written', done: description.trim().length >= 20 },
+    { label: 'Role description written', done: description.trim().length >= 20 },
   ];
   const readyCount = readinessChecks.filter((c) => c.done).length;
 
@@ -197,14 +199,20 @@ export default function RecruiterPostJobPage() {
           <div>
             <Link
               href="/recruiter/dashboard"
+              onClick={(e) => {
+                if (canGoBackInApp()) {
+                  e.preventDefault();
+                  router.back();
+                }
+              }}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5B6479] hover:text-[#061B36] dark:text-slate-300 dark:hover:text-white no-underline"
             >
               <HiArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Dashboard</span>
+              <span>{hasPrevPage ? 'Back' : 'Back to Dashboard'}</span>
             </Link>
             <div className="mt-2 flex flex-wrap items-center gap-2.5">
               <h1 className="font-sans text-2xl sm:text-3xl font-extrabold tracking-tight text-[#061B36] dark:text-white">
-                Post a New Mandate
+                Post a New Job
               </h1>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF4E6] border border-[#E8D2AF] px-2.5 py-0.5 text-[11px] font-bold text-[#B37517] dark:bg-[#D6952F]/15 dark:border-[#D6952F]/35 dark:text-[#F0C27B]">
                 <HiSparkles className="h-3 w-3" />
@@ -230,7 +238,7 @@ export default function RecruiterPostJobPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#061B36] hover:bg-[#102E57] dark:bg-[#D4AF37] dark:hover:bg-[#C59B27] px-4 py-2 text-xs font-bold text-[#F0C27B] dark:text-[#070C1B] shadow-2xs transition cursor-pointer"
             >
               <HiPlusCircle className="h-4 w-4" />
-              <span>Publish Mandate</span>
+              <span>Publish Job</span>
             </button>
           </div>
         </div>
@@ -258,7 +266,7 @@ export default function RecruiterPostJobPage() {
                   1. Role Identity &amp; Target Vault
                 </h2>
                 <p className="text-xs text-[#5B6479] dark:text-slate-400">
-                  Name the mandate and pick which curated subscriber vault receives it
+                  Name the job and pick which curated subscriber vault receives it
                 </p>
               </div>
             </div>
@@ -268,7 +276,7 @@ export default function RecruiterPostJobPage() {
                 htmlFor="jobTitle"
                 className="block text-xs font-bold text-[#334155] dark:text-slate-300 mb-1.5"
               >
-                Job / Mandate Title <span className="text-rose-500">*</span>
+                Job / Role Title <span className="text-rose-500">*</span>
               </label>
               <input
                 id="jobTitle"
@@ -516,7 +524,7 @@ export default function RecruiterPostJobPage() {
                 </span>
                 <div>
                   <h2 className="text-sm sm:text-base font-extrabold text-[#061B36] dark:text-white">
-                    3. Skills &amp; Mandate Scope
+                    3. Skills &amp; Job Scope
                   </h2>
                   <p className="text-xs text-[#5B6479] dark:text-slate-400">
                     Tag core competencies and describe key responsibilities
@@ -610,7 +618,7 @@ export default function RecruiterPostJobPage() {
                   htmlFor="jobDescription"
                   className="block text-xs font-bold text-[#334155] dark:text-slate-300"
                 >
-                  Mandate Description &amp; Deliverables <span className="text-rose-500">*</span>
+                  Role Description &amp; Deliverables <span className="text-rose-500">*</span>
                 </label>
                 <span className="text-[11px] text-[#8C9AC0]">
                   {description.trim().length} characters
@@ -624,7 +632,7 @@ export default function RecruiterPostJobPage() {
                   setDescription(e.target.value);
                   if (errors.description) setErrors((prev) => ({ ...prev, description: '' }));
                 }}
-                placeholder="Describe strategic mandate scope, reporting structure, stakeholder leadership, and ideal candidate pedigree..."
+                placeholder="Describe strategic role scope, reporting structure, stakeholder leadership, and ideal candidate pedigree..."
                 className={`${inputClass} resize-y ${errors.description ? 'border-rose-500' : ''}`}
               />
               {errors.description && (
@@ -719,7 +727,7 @@ export default function RecruiterPostJobPage() {
               </div>
 
               <h3 className="mt-3 text-base sm:text-lg font-extrabold text-[#061B36] dark:text-white leading-snug">
-                {title.trim() || 'Your Mandate Title Appears Here'}
+                {title.trim() || 'Your Job Title Appears Here'}
               </h3>
 
               <div className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#5B6479] dark:text-slate-300">

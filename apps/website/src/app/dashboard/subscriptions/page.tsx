@@ -132,7 +132,7 @@ export default function SubscriptionsPage() {
 
           <div className="flex items-center gap-2.5 shrink-0">
             <Link
-              href="/plans"
+              href="/vaults"
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-4 py-2.5 text-xs font-bold text-white shadow-2xs transition hover:from-[#E0A33F] hover:to-[#CF8E2E] no-underline"
             >
               <span>Explore Vault Plans</span>
@@ -176,7 +176,7 @@ export default function SubscriptionsPage() {
                 {totalActivePlans}
               </p>
               <p className="mt-0.5 text-[11px] text-[#5B6479] dark:text-slate-400">
-                {totalActivePlans > 0 ? 'Full mandate access active' : 'No active subscriptions'}
+                {totalActivePlans > 0 ? 'Full role access active' : 'No active subscriptions'}
               </p>
             </div>
 
@@ -237,7 +237,7 @@ export default function SubscriptionsPage() {
                 Confidential
               </p>
               <p className="mt-0.5 text-[11px] text-[#5B6479] dark:text-slate-400">
-                100% Retained CXO Mandates
+                100% Retained CXO Searches
               </p>
             </div>
           </div>
@@ -304,7 +304,7 @@ export default function SubscriptionsPage() {
                       </p>
 
                       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-                        <Link href="/plans">
+                        <Link href="/vaults">
                           <Button className="bg-[#D6952F] hover:bg-[#C8842D] text-[#061B36] font-bold text-xs px-5 py-2.5">
                             View Available Vault Plans →
                           </Button>
@@ -445,7 +445,7 @@ export default function SubscriptionsPage() {
                           {/* Card Actions */}
                           <div className="mt-5 pt-3 border-t border-[#F0EBE1] dark:border-[#1E3557] flex flex-wrap items-center justify-between gap-3">
                             <span className="text-[11px] text-[#8C9AC0]">
-                              Direct contact unmasking is enabled across all included mandates.
+                              Direct contact unmasking is enabled across all included roles.
                             </span>
                             <div className="flex items-center gap-2">
                               <Link
@@ -459,7 +459,7 @@ export default function SubscriptionsPage() {
                                   Open Vault Jobs
                                 </Button>
                               </Link>
-                              <Link href="/plans">
+                              <Link href="/vaults">
                                 <Button size="sm" variant="outline" className="text-xs font-semibold">
                                   Extend / Upgrade
                                 </Button>
@@ -515,7 +515,7 @@ export default function SubscriptionsPage() {
                               </p>
                             </div>
 
-                            <Link href="/plans">
+                            <Link href="/vaults">
                               <Button size="sm" variant="outline" className="text-xs self-start sm:self-auto">
                                 Reactivate Plan
                               </Button>
@@ -563,7 +563,7 @@ export default function SubscriptionsPage() {
                   <li className="flex items-start gap-2.5">
                     <HiCheck className="h-4 w-4 text-[#F0C27B] shrink-0 mt-0.5" />
                     <span>
-                      <strong className="text-white">Pre-Market Exclusivity:</strong> Executive mandates available 10–14 days prior to public disclosure.
+                      <strong className="text-white">Pre-Market Exclusivity:</strong> Executive roles available 10–14 days prior to public disclosure.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
@@ -574,7 +574,7 @@ export default function SubscriptionsPage() {
                   </li>
                 </ul>
 
-                <Link href="/plans" className="mt-5 block">
+                <Link href="/vaults" className="mt-5 block">
                   <Button
                     size="sm"
                     className="w-full bg-[#D6952F] hover:bg-[#C8842D] text-[#061B36] font-bold text-xs inline-flex items-center justify-center gap-1.5"

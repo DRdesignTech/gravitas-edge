@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { canGoBackInApp, goBackInApp, useCanGoBack } from '@/lib/navigation';
 import {
   fetchOpportunities,
   fetchOpportunity,
@@ -81,6 +82,8 @@ function toggleSavedOpportunity(opp: Opportunity): boolean {
 
 export default function DashboardOpportunityWorkspacePage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const id = params?.id;
   const { user, loading: authLoading } = useAuth();
 
@@ -206,10 +209,16 @@ export default function DashboardOpportunityWorkspacePage() {
         <div className="mt-4 text-center">
           <Link
             href="/dashboard"
+            onClick={(e) => {
+              if (canGoBackInApp()) {
+                e.preventDefault();
+                router.back();
+              }
+            }}
             className="inline-flex items-center gap-1.5 text-sm font-bold text-[#D6952F] hover:underline"
           >
             <HiArrowLeft className="h-4 w-4" />
-            Back to Dashboard
+            {hasPrevPage ? 'Back' : 'Back to Dashboard'}
           </Link>
         </div>
       </div>
@@ -241,13 +250,14 @@ export default function DashboardOpportunityWorkspacePage() {
         <div className="relative z-10 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3EE] bg-white/90 px-3 py-1.5 text-xs font-bold text-[#061B36] shadow-2xs transition hover:border-[#D6952F] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-white no-underline"
+              <button
+                type="button"
+                onClick={() => goBackInApp(router, '/dashboard')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3EE] bg-white/90 px-3 py-1.5 text-xs font-bold text-[#061B36] shadow-2xs transition hover:border-[#D6952F] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-white cursor-pointer"
               >
                 <HiArrowLeft className="h-3.5 w-3.5 text-[#D6952F]" />
-                Back to Dashboard
-              </Link>
+                {hasPrevPage ? 'Back' : 'Back to Dashboard'}
+              </button>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5F2] bg-white/85 px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#9C6424] shadow-2xs dark:border-[#1E3557] dark:bg-[#08172E]/85 dark:text-[#F0C27B]">
                 <HiSparkles className="h-3 w-3 shrink-0 text-[#D6952F]" />
                 Executive Opportunity Workspace
@@ -261,7 +271,7 @@ export default function DashboardOpportunityWorkspacePage() {
               >
                 {isUnlocked ? (
                   <>
-                    <HiLockOpen className="h-3 w-3" /> Unlocked Mandate
+                    <HiLockOpen className="h-3 w-3" /> Unlocked Role
                   </>
                 ) : (
                   <>
@@ -326,7 +336,7 @@ export default function DashboardOpportunityWorkspacePage() {
                 </a>
               ) : (
                 <Link
-                  href="/plans"
+                  href="/vaults"
                   className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-xl bg-[#061B36] px-4 py-2 text-xs font-bold text-[#F0C27B] shadow-2xs transition hover:bg-[#102E57] no-underline"
                 >
                   Unlock Access
@@ -379,7 +389,7 @@ export default function DashboardOpportunityWorkspacePage() {
             <section className="rounded-2xl sm:rounded-3xl border border-[#DCE5F2] bg-white p-4 shadow-xs sm:p-6 lg:p-7 dark:border-[#1E3557] dark:bg-[#0E2340]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF2F7] pb-4 dark:border-[#1E3557]">
                 <h2 className="font-sans text-base font-extrabold text-[#061B36] dark:text-white">
-                  Mandate Specifications &amp; Brief
+                  Role Specifications &amp; Brief
                 </h2>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   Executive Requisition
@@ -399,7 +409,7 @@ export default function DashboardOpportunityWorkspacePage() {
                     <span className="block truncate text-xs font-bold text-[#061B36] dark:text-white">
                       {companyHidden
                         ? 'Protected (Unlock via Vault)'
-                        : opportunity.company || 'Confidential Mandate'}
+                        : opportunity.company || 'Confidential Client'}
                     </span>
                   </div>
                 </div>
@@ -475,8 +485,8 @@ export default function DashboardOpportunityWorkspacePage() {
                 {isMeaningful(opportunity.qualification) && (
                   <div>
                     <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#061B36] dark:text-[#F0C27B]">
-                      Qualifications &amp; Mandate Scope
-                    </h2>
+  Qualifications &amp; Role Scope
+</h2>
                     <p className="mt-2 whitespace-pre-line break-words">{opportunity.qualification}</p>
                   </div>
                 )}
@@ -532,7 +542,7 @@ export default function DashboardOpportunityWorkspacePage() {
                       </p>
                     </div>
                     <Link
-                      href="/plans"
+                      href="/vaults"
                       className="inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#D6952F] px-4 py-2.5 text-xs font-extrabold text-[#061B36] transition hover:bg-[#F0C27B]"
                     >
                       Unlock Access
@@ -789,7 +799,7 @@ export default function DashboardOpportunityWorkspacePage() {
                     Recommended Jobs ({relatedOpportunities.length})
                   </h3>
                   <p className="mt-0.5 text-[11px] text-[#C9D3EA]">
-                    Open the slide-over panel to compare similar executive mandates.
+                    Open the slide-over panel to compare similar executive roles.
                   </p>
                 </div>
                 <button
@@ -934,7 +944,7 @@ export default function DashboardOpportunityWorkspacePage() {
                   </span>
                 </div>
                 <p className="text-xs text-[#5B6479] dark:text-slate-400 mt-0.5">
-                  Similar mandates matched by sector and region
+                  Similar roles matched by sector and region
                 </p>
               </div>
               <button

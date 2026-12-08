@@ -7,6 +7,7 @@ import { faqData, faqCategories } from '@/data/faq-data';
 import type { FaqItem, FaqCategory } from '@/data/faq-data';
 import { EmptyState } from '@/components/ui';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
 
 function highlightMatch(text: string, query: string): React.ReactNode {
   if (!query.trim()) return text;
@@ -390,6 +391,14 @@ export default function FaqPage() {
         />
 
         <ScrollReveal className="relative z-10 mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 text-center">
+          <Breadcrumbs
+            tone="dark"
+            className="mb-5 justify-start text-left"
+            items={[
+              { label: 'Home', href: '/' },
+              { label: 'FAQ' },
+            ]}
+          />
           {/* Eyebrow Pill */}
           <div className="inline-flex items-center gap-2 rounded-full border border-[#F0C27B]/35 bg-[#061B36]/60 px-4 py-1.5 text-xs font-semibold tracking-wide text-[#F0C27B] backdrop-blur-md shadow-sm">
             <HelpIcon className="h-4 w-4 text-[#D6952F]" />

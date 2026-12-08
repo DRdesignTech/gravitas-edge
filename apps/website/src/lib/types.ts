@@ -338,6 +338,8 @@ export interface OpportunityQuery {
   employmentType?: string;
   experienceLevelId?: string;
   vaultId?: string;
+  freePreview?: boolean;
+  isPremium?: boolean;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   /** When true, spread results evenly across all vaults (round-robin). */
@@ -804,5 +806,17 @@ export interface BundleOfferRecord {
   allowCouponStacking: boolean;
   isFeatured: boolean;
   isActive: boolean;
+}
+
+export type ActivityToastKind = 'subscription' | 'offer' | 'vault' | 'opportunity';
+
+export interface PublicActivityToastItem {
+  id: string;
+  kind: ActivityToastKind;
+  title: string;
+  location: string | null;
+  subtitle: string | null;
+  href: string;
+  timestamp: string | null;
 }
 

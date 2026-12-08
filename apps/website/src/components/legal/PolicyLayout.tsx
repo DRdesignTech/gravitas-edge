@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef, type ReactNode } from 'react';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
 
 export interface PolicySectionItem {
   id: string;
@@ -186,11 +187,19 @@ export default function PolicyLayout({
 
   return (
     <div className="relative min-h-screen w-full bg-[#FAF9F6] text-[#334155] dark:bg-[#061426] dark:text-slate-300">
-      {/* ── Highlighted Last Updated bar ── */}
-      <div className="flex w-full items-center justify-center gap-2 border-b border-[#D4AF37]/20 bg-[#D4AF37]/10 px-6 py-3 lg:justify-end">
-        <span className="text-xs font-semibold text-[#061B36] dark:text-slate-200">
-          Last Updated · <span className="text-[#B8860B] dark:text-[#D4AF37]">{lastUpdated}</span>
-        </span>
+      {/* ── Top Breadcrumbs & Last Updated bar ── */}
+      <div className="border-b border-[#D4AF37]/20 bg-[#D4AF37]/10 px-4 py-3 sm:px-6 lg:px-12">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2">
+          <Breadcrumbs
+            items={[
+              { label: 'Home', href: '/' },
+              { label: title },
+            ]}
+          />
+          <span className="text-xs font-semibold text-[#061B36] dark:text-slate-200">
+            Last Updated · <span className="text-[#B8860B] dark:text-[#D4AF37]">{lastUpdated}</span>
+          </span>
+        </div>
       </div>
 
       {/* Main Container */}

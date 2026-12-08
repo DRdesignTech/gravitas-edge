@@ -2,10 +2,13 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fetchOpportunity } from '@/lib/services';
 import { Opportunity } from '@/lib/types';
 import { Button, Card, Skeleton, EmptyState, LockIcon, UnlockIcon } from '@/components/ui';
+import CountryFlagIcon from '@/components/ui/CountryFlagIcon';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
+import { COUNTRY_NAME_TO_CC } from '@/components/marketing/worldMapData';
 import {
   PinIcon,
   BriefcaseIcon,
@@ -22,7 +25,7 @@ import {
   isMeaningful,
 } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errors';
-import { previousInternalRoute } from '@/lib/navigation';
+import { canGoBackInApp, useCanGoBack } from '@/lib/navigation';
 import { useAuth } from '@/lib/auth';
 import {
   canRevealCompanyExperience,
@@ -30,11 +33,20 @@ import {
   isCompanyWithheld,
   isExperienceWithheld,
 } from '@/lib/opportunity-access';
-import { LockNotice } from '@/components/LockNotice';
 import { OPPORTUNITY_FIELD_LABELS, extractEmail, buildApplyMailto } from '@job-portal/shared';
+import {
+  HiArrowLeft,
+  HiArrowRight,
+  HiArrowTopRightOnSquare,
+  HiBookmark,
+  HiCheck,
+  HiDocumentDuplicate,
+  HiOutlineBookmark,
+  HiShare,
+} from 'react-icons/hi2';
 
 /* ------------------------------------------------------------------ */
-/*  Country flags & helper mappings                                   */
+/*  Helpers & Formatting                                              */
 /* ------------------------------------------------------------------ */
 
 const COUNTRY_FLAGS: Record<string, string> = {
@@ -64,41 +76,167 @@ function formatJobId(id: string): string {
   return `GE-${id.slice(0, 7).toUpperCase()}`;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Inline icons                                                       */
-/* ------------------------------------------------------------------ */
+function resolveCountryIso(country?: string | null): string {
+  if (!country) return '';
+  const lower = country.trim().toLowerCase();
+  if (lower === 'remote' || lower.includes('remote')) return 'REMOTE';
+  return COUNTRY_NAME_TO_CC[lower] || '';
+}
 
-function ArrowLeftIcon({ className = 'h-4 w-4' }: { className?: string }) {
+function getSafeExternalUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return null;
+}
+
+type TextBlock =
+  | { type: 'heading'; text: string }
+  | { type: 'list'; items: string[] }
+  | { type: 'paragraph'; text: string };
+
+function normalizeAndParseText(raw: string): TextBlock[] {
+  const decoded = raw
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '\n• ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&rsquo;|&#39;/gi, "'")
+    .replace(/&ldquo;|&rdquo;|&quot;/gi, '"')
+    .replace(/&ndash;/gi, '–')
+    .replace(/&mdash;/gi, '—')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/\r\n/g, '\n')
+    .replace(/\t+/g, ' ');
+
+  const rawLines = decoded.split('\n').map((l) => l.trim());
+  const expandedLines: string[] = [];
+
+  for (const line of rawLines) {
+    if (!line) {
+      expandedLines.push('');
+      continue;
+    }
+    const bulletMatches = line.match(/[•▪▸]/g);
+    if (bulletMatches && bulletMatches.length >= 2) {
+      const splitItems = line
+        .split(/\s*[•▪▸]\s*/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      for (const item of splitItems) {
+        expandedLines.push(`• ${item}`);
+      }
+    } else {
+      expandedLines.push(line);
+    }
+  }
+
+  const blocks: TextBlock[] = [];
+  let paragraphBuf: string[] = [];
+  let listBuf: string[] = [];
+
+  const flushParagraph = () => {
+    if (paragraphBuf.length > 0) {
+      blocks.push({ type: 'paragraph', text: paragraphBuf.join(' ') });
+      paragraphBuf = [];
+    }
+  };
+
+  const flushList = () => {
+    if (listBuf.length > 0) {
+      blocks.push({ type: 'list', items: listBuf });
+      listBuf = [];
+    }
+  };
+
+  const bulletRe = /^(?:[•\-*▪▸✓✔]|\d+[.)])\s+(.+)$/;
+
+  for (const line of expandedLines) {
+    if (!line) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+
+    const bulletMatch = line.match(bulletRe);
+    if (bulletMatch) {
+      flushParagraph();
+      listBuf.push(bulletMatch[1].trim());
+      continue;
+    }
+
+    const isHeading =
+      line.length <= 68 &&
+      line.endsWith(':') &&
+      !line.startsWith('http') &&
+      line.split(/\s+/).length <= 8;
+
+    if (isHeading) {
+      flushParagraph();
+      flushList();
+      blocks.push({ type: 'heading', text: line.replace(/:$/, '') });
+      continue;
+    }
+
+    flushList();
+    paragraphBuf.push(line);
+  }
+
+  flushParagraph();
+  flushList();
+
+  return blocks;
+}
+
+function FormattedOpportunityText({ text }: { text: string }) {
+  const blocks = normalizeAndParseText(text);
+
   return (
-    <svg
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={2}
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-    </svg>
+    <div className="space-y-3.5 font-sans text-sm leading-[1.7] text-[#334155] dark:text-slate-200">
+      {blocks.map((block, idx) => {
+        if (block.type === 'heading') {
+          return (
+            <h3
+              key={`h-${idx}`}
+              className="pt-2 first:pt-0 text-sm font-bold tracking-tight text-[#061B36] dark:text-white"
+            >
+              {block.text}
+            </h3>
+          );
+        }
+        if (block.type === 'list') {
+          return (
+            <ul key={`l-${idx}`} className="space-y-2">
+              {block.items.map((item, itemIdx) => (
+                <li key={itemIdx} className="flex items-start gap-2.5 leading-[1.65]">
+                  <span
+                    aria-hidden="true"
+                    className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#D6952F]"
+                  />
+                  <span className="min-w-0 break-words">{item}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
+        return (
+          <p key={`p-${idx}`} className="break-words leading-[1.7]">
+            {block.text}
+          </p>
+        );
+      })}
+    </div>
   );
 }
 
-function ArrowRightIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={2}
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-    </svg>
-  );
-}
+/* ------------------------------------------------------------------ */
+/*  Inline icons (consistent stroke weights)                          */
+/* ------------------------------------------------------------------ */
 
-function BuildingIcon({ className = 'h-5 w-5' }: { className?: string }) {
+function BuildingIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg
       className={className}
@@ -232,43 +370,16 @@ function InfoIcon({ className = 'h-4 w-4' }: { className?: string }) {
   );
 }
 
-function CopyIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={1.8}
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"
-      />
-    </svg>
-  );
-}
-
-function CheckIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={2.4}
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-    </svg>
-  );
-}
-
 function ShieldCheckIcon({ className = 'h-5 w-5' }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      aria-hidden="true"
+    >
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -279,7 +390,7 @@ function ShieldCheckIcon({ className = 'h-5 w-5' }: { className?: string }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Presentation components                                           */
+/*  Presentation components (strictly single-font Poppins system)     */
 /* ------------------------------------------------------------------ */
 
 function HeroPill({
@@ -290,13 +401,13 @@ function HeroPill({
   children: React.ReactNode;
 }) {
   const tones = {
-    gold: 'border-[#F0C27B]/40 bg-gradient-to-r from-[#F0C27B]/20 to-[#D6952F]/10 text-[#F0C27B] shadow-2xs',
-    emerald: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 shadow-2xs',
-    glass: 'border-white/15 bg-white/[0.06] text-slate-200',
+    gold: 'border-[#F0C27B]/40 bg-[#F0C27B]/15 text-[#F0C27B]',
+    emerald: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300',
+    glass: 'border-white/15 bg-white/[0.07] text-slate-100',
   } as const;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-md ${tones[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-sans text-xs font-semibold leading-none backdrop-blur-md ${tones[tone]}`}
     >
       {children}
     </span>
@@ -305,9 +416,9 @@ function HeroPill({
 
 function HeroFact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2 text-xs sm:text-sm text-[#C9D3EA]">
-      <span className="text-[#F0C27B]">{icon}</span>
-      {children}
+    <span className="inline-flex items-center gap-2 font-sans text-xs sm:text-sm font-medium text-[#D5E0F2]">
+      <span className="text-[#F0C27B] shrink-0">{icon}</span>
+      <span>{children}</span>
     </span>
   );
 }
@@ -327,13 +438,12 @@ function ExecutiveSectionCard({
 }) {
   return (
     <section
-      className={`relative overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white p-6 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340] ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-[#E9E5DC] bg-white p-5 sm:p-6 font-sans shadow-card dark:border-[#1E3557] dark:bg-[#0E2340] ${className}`}
     >
-      {/* Top subtle highlight line */}
-      <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#D6952F]/40 to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#D6952F]/45 to-transparent" />
 
       {title && (
-        <div className="flex items-center gap-3.5 border-b border-[#E9E5DC] pb-4 mb-5 dark:border-[#1E3557]">
+        <div className="mb-5 flex items-center gap-3.5 border-b border-[#E9E5DC] pb-4 dark:border-[#1E3557]">
           {icon && (
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#061B36] text-[#F0C27B] shadow-2xs dark:bg-[#1D3B66]">
               {icon}
@@ -341,11 +451,11 @@ function ExecutiveSectionCard({
           )}
           <div className="min-w-0">
             {eyebrow && (
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#D6952F]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#C8842D] dark:text-[#F0C27B]">
                 {eyebrow}
               </p>
             )}
-            <h2 className="truncate text-base sm:text-lg font-bold text-[#061B36] dark:text-white">
+            <h2 className="mt-0.5 truncate text-base sm:text-lg font-bold tracking-[-0.01em] text-[#061B36] dark:text-white">
               {title}
             </h2>
           </div>
@@ -360,22 +470,30 @@ function FactTile({
   icon,
   label,
   value,
+  muted = false,
 }: {
   icon: React.ReactNode;
   label: string;
   value?: React.ReactNode;
+  muted?: boolean;
 }) {
   if (value === undefined || value === null || value === '') return null;
   return (
-    <div className="flex items-start gap-3.5 rounded-xl border border-[#E9E5DC]/70 bg-[#FAF8F5] p-4 transition-colors hover:border-[#D6952F]/40 dark:border-[#1E3557] dark:bg-[#081B33]">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#D6952F] shadow-2xs dark:bg-[#0E2340] dark:text-[#F0C27B]">
+    <div className="flex items-start gap-3.5 rounded-xl border border-[#E9E5DC]/80 bg-[#FAF8F5] p-4 transition-colors hover:border-[#D6952F]/40 dark:border-[#1E3557] dark:bg-[#081B33]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#D6952F] shadow-2xs dark:bg-[#0E2340] dark:text-[#F0C27B]">
         {icon}
       </span>
       <div className="min-w-0">
-        <dt className="text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
+        <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5B6479] dark:text-slate-400">
           {label}
         </dt>
-        <dd className="mt-1 break-words text-sm font-semibold leading-snug text-[#061B36] dark:text-[#EAEFFB]">
+        <dd
+          className={`mt-1 break-words text-sm leading-snug ${
+            muted
+              ? 'font-medium text-[#8C6A2A] dark:text-[#F0C27B]'
+              : 'font-semibold text-[#061B36] dark:text-[#EAEFFB]'
+          }`}
+        >
           {value}
         </dd>
       </div>
@@ -386,9 +504,11 @@ function FactTile({
 function SnapshotRow({ label, value }: { label: string; value?: React.ReactNode }) {
   if (value === undefined || value === null || value === '') return null;
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-[#E9E5DC]/70 py-2.5 text-xs sm:text-sm last:border-b-0 dark:border-[#1E3557]/70">
+    <div className="flex items-start justify-between gap-4 border-b border-[#E9E5DC]/70 py-2.5 text-sm last:border-b-0 dark:border-[#1E3557]/70">
       <dt className="shrink-0 font-medium text-[#5B6479] dark:text-slate-400">{label}</dt>
-      <dd className="break-words text-right font-bold text-[#061B36] dark:text-white">{value}</dd>
+      <dd className="break-words text-right font-semibold text-[#061B36] dark:text-white">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -405,17 +525,17 @@ function MaskedBlock({
   if (!value) return null;
   return (
     <div className={className}>
-      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5B6479] dark:text-slate-400">
         <LockIcon className="h-3.5 w-3.5 text-[#D6952F]" /> {label}
       </p>
-      <div className="relative mt-2 overflow-hidden rounded-xl border border-dashed border-[#E9E5DC] bg-[#FAF8F5] px-4 py-4 dark:border-[#1E3557] dark:bg-[#081B33]">
+      <div className="relative mt-2 overflow-hidden rounded-xl border border-dashed border-[#D6952F]/40 bg-[#FAF8F5] px-4 py-4 dark:border-[#1E3557] dark:bg-[#081B33]">
         <div aria-hidden="true" className="select-none space-y-2.5 blur-[4px]">
           <div className="h-2.5 w-4/5 rounded-full bg-[#E9E5DC] dark:bg-[#1E3557]" />
           <div className="h-2.5 w-full rounded-full bg-[#E9E5DC] dark:bg-[#1E3557]" />
           <div className="h-2.5 w-3/5 rounded-full bg-[#E9E5DC] dark:bg-[#1E3557]" />
         </div>
-        <span className="absolute inset-0 flex items-center justify-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6952F]/40 bg-white px-3.5 py-1 text-xs font-bold text-[#061B36] shadow-2xs dark:bg-[#0E2340] dark:text-[#F0C27B]">
+        <span className="absolute inset-0 flex items-center justify-center px-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6952F]/40 bg-white px-3.5 py-1 text-xs font-semibold text-[#061B36] shadow-2xs dark:bg-[#0E2340] dark:text-[#F0C27B]">
             <LockIcon className="h-3.5 w-3.5 text-[#D6952F]" />
             Subscriber Vault Access Required
           </span>
@@ -442,16 +562,16 @@ function CopyEmailButton({ email, className = '' }: { email: string; className?:
     <button
       type="button"
       onClick={copy}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl border border-[#E9E5DC] bg-white px-4 py-2 text-xs font-bold text-[#061B36] hover:bg-slate-50 dark:border-[#1E3557] dark:bg-[#0E2340] dark:text-white dark:hover:bg-[#152E50] transition-colors ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl border border-[#E9E5DC] bg-white px-4 py-2 text-xs font-semibold text-[#061B36] hover:bg-slate-50 dark:border-[#1E3557] dark:bg-[#0E2340] dark:text-white dark:hover:bg-[#152E50] transition-colors cursor-pointer ${className}`}
     >
       {copied ? (
         <>
-          <CheckIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <span className="text-emerald-600 dark:text-emerald-400">Copied to Clipboard!</span>
+          <HiCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          <span className="text-emerald-600 dark:text-emerald-400">Copied to Clipboard</span>
         </>
       ) : (
         <>
-          <CopyIcon className="h-4 w-4 text-[#D6952F]" />
+          <HiDocumentDuplicate className="h-4 w-4 text-[#D6952F]" />
           <span>Copy Recruiter Email</span>
         </>
       )}
@@ -466,11 +586,13 @@ function CopyEmailButton({ email, className = '' }: { email: string; className?:
 export default function OpportunityPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const { user, hasVaultAccess } = useAuth();
   const [opportunity, setOpportunity] = useState<Opportunity | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [isSaved, setIsSaved] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !params?.id) return;
@@ -500,35 +622,46 @@ export default function OpportunityPage() {
     }
   };
 
-  /**
-   * Prefer a real browser Back when the visitor reached this page from an
-   * internal route (exact previous page + scroll position preserved).
-   */
+  const handleShare = async () => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.share && opportunity) {
+        await navigator.share({ title: opportunity.title, url: shareUrl });
+        return;
+      }
+      await navigator.clipboard.writeText(shareUrl);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      // Ignore share cancellation
+    }
+  };
+
   const handleBack = (e: React.MouseEvent) => {
-    if (previousInternalRoute()) {
+    if (canGoBackInApp()) {
       e.preventDefault();
       router.back();
     }
   };
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true);
     setError('');
     fetchOpportunity(params.id)
       .then(setOpportunity)
       .catch((e) => setError(getErrorMessage(e)))
       .finally(() => setLoading(false));
-  };
+  }, [params.id]);
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.id]);
+  }, [load]);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FEFDF9] dark:bg-[#06142A]">
-        <section className="bg-gradient-to-b from-[#061B36] via-[#092244] to-[#0A2645] py-16 px-4">
+      <div className="min-h-screen bg-[#FEFDF9] font-sans dark:bg-[#06142A]">
+        <section className="bg-gradient-to-b from-[#061B36] via-[#092244] to-[#0A2645] py-10 px-4 sm:py-12">
           <div className="mx-auto max-w-[1240px]">
             <Skeleton className="h-4 w-36 bg-white/20 rounded-md" />
             <Skeleton className="mt-5 h-6 w-48 bg-white/20 rounded-full" />
@@ -537,7 +670,7 @@ export default function OpportunityPage() {
             <Skeleton className="mt-8 h-8 w-1/2 bg-white/20 rounded-lg" />
           </div>
         </section>
-        <div className="mx-auto max-w-[1240px] px-4 py-12">
+        <div className="mx-auto max-w-[1240px] px-4 py-8 sm:py-10">
           <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px]">
             <div className="space-y-6">
               <Skeleton className="h-72 rounded-2xl bg-[#E9E5DC]/40 dark:bg-[#1E3557]/40 animate-pulse" />
@@ -555,7 +688,7 @@ export default function OpportunityPage() {
 
   if (error || !opportunity) {
     return (
-      <div className="min-h-screen bg-[#FEFDF9] dark:bg-[#06142A] py-16 px-4">
+      <div className="min-h-screen bg-[#FEFDF9] font-sans dark:bg-[#06142A] py-12 px-4">
         <div className="mx-auto max-w-2xl">
           <Card className="p-8 text-center border-[#E9E5DC] dark:border-[#1E3557] dark:bg-[#0E2340]">
             <EmptyState
@@ -588,13 +721,18 @@ export default function OpportunityPage() {
   const o = opportunity;
   const L = OPPORTUNITY_FIELD_LABELS;
   const applyEmail = extractEmail(o.applicationContact, o.applicationUrl);
+  const externalApplyUrl = getSafeExternalUrl(o.applicationUrl);
   const singleVault = o.vaults && o.vaults.length === 1 ? o.vaults[0] : null;
   const backHref = singleVault
     ? o.isFullAccess
       ? `/opportunities?vaultId=${encodeURIComponent(singleVault.id)}`
       : `/vaults/${singleVault.id}`
     : '/opportunities';
-  const backLabel = singleVault ? `Back to ${singleVault.name}` : 'Back to opportunities';
+  const backLabel = hasPrevPage
+    ? 'Back'
+    : singleVault
+      ? `Back to ${singleVault.name}`
+      : 'Back to opportunities';
   const source =
     o.source && o.source.trim() && o.source.trim().toLowerCase() !== 'not specified'
       ? o.source.trim()
@@ -607,85 +745,68 @@ export default function OpportunityPage() {
   const experience = hasExperience(o.experienceText, o.minExperience, o.maxExperience)
     ? displayExperience(o.experienceText, o.minExperience, o.maxExperience)
     : null;
-  const unlockHref = singleVault ? `/vaults/${singleVault.id}` : '/plans';
+  const unlockHref = singleVault ? `/vaults/${singleVault.id}` : '/vaults';
   const flag = o.country ? COUNTRY_FLAGS[o.country] || '🌐' : '🌐';
+  const countryIso = resolveCountryIso(o.country);
   const formattedId = formatJobId(o.jobId || o.id);
 
   return (
-    <div className="min-h-screen bg-[#FEFDF9] dark:bg-[#06142A] text-[#1A2236] dark:text-[#EAEFFB]">
-      {/* ─────────────────────────────────────────────────────────────
-          1. EXECUTIVE HERO SECTION (MATCHING DESIGN ARCHITECTURE)
-          ───────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#061B36] via-[#092244] to-[#0A2645] pb-12 pt-10 text-white isolate sm:pb-16 sm:pt-14">
-        {/* Ambient atmospheric glows */}
+    <div className="min-h-screen bg-[#FEFDF9] font-sans text-[#1A2236] dark:bg-[#06142A] dark:text-[#EAEFFB]">
+      {/* 1. EXECUTIVE HERO HEADER */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#061B36] via-[#092244] to-[#0A2645] pb-8 pt-6 text-white isolate sm:pb-10 sm:pt-8">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-[#15803D]/20 blur-3xl"
+          className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-[#15803D]/15 blur-3xl"
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-20 top-0 h-80 w-80 rounded-full bg-[#D6952F]/15 blur-3xl"
         />
 
-        {/* Concentric subtle watermark rings */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-12 top-10 h-64 w-64 rounded-full border border-white/[0.04]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-24 top-20 h-40 w-40 rounded-full border border-[#D6952F]/10"
-        />
-
         <div className="relative mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8">
-          {/* Breadcrumb Navigation */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#AEB9D6]">
-            <div className="flex items-center gap-1.5">
-              <Link href="/" className="text-[#F0C27B] hover:text-white transition-colors">
-                Home
-              </Link>
-              <span className="text-[#8C9AC0]">/</span>
-              <Link href="/opportunities" className="text-[#F0C27B] hover:text-white transition-colors">
-                Opportunities
-              </Link>
-              <span className="text-[#8C9AC0]">/</span>
-              <span className="text-white truncate max-w-[200px] sm:max-w-md">{o.title}</span>
-            </div>
+          {/* Breadcrumbs & Back Navigation */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <Breadcrumbs
+              tone="dark"
+              items={[
+                { label: 'Home', href: '/' },
+                { label: 'Opportunities', href: '/opportunities' },
+                { label: o.title },
+              ]}
+            />
 
             <Link
               href={backHref}
               onClick={handleBack}
-              className="inline-flex items-center gap-1.5 font-bold text-[#F0C27B] hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-[#F0C27B] hover:border-[#F0C27B]/50 hover:bg-white/[0.12] hover:text-white transition-colors no-underline"
             >
-              <ArrowLeftIcon className="h-3.5 w-3.5" />
-              {backLabel}
+              <HiArrowLeft className="h-3.5 w-3.5" />
+              <span>{backLabel}</span>
             </Link>
           </div>
 
-          {/* Badges Strip */}
-          <div className="flex flex-wrap items-center gap-2 pt-2">
+          {/* Uniform Badges Strip (single Poppins typography) */}
+          <div className="flex flex-wrap items-center gap-2">
             {o.isPremium ? (
               <HeroPill tone="gold">
-                <SparkleIcon className="h-3.5 w-3.5 text-[#F0C27B]" /> Premium Mandate
+                <SparkleIcon className="h-3.5 w-3.5 text-[#F0C27B]" />
+                <span>Premium Role</span>
               </HeroPill>
             ) : (
               <HeroPill tone="emerald">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" /> Live Opportunity
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Live Opportunity</span>
               </HeroPill>
             )}
 
             {o.isPremium && o.isFullAccess && (
               <HeroPill tone="emerald">
-                <UnlockIcon className="h-3.5 w-3.5" /> Full Access Unlocked
+                <UnlockIcon className="h-3.5 w-3.5" />
+                <span>Full Access Unlocked</span>
               </HeroPill>
             )}
 
-            {formattedId && (
-              <span className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.08] px-3 py-1 font-mono text-[11px] font-semibold text-white backdrop-blur-md">
-                {formattedId}
-              </span>
-            )}
-
+            {formattedId && <HeroPill tone="glass">ID: {formattedId}</HeroPill>}
             {o.category && <HeroPill tone="glass">{titleCase(o.category)}</HeroPill>}
             {o.employmentType && <HeroPill tone="glass">{titleCase(o.employmentType)}</HeroPill>}
             {o.experienceLevels &&
@@ -697,28 +818,75 @@ export default function OpportunityPage() {
               ))}
           </div>
 
-          {/* Role Title & Quick Hero Actions */}
-          <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <h1 className="max-w-4xl font-sans text-3xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-5xl">
-              {o.title}
-            </h1>
+          {/* Role Title & Hero Action Controls */}
+          <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="min-w-0 max-w-4xl">
+              <h1 className="font-sans text-2xl font-bold leading-[1.18] tracking-[-0.02em] text-white sm:text-3xl lg:text-[2.35rem]">
+                {o.title}
+              </h1>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {/* Company & Compensation Row */}
+              <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+                {companyWithheld ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F0C27B]/35 bg-[#F0C27B]/10 px-3 py-1 text-xs font-semibold text-[#F0C27B]">
+                    <LockIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{lockMessage}</span>
+                  </span>
+                ) : isMeaningful(o.company) ? (
+                  <span className="inline-flex items-center gap-2 text-sm sm:text-base font-semibold text-slate-100">
+                    <BuildingIcon className="h-4 w-4 text-[#F0C27B] shrink-0" />
+                    <span>{o.company}</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-2 text-sm font-medium text-slate-300">
+                    <BuildingIcon className="h-4 w-4 text-[#F0C27B]/80 shrink-0" />
+                    <span>Organization Undisclosed in Preview</span>
+                  </span>
+                )}
+
+                {isMeaningful(o.salary) && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F0C27B]/40 bg-[#F0C27B]/15 px-3 py-1 text-xs sm:text-sm font-semibold text-[#F0C27B]">
+                    <CurrencyIcon className="h-4 w-4 shrink-0" />
+                    <span>{o.salary}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={toggleSave}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold backdrop-blur-md transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold backdrop-blur-md transition cursor-pointer ${
                   isSaved
                     ? 'border-[#F0C27B] bg-[#F0C27B]/20 text-[#F0C27B]'
-                    : 'border-white/20 bg-white/[0.08] text-white hover:border-[#F0C27B]'
+                    : 'border-white/20 bg-white/[0.08] text-white hover:border-[#F0C27B]/70'
                 }`}
               >
-                <span>{isSaved ? '★ Saved' : '☆ Save Job'}</span>
+                {isSaved ? (
+                  <HiBookmark className="h-4 w-4 text-[#F0C27B]" />
+                ) : (
+                  <HiOutlineBookmark className="h-4 w-4" />
+                )}
+                <span>{isSaved ? 'Saved' : 'Save Role'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/[0.08] px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:border-[#F0C27B]/70 cursor-pointer"
+              >
+                {linkCopied ? (
+                  <HiCheck className="h-4 w-4 text-emerald-300" />
+                ) : (
+                  <HiShare className="h-4 w-4" />
+                )}
+                <span>{linkCopied ? 'Link Copied' : 'Share'}</span>
               </button>
 
               <Link
                 href={user ? `/dashboard/opportunities/${o.id}` : '/login'}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F0C27B]/40 bg-[#F0C27B]/15 px-3.5 py-2 text-xs font-bold text-[#F0C27B] backdrop-blur-md transition hover:bg-[#F0C27B] hover:text-[#061B36] no-underline"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F0C27B]/45 bg-[#F0C27B]/15 px-3.5 py-2 text-xs font-semibold text-[#F0C27B] backdrop-blur-md transition hover:bg-[#F0C27B] hover:text-[#061B36] no-underline"
               >
                 <SparkleIcon className="h-3.5 w-3.5" />
                 <span>AI Analytics</span>
@@ -726,93 +894,69 @@ export default function OpportunityPage() {
             </div>
           </div>
 
-          {/* Company & Compensation Bar */}
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-            {companyWithheld ? (
-              <LockNotice tone="gold" message={lockMessage} />
-            ) : isMeaningful(o.company) ? (
-              <span className="inline-flex items-center gap-2 text-base font-semibold text-slate-100 sm:text-lg">
-                <BuildingIcon className="h-5 w-5 text-[#F0C27B]" />
-                {o.company}
-              </span>
-            ) : (
-              <span className="text-base italic text-slate-300 sm:text-lg">
-                Company undisclosed in preview
-              </span>
-            )}
-
-            {isMeaningful(o.salary) && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F0C27B]/40 bg-[#F0C27B]/15 px-3.5 py-1 text-xs sm:text-sm font-bold text-[#F0C27B] shadow-2xs">
-                <CurrencyIcon className="h-4 w-4" />
-                {o.salary}
-              </span>
-            )}
-          </div>
-
           {/* Quick Facts Strip */}
-          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-5 text-xs sm:text-sm">
-            {o.location && (
-              <HeroFact icon={<PinIcon className="h-4 w-4" />}>
-                <span>{o.location}</span>
-              </HeroFact>
-            )}
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-white/10 pt-4">
+            {o.location && <HeroFact icon={<PinIcon className="h-4 w-4" />}>{o.location}</HeroFact>}
             {o.country && (
               <HeroFact icon={<GlobeIcon className="h-4 w-4" />}>
-                <span>
-                  {flag} {o.country}
+                <span className="inline-flex items-center gap-1.5">
+                  {countryIso ? (
+                    <CountryFlagIcon
+                      isoCode={countryIso}
+                      fallbackEmoji={flag}
+                      className="h-3 w-4"
+                    />
+                  ) : null}
+                  <span>{o.country}</span>
                 </span>
               </HeroFact>
             )}
             {experience && !experienceWithheld && (
-              <HeroFact icon={<BarsIcon className="h-4 w-4" />}>
-                <span>{experience}</span>
-              </HeroFact>
+              <HeroFact icon={<BarsIcon className="h-4 w-4" />}>{experience}</HeroFact>
             )}
             {isMeaningful(o.industry) && (
-              <HeroFact icon={<LayersIcon className="h-4 w-4" />}>
-                <span>{o.industry}</span>
-              </HeroFact>
+              <HeroFact icon={<LayersIcon className="h-4 w-4" />}>{o.industry}</HeroFact>
             )}
             {o.publishedDate && (
               <HeroFact icon={<FileTextIcon className="h-4 w-4" />}>
-                <span>Posted {formatDate(o.publishedDate)}</span>
+                Posted {formatDate(o.publishedDate)}
               </HeroFact>
             )}
           </div>
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          2. MAIN CONTENT (2-COLUMN GRID)
-          ───────────────────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px]">
-          {/* ═════════════════════════════════════════════════════════
-              LEFT COLUMN: OVERVIEW, QUALIFICATIONS & ROLE DETAILS
-              ═════════════════════════════════════════════════════════ */}
-          <div className="space-y-6">
-            {/* Section 1: Job Overview Facts */}
+      {/* 2. MAIN CONTENT (2-COLUMN EXECUTIVE BRIEFING) */}
+      <section className="mx-auto max-w-[1240px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+          {/* LEFT COLUMN */}
+          <div className="space-y-6 min-w-0">
+            {/* Section 1: Job Specifications */}
             <ExecutiveSectionCard
               icon={<BriefcaseIcon className="h-5 w-5" />}
-              eyebrow="Mandate Overview"
-              title="Job Specifications & Parameters"
+              eyebrow="Opportunity Overview"
+              title="Role Specifications & Key Facts"
             >
-              <dl className="grid gap-4 sm:grid-cols-2">
+              <dl className="grid gap-3.5 sm:grid-cols-2">
                 <FactTile
-                  icon={<BuildingIcon className="h-5 w-5" />}
+                  icon={<BuildingIcon className="h-4 w-4" />}
                   label="Organization / Hiring Partner"
+                  muted={companyWithheld}
                   value={
                     companyWithheld ? (
-                      <LockNotice message={lockMessage} />
+                      <span className="inline-flex items-center gap-1.5">
+                        <LockIcon className="h-3.5 w-3.5 shrink-0 text-[#D6952F]" />
+                        <span>{lockMessage}</span>
+                      </span>
                     ) : isMeaningful(o.company) ? (
                       o.company
                     ) : (
-                      'Confidential Mandate'
+                      'Confidential Hiring Partner'
                     )
                   }
                 />
                 <FactTile
-                  icon={<CurrencyIcon className="h-5 w-5" />}
+                  icon={<CurrencyIcon className="h-4 w-4" />}
                   label="Compensation & Currency"
                   value={
                     isMeaningful(o.salary)
@@ -825,73 +969,91 @@ export default function OpportunityPage() {
                   }
                 />
                 <FactTile
-                  icon={<LayersIcon className="h-5 w-5" />}
+                  icon={<LayersIcon className="h-4 w-4" />}
                   label={L.sector}
                   value={isMeaningful(o.industry) ? o.industry : undefined}
                 />
                 <FactTile
-                  icon={<PinIcon className="h-5 w-5" />}
+                  icon={<PinIcon className="h-4 w-4" />}
                   label={L.location}
                   value={isMeaningful(o.location) ? o.location : undefined}
                 />
                 <FactTile
-                  icon={<GlobeIcon className="h-5 w-5" />}
+                  icon={<GlobeIcon className="h-4 w-4" />}
                   label="Target Market / Country"
                   value={
                     isMeaningful(o.country) ? (
-                      <span className="flex items-center gap-1.5">
-                        <span>{flag}</span>
+                      <span className="inline-flex items-center gap-2">
+                        {countryIso ? (
+                          <CountryFlagIcon
+                            isoCode={countryIso}
+                            fallbackEmoji={flag}
+                            className="h-3 w-4"
+                          />
+                        ) : null}
                         <span>{o.country}</span>
                       </span>
                     ) : undefined
                   }
                 />
                 <FactTile
-                  icon={<TagIcon className="h-5 w-5" />}
+                  icon={<TagIcon className="h-4 w-4" />}
                   label="Functional Area"
                   value={isMeaningful(o.functionalArea) ? o.functionalArea : undefined}
                 />
                 <FactTile
-                  icon={<BriefcaseIcon className="h-5 w-5" />}
+                  icon={<BriefcaseIcon className="h-4 w-4" />}
                   label="Work Model / Engagement"
                   value={o.employmentType ? titleCase(o.employmentType) : undefined}
                 />
                 <FactTile
-                  icon={<BarsIcon className="h-5 w-5" />}
+                  icon={<BarsIcon className="h-4 w-4" />}
                   label={L.experience}
-                  value={experienceWithheld ? <LockNotice message={lockMessage} /> : experience}
+                  muted={experienceWithheld}
+                  value={
+                    experienceWithheld ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <LockIcon className="h-3.5 w-3.5 shrink-0 text-[#D6952F]" />
+                        <span>{lockMessage}</span>
+                      </span>
+                    ) : (
+                      experience
+                    )
+                  }
                 />
                 {!locked && o.experienceLevels && o.experienceLevels.length > 0 && (
                   <FactTile
-                    icon={<AwardIcon className="h-5 w-5" />}
-                    label="Seniority / Career Tier"
+                    icon={<AwardIcon className="h-4 w-4" />}
+                    label="Seniority Tier"
                     value={o.experienceLevels.map((lvl) => lvl.name).join(' · ')}
                   />
                 )}
                 {!locked && isMeaningful(o.externalRef) && (
                   <FactTile
-                    icon={<FileTextIcon className="h-5 w-5" />}
+                    icon={<FileTextIcon className="h-4 w-4" />}
                     label="External Reference"
-                    value={<span className="font-mono">{o.externalRef}</span>}
+                    value={o.externalRef}
                   />
                 )}
               </dl>
             </ExecutiveSectionCard>
 
-            {/* Section 2: Locked Preview OR Requirements */}
+            {/* Section 2: Locked Preview OR Structured Requirements & Description */}
             {locked ? (
               <ExecutiveSectionCard
                 icon={<LockIcon className="h-5 w-5" />}
                 eyebrow="Subscriber Vault Access"
-                title="Full Opportunity Requirements & Contacts Locked"
+                title="Full Requirements & Contacts Protected"
               >
-                <div className="rounded-xl border border-[#F0C27B]/40 bg-[#FAF8F5] p-5 dark:bg-[#081B33]">
-                  <p className="text-xs sm:text-sm leading-relaxed text-[#5B6479] dark:text-slate-300">
-                    Direct hiring partner identity, complete candidate requirements, qualification criteria, and unmediated recruiter contact details are protected under Opportunity Vault subscriptions.
+                <div className="rounded-xl border border-[#F0C27B]/40 bg-[#FAF8F5] p-4 sm:p-5 dark:bg-[#081B33]">
+                  <p className="text-sm leading-relaxed text-[#475569] dark:text-slate-300">
+                    Direct hiring partner identity, complete candidate requirements, qualification
+                    criteria, and unmediated recruiter contact details are protected under
+                    Opportunity Vault subscriptions.
                   </p>
                 </div>
 
-                <div className="mt-6 grid gap-5 border-t border-[#E9E5DC] pt-6 sm:grid-cols-2 dark:border-[#1E3557]">
+                <div className="mt-5 grid gap-5 border-t border-[#E9E5DC] pt-5 sm:grid-cols-2 dark:border-[#1E3557]">
                   <MaskedBlock label={L.qualification} value={o.lockedPreview?.qualification} />
                   <MaskedBlock label={L.otherDetails} value={o.lockedPreview?.otherDetails} />
                   <MaskedBlock
@@ -909,50 +1071,44 @@ export default function OpportunityPage() {
                     eyebrow="Requirements & Criteria"
                     title={L.qualification}
                   >
-                    <p className="whitespace-pre-line break-words text-sm sm:text-base leading-relaxed text-[#1A2236] dark:text-slate-200">
-                      {o.qualification}
-                    </p>
+                    <FormattedOpportunityText text={o.qualification ?? ''} />
                   </ExecutiveSectionCard>
                 )}
 
                 {isMeaningful(o.description) && (
                   <ExecutiveSectionCard
                     icon={<FileTextIcon className="h-5 w-5" />}
-                    eyebrow="Role Context & Mandate Scope"
+                    eyebrow="Role Context & Responsibilities"
                     title={L.otherDetails}
                   >
-                    <p className="whitespace-pre-line break-words text-sm sm:text-base leading-relaxed text-[#1A2236] dark:text-slate-200">
-                      {o.description}
-                    </p>
+                    <FormattedOpportunityText text={o.description ?? ''} />
                   </ExecutiveSectionCard>
                 )}
               </>
             )}
 
-            {/* Section 3: Executive Mandate Assurance */}
-            <div className="flex items-start gap-4 rounded-2xl border border-[#E9E5DC] bg-white p-5 shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340]">
+            {/* Section 3: Curated Opportunity Assurance */}
+            <div className="flex items-start gap-4 rounded-2xl border border-[#E9E5DC] bg-white p-5 font-sans shadow-card dark:border-[#1E3557] dark:bg-[#0E2340]">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#061B36] text-[#F0C27B] dark:bg-[#1D3B66]">
                 <ShieldCheckIcon className="h-5 w-5" />
               </span>
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-[#061B36] dark:text-white">
-                  Curated Executive Mandate Guarantee
+                  Curated Opportunity Standards
                 </h3>
-                <p className="mt-1 text-xs sm:text-sm text-[#5B6479] dark:text-slate-300 leading-relaxed">
-                  Every opportunity in Gravitas Edge is individually reviewed and sourced from retained search partners, corporate boards, and verified leadership networks. We never scrape public job boards.
+                <p className="mt-1 text-sm leading-relaxed text-[#5B6479] dark:text-slate-300">
+                  Every opportunity in Gravitas Edge is reviewed and curated from retained search
+                  partners, corporate hiring teams, and verified leadership networks — never scraped
+                  from public job boards.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* ═════════════════════════════════════════════════════════
-              RIGHT COLUMN: ACTION CARD & MANDATE SNAPSHOT
-              ═════════════════════════════════════════════════════════ */}
+          {/* RIGHT COLUMN: ACTION CARD & MANDATE SNAPSHOT */}
           <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
             {locked ? (
-              /* High-Conversion Vault Access Card */
-              <div className="relative overflow-hidden rounded-2xl border border-[#D6952F]/40 bg-gradient-to-b from-[#061B36] to-[#0A2645] p-6 text-white shadow-xl isolate">
-                {/* Decorative radial watermarks */}
+              <div className="relative overflow-hidden rounded-2xl border border-[#D6952F]/40 bg-gradient-to-b from-[#061B36] to-[#0A2645] p-6 font-sans text-white shadow-xl isolate">
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-[#D6952F]/20 blur-2xl"
@@ -963,18 +1119,19 @@ export default function OpportunityPage() {
                 />
 
                 <div className="relative z-10">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.08] text-[#F0C27B] border border-white/15 shadow-inner">
-                    <LockIcon className="h-6 w-6" />
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.08] text-[#F0C27B]">
+                    <LockIcon className="h-5 w-5" />
                   </span>
 
-                  <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[#F0C27B]">
+                  <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F0C27B]">
                     Premium Subscriber Vault
                   </p>
-                  <h2 className="mt-1 font-sans text-xl font-extrabold text-white leading-snug">
-                    Unlock Full Mandate Details
+                  <h2 className="mt-1 text-lg sm:text-xl font-bold leading-snug text-white">
+                    Unlock Full Role Details
                   </h2>
-                  <p className="mt-2 text-xs sm:text-sm text-[#C9D3EA] leading-relaxed">
-                    Gain verified access to decision-maker contacts, exact organization details, and application channels for this role.
+                  <p className="mt-2 text-sm leading-relaxed text-[#C9D3EA]">
+                    Gain verified access to decision-maker contacts, organization details, and
+                    direct application pathways for this role.
                   </p>
 
                   <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-4">
@@ -984,9 +1141,9 @@ export default function OpportunityPage() {
                       'Full requirements & experience parameters',
                       'Direct application routes without queues',
                     ].map((item) => (
-                      <li key={item} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200">
+                      <li key={item} className="flex items-start gap-2.5 text-sm text-slate-200">
                         <span className="mt-0.5 inline-flex shrink-0 items-center justify-center rounded-full bg-emerald-500/20 p-1 text-emerald-400">
-                          <CheckIcon className="h-3 w-3" />
+                          <HiCheck className="h-3 w-3" />
                         </span>
                         <span>{item}</span>
                       </li>
@@ -995,31 +1152,30 @@ export default function OpportunityPage() {
 
                   <Link
                     href={unlockHref}
-                    className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F0C27B] to-[#D6952F] px-6 py-3.5 text-sm font-extrabold text-[#061B36] shadow-lg hover:brightness-105 transition-all hover:-translate-y-0.5 cursor-pointer"
+                    className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F0C27B] to-[#D6952F] px-6 py-3.5 text-sm font-bold text-[#061B36] shadow-lg hover:brightness-105 transition-all hover:-translate-y-0.5 no-underline cursor-pointer"
                   >
                     <span>Unlock Full Access</span>
-                    <ArrowRightIcon className="h-4 w-4" />
+                    <HiArrowRight className="h-4 w-4" />
                   </Link>
 
-                  <p className="mt-3 text-center text-[11px] text-[#AEB9D6]">
+                  <p className="mt-3 text-center text-xs text-[#AEB9D6]">
                     One-time payment or flexible term · No auto-debit
                   </p>
                 </div>
               </div>
             ) : (
-              /* Unlocked Application Card */
-              <div className="overflow-hidden rounded-2xl border border-emerald-500/40 bg-white shadow-sm dark:bg-[#0E2340] dark:border-emerald-500/30">
+              <div className="overflow-hidden rounded-2xl border border-emerald-500/40 bg-white font-sans shadow-card dark:border-emerald-500/30 dark:bg-[#0E2340]">
                 <div className="relative border-b border-[#E9E5DC] bg-gradient-to-b from-emerald-50/70 to-white px-6 py-5 dark:border-[#1E3557] dark:from-emerald-950/20 dark:to-[#0E2340]">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#061B36] text-[#F0C27B] shadow-2xs dark:bg-[#1D3B66]">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#061B36] text-[#F0C27B] shadow-2xs dark:bg-[#1D3B66]">
                       <SendIcon className="h-5 w-5" />
                     </span>
                     <div>
                       <h2 className="text-base sm:text-lg font-bold text-[#061B36] dark:text-white">
                         How to Apply
                       </h2>
-                      <p className="text-xs text-[#5B6479] dark:text-slate-400">
-                        Direct unmediated access to hiring team
+                      <p className="text-xs font-medium text-[#5B6479] dark:text-slate-400">
+                        Connect directly with the hiring team
                       </p>
                     </div>
                   </div>
@@ -1032,33 +1188,37 @@ export default function OpportunityPage() {
                         title: o.title,
                         company: revealCompanyExperience ? o.company : undefined,
                       })}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#061B36] px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#10243E] dark:bg-[#F0C27B] dark:text-[#061B36] dark:hover:bg-[#D6952F] transition-all hover:-translate-y-0.5"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#061B36] px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#10243E] dark:bg-[#F0C27B] dark:text-[#061B36] dark:hover:bg-[#D6952F] transition-all hover:-translate-y-0.5 no-underline"
                     >
                       <span>Apply via Direct Email</span>
-                      <ArrowRightIcon className="h-4 w-4" />
+                      <HiArrowRight className="h-4 w-4" />
                     </a>
                   )}
 
-                  {isMeaningful(o.applicationUrl) && (
+                  {externalApplyUrl && (
                     <a
-                      href={o.applicationUrl!}
+                      href={externalApplyUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-6 py-3 text-sm font-bold text-white shadow-sm hover:from-[#E0A33F] hover:to-[#CF8E2E] transition-all no-underline"
+                      className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition-all hover:-translate-y-0.5 no-underline ${
+                        applyEmail
+                          ? 'border border-[#D6952F]/50 bg-[#FAF8F5] text-[#061B36] hover:bg-[#FFF3D9] dark:bg-[#081B33] dark:text-[#F0C27B]'
+                          : 'bg-[#061B36] text-white shadow-sm hover:bg-[#10243E] dark:bg-[#F0C27B] dark:text-[#061B36] dark:hover:bg-[#D6952F]'
+                      }`}
                     >
-                      <span>Open Application Portal</span>
-                      <ArrowRightIcon className="h-4 w-4" />
+                      <span>Open Official Application Link</span>
+                      <HiArrowTopRightOnSquare className="h-4 w-4" />
                     </a>
                   )}
 
                   {applyEmail && (
                     <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 dark:border-[#1E3557] dark:bg-[#081B33]">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5B6479] dark:text-slate-400">
                         Direct Recruiter Email
                       </p>
                       <a
                         href={`mailto:${applyEmail}`}
-                        className="mt-1 block break-all text-sm font-bold text-[#061B36] hover:text-[#D6952F] dark:text-white dark:hover:text-[#F0C27B] transition-colors"
+                        className="mt-1 block break-all text-sm font-semibold text-[#061B36] hover:text-[#D6952F] dark:text-white dark:hover:text-[#F0C27B] transition-colors"
                       >
                         {applyEmail}
                       </a>
@@ -1068,18 +1228,19 @@ export default function OpportunityPage() {
 
                   {isMeaningful(o.applicationContact) && (
                     <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 dark:border-[#1E3557] dark:bg-[#081B33]">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
-                        Full Contact &amp; Submission Details
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5B6479] dark:text-slate-400">
+                        Submission &amp; Contact Instructions
                       </p>
-                      <p className="mt-1.5 whitespace-pre-line break-words text-xs sm:text-sm font-medium leading-relaxed text-[#061B36] dark:text-slate-200">
+                      <p className="mt-1.5 whitespace-pre-line break-words text-sm font-medium leading-relaxed text-[#061B36] dark:text-slate-200">
                         {o.applicationContact}
                       </p>
                     </div>
                   )}
 
-                  {!applyEmail && !isMeaningful(o.applicationUrl) && !isMeaningful(o.applicationContact) && (
-                    <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 text-xs text-[#5B6479] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-slate-400">
-                      An application pathway is being verified for this mandate. Please check back shortly or reach out to our advisory team.
+                  {!applyEmail && !externalApplyUrl && !isMeaningful(o.applicationContact) && (
+                    <div className="rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] p-4 text-sm text-[#5B6479] dark:border-[#1E3557] dark:bg-[#081B33] dark:text-slate-400">
+                      An application pathway is being verified for this role. Please check back
+                      shortly or reach out to our advisory team.
                     </div>
                   )}
                 </div>
@@ -1089,24 +1250,20 @@ export default function OpportunityPage() {
             {/* Mandate Snapshot Card */}
             <ExecutiveSectionCard
               icon={<InfoIcon className="h-5 w-5" />}
-              eyebrow="Mandate Registry"
+              eyebrow="Mandate Summary"
               title="At a Glance"
             >
-              <dl className="space-y-1">
-                <SnapshotRow label="Mandate ID" value={formattedId || o.jobId || 'N/A'} />
+              <dl className="space-y-0.5">
+                <SnapshotRow label="Job ID" value={formattedId || o.jobId || 'N/A'} />
                 {!locked && isMeaningful(o.jobId) && o.jobId !== formattedId && (
-                  <SnapshotRow label="Registry Job ID" value={o.jobId} />
+                  <SnapshotRow label="Registry ID" value={o.jobId} />
                 )}
                 {!locked && isMeaningful(o.externalRef) && (
                   <SnapshotRow label="External Ref" value={o.externalRef} />
                 )}
-                <SnapshotRow
-                  label="Status"
-                  value={o.status ? titleCase(o.status) : undefined}
-                />
+                <SnapshotRow label="Status" value={o.status ? titleCase(o.status) : undefined} />
                 <SnapshotRow label="Date Posted" value={formatDate(o.publishedDate)} />
-                <SnapshotRow label="Closing / Expiry" value={formatDate(o.expiryDate)} />
-                <SnapshotRow label="Source" value={source || 'Direct Search Mandate'} />
+                <SnapshotRow label="Source" value={source || 'Gravitas Edge Consulting'} />
                 <SnapshotRow
                   label="Category"
                   value={o.category ? titleCase(o.category) : undefined}
@@ -1115,7 +1272,9 @@ export default function OpportunityPage() {
                   <SnapshotRow label="Currency" value={o.currency} />
                 )}
                 <SnapshotRow
-                  label={o.vaults && o.vaults.length > 1 ? 'Opportunity Vaults' : 'Opportunity Vault'}
+                  label={
+                    o.vaults && o.vaults.length > 1 ? 'Opportunity Vaults' : 'Opportunity Vault'
+                  }
                   value={
                     o.vaults?.length ? (
                       <div className="flex flex-wrap justify-end gap-1.5">
@@ -1127,7 +1286,7 @@ export default function OpportunityPage() {
                                 ? `/opportunities?vaultId=${encodeURIComponent(v.id)}`
                                 : `/vaults/${v.id}`
                             }
-                            className="rounded-md bg-[#061B36] px-2 py-0.5 text-[11px] font-semibold text-[#F0C27B] hover:bg-[#102E57] no-underline"
+                            className="rounded-md bg-[#061B36] px-2.5 py-1 text-xs font-semibold text-[#F0C27B] hover:bg-[#102E57] no-underline"
                           >
                             {v.name}
                           </Link>
@@ -1140,22 +1299,6 @@ export default function OpportunityPage() {
                 />
               </dl>
             </ExecutiveSectionCard>
-
-            {/* Advisory Assistance Card */}
-            <div className="rounded-2xl border border-[#E9E5DC] bg-white p-5 text-xs text-[#5B6479] shadow-sm dark:border-[#1E3557] dark:bg-[#0E2340] dark:text-slate-400">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#061B36] dark:text-white">
-                Need Mandate Guidance?
-              </h4>
-              <p className="mt-1.5 leading-relaxed">
-                Connect with our advisory consultants for free guidance on which opportunities and Vaults fit your executive background.
-              </p>
-              <Link
-                href="/contact"
-                className="mt-3 inline-flex items-center gap-1.5 font-bold text-[#D6952F] hover:underline"
-              >
-                Contact Advisory Team →
-              </Link>
-            </div>
           </aside>
         </div>
       </section>

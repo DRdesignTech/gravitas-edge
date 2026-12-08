@@ -126,7 +126,7 @@ export function RecruiterDashboardShell({ children }: { children: React.ReactNod
       label: 'Job List',
       href: '/recruiter/dashboard/jobs',
       icon: HiBriefcase,
-      badge: activeJobsCount > 0 ? activeJobsCount : undefined,
+      badge: activeJobsCount > 0 ? activeJobsCount : undefined, 
       active: isJobList,
     },
     {
@@ -213,14 +213,14 @@ export function RecruiterDashboardShell({ children }: { children: React.ReactNod
             </div>
             <p className="mt-2.5 text-sm font-bold text-white">0% Commission Hiring</p>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-200">
-              Publish open mandates straight into 6 segmented talent vaults.
+              Publish open jobs straight into 6 segmented talent vaults.
             </p>
             <Link
               href="/recruiter/dashboard/post-job"
               onClick={() => setMobileNavOpen(false)}
               className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#E5A944] px-3 py-2 text-xs font-extrabold text-[#061B36] shadow-sm transition hover:from-[#E5A944] hover:to-[#F0C27B] no-underline"
             >
-              <span>Post a Mandate</span>
+              <span>Post a Job</span>
               <HiArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

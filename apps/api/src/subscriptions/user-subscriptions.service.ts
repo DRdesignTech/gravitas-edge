@@ -4,6 +4,18 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionAccessService } from '../access/subscription-access.service';
 import { RazorpayService } from '../payments/razorpay.service';
 
+export type ActivityToastKind = 'subscription' | 'offer' | 'vault' | 'opportunity';
+
+export interface PublicActivityToastItem {
+  id: string;
+  kind: ActivityToastKind;
+  title: string;
+  location: string | null;
+  subtitle: string | null;
+  href: string;
+  timestamp: string | null;
+}
+
 /**
  * Serializes a subscription for the owning user - never leaks internal/security
  * fields such as payment references or processor ids.
@@ -157,6 +169,197 @@ export class UserSubscriptionsService {
       durationDays: p.durationDays,
       vaults: p.vaults.map((v) => v.vault),
     }));
+  }
+
+  /**
+   * Public, privacy-safe live activity feed for homepage toast notifications.
+   * Built strictly from active database records (subscriptions, offers, vaults,
+   * and published opportunities) — never injects synthetic or static items.
+   */
+  async listPublicRecentActivity(): Promise<PublicActivityToastItem[]> {
+    const now = new Date();
+
+    const [recentSubs, activeOffers, activeVaults, recentOpportunities] = await Promise.all([
+      this.prisma.subscription.findMany({
+        where: {
+          status: 'ACTIVE',
+          endDate: { gte: now },
+          user: {
+            deletedAt: null,
+            NOT: { email: { endsWith: '@example.com' } },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+        select: {
+          id: true,
+          createdAt: true,
+          offerId: true,
+          plan: { select: { name: true } },
+          offer: { select: { title: true } },
+          vaultAccess: {
+            take: 1,
+            select: { vault: { select: { name: true } } },
+          },
+          user: {
+            select: {
+              profile: { select: { location: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.bundleOffer.findMany({
+        where: {
+          deletedAt: null,
+          isActive: true,
+          AND: [
+            { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },
+            { OR: [{ validUntil: null }, { validUntil: { gte: now } }] },
+          ],
+        },
+        orderBy: [{ isFeatured: 'desc' }, { updatedAt: 'desc' }],
+        take: 4,
+        select: {
+          id: true,
+          title: true,
+          badgeText: true,
+          durationDays: true,
+          usageLimit: true,
+          updatedAt: true,
+          vaults: {
+            where: { vault: { deletedAt: null, status: 'ACTIVE' } },
+            select: { vault: { select: { name: true } } },
+          },
+        },
+      }),
+      this.prisma.vault.findMany({
+        where: { deletedAt: null, status: 'ACTIVE' },
+        orderBy: { sortOrder: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          _count: {
+            select: {
+              opportunities: {
+                where: {
+                  opportunity: {
+                    status: 'PUBLISHED',
+                    deletedAt: null,
+                    OR: [{ expiryDate: null }, { expiryDate: { gt: now } }],
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.opportunity.findMany({
+        where: {
+          status: 'PUBLISHED',
+          deletedAt: null,
+          OR: [{ expiryDate: null }, { expiryDate: { gt: now } }],
+        },
+        orderBy: [{ publishedDate: 'desc' }, { createdAt: 'desc' }],
+        take: 4,
+        select: {
+          id: true,
+          title: true,
+          location: true,
+          country: true,
+          publishedDate: true,
+          createdAt: true,
+          vaults: {
+            take: 1,
+            select: { vault: { select: { name: true } } },
+          },
+        },
+      }),
+    ]);
+
+    // Filter out bundle offers whose global usage limit is reached
+    const offerIds = activeOffers.map((o) => o.id);
+    const offerUsageCounts = new Map<string, number>();
+    if (offerIds.length > 0) {
+      const grouped = await this.prisma.bundleOfferRedemption.groupBy({
+        by: ['offerId'],
+        where: {
+          offerId: { in: offerIds },
+          payment: { status: 'SUCCESS' },
+        },
+        _count: { _all: true },
+      });
+      for (const row of grouped) {
+        offerUsageCounts.set(row.offerId, row._count._all);
+      }
+    }
+
+    const subItems: PublicActivityToastItem[] = [];
+    for (const s of recentSubs) {
+      const title = s.offer?.title ?? s.plan?.name ?? s.vaultAccess[0]?.vault?.name ?? '';
+      if (!title) continue;
+      subItems.push({
+        id: `sub-${s.id}`,
+        kind: 'subscription',
+        title,
+        location: s.user?.profile?.location?.trim() || null,
+        subtitle: s.vaultAccess[0]?.vault?.name ?? null,
+        href: s.offerId ? '/bundles' : '/plans',
+        timestamp: s.createdAt.toISOString(),
+      });
+    }
+
+    const offerItems: PublicActivityToastItem[] = activeOffers
+      .filter((o) => o.usageLimit == null || (offerUsageCounts.get(o.id) ?? 0) < o.usageLimit)
+      .map((o) => ({
+        id: `offer-${o.id}`,
+        kind: 'offer' as const,
+        title: o.title,
+        location: null,
+        subtitle:
+          o.badgeText?.trim() ||
+          (o.vaults.length > 0
+            ? `${o.vaults.length} vaults · ${o.durationDays} days`
+            : `${o.durationDays} days`),
+        href: '/bundles',
+        timestamp: o.updatedAt.toISOString(),
+      }));
+
+    const vaultItems: PublicActivityToastItem[] = activeVaults
+      .filter((v) => v._count.opportunities > 0)
+      .map((v) => ({
+        id: `vault-${v.id}`,
+        kind: 'vault' as const,
+        title: v.name,
+        location: null,
+        subtitle: `${v._count.opportunities} live ${
+          v._count.opportunities === 1 ? 'opportunity' : 'opportunities'
+        }`,
+        href: `/vaults/${v.id}`,
+        timestamp: null,
+      }));
+
+    const oppItems: PublicActivityToastItem[] = recentOpportunities.map((opp) => ({
+      id: `opp-${opp.id}`,
+      kind: 'opportunity' as const,
+      title: opp.title,
+      location: [opp.location, opp.country].filter(Boolean).join(', ') || null,
+      subtitle: opp.vaults[0]?.vault?.name ?? null,
+      href: `/opportunities/${opp.id}`,
+      timestamp: (opp.publishedDate ?? opp.createdAt).toISOString(),
+    }));
+
+    // Interleave queues so consecutive toasts cover live subscriptions, offers, opportunities, and vaults
+    const buckets = [subItems, offerItems, oppItems, vaultItems];
+    const maxLen = Math.max(...buckets.map((b) => b.length), 0);
+    const interleaved: PublicActivityToastItem[] = [];
+    for (let i = 0; i < maxLen; i += 1) {
+      for (const bucket of buckets) {
+        if (i < bucket.length) {
+          interleaved.push(bucket[i]);
+        }
+      }
+    }
+    return interleaved.slice(0, 12);
   }
 
   /**

@@ -21,6 +21,8 @@ export interface UserOpportunityQuery {
   employmentType?: string;
   experienceLevelId?: string;
   vaultId?: string;
+  freePreview?: boolean | string;
+  isPremium?: boolean | string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   /** When true, spread results evenly across all vaults (round-robin) instead of a flat sort. */
@@ -176,6 +178,17 @@ export class OpportunitiesService {
 
     if (query.vaultId) {
       where.vaults = { some: { vaultId: query.vaultId } };
+    }
+
+    if (
+      query.freePreview === true ||
+      query.freePreview === 'true' ||
+      query.isPremium === false ||
+      query.isPremium === 'false'
+    ) {
+      where.vaults = { none: {} };
+    } else if ((query.isPremium === true || query.isPremium === 'true') && !query.vaultId) {
+      where.vaults = { some: {} };
     }
 
     return where;

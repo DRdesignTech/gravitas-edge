@@ -8,6 +8,7 @@ import { BundleOfferRecord, PricingGroup, PricingPlan, Vault } from '@/lib/types
 import { Card, ErrorState, Skeleton, useToast } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
 import { getErrorMessage } from '@/lib/errors';
+import { canGoBackInApp, useCanGoBack } from '@/lib/navigation';
 import { useAuth } from '@/lib/auth';
 import ResumeUploadCard from '@/components/marketing/ResumeUploadCard';
 import VaultBundleUpsellBanner from '@/components/offers/VaultBundleUpsellBanner';
@@ -59,6 +60,7 @@ export default function VaultDetailPage() {
   const searchParams = useSearchParams();
   const vaultId = params.id;
   const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const { user } = useAuth();
   const { showToast } = useToast();
 
@@ -170,9 +172,15 @@ export default function VaultDetailPage() {
           <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8">
             <Link
               href="/vaults"
+              onClick={(e) => {
+                if (canGoBackInApp()) {
+                  e.preventDefault();
+                  router.back();
+                }
+              }}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F0C27B] hover:text-white transition-colors"
             >
-              <span aria-hidden>←</span> Back to all vaults
+              <span aria-hidden>←</span> {hasPrevPage ? 'Back' : 'Back to all vaults'}
             </Link>
             <h1 className="mt-3 text-3xl font-extrabold text-white">Vault Not Found</h1>
           </div>
@@ -225,9 +233,15 @@ export default function VaultDetailPage() {
 
             <Link
               href="/vaults"
+              onClick={(e) => {
+                if (canGoBackInApp()) {
+                  e.preventDefault();
+                  router.back();
+                }
+              }}
               className="inline-flex items-center gap-1.5 font-semibold text-[#F0C27B] hover:text-white transition-colors"
             >
-              <span aria-hidden>←</span> All vaults
+              <span aria-hidden>←</span> {hasPrevPage ? 'Back' : 'All vaults'}
             </Link>
           </div>
 
@@ -289,7 +303,7 @@ export default function VaultDetailPage() {
                     WHAT YOUR ACCESS INCLUDES
                   </span>
                   <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#061B36] dark:text-white">
-                    Protected Vault Access &amp; Mandates
+                    Protected Vault Access &amp; Roles
                   </h2>
 
                   <ul className="mt-6 space-y-3.5">
@@ -618,7 +632,7 @@ export default function VaultDetailPage() {
                   <p className="text-xs sm:text-sm leading-relaxed text-[#5B6479] dark:text-slate-300">
                     <strong className="text-[#061B36] dark:text-white">Still deciding?</strong> Open the{' '}
                     <Link
-                      href="/opportunities"
+                      href="/opportunities?freePreview=true"
                       className="font-semibold text-[#8A6524] underline underline-offset-2 hover:text-[#5B3E12] dark:text-[#F0C27B]"
                     >
                       Free Preview

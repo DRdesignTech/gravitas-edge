@@ -11,7 +11,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const TRUST_MESSAGES = [
   '✦ Direct Hiring Contacts • Pre-Market Roles',
-  '✦ Retained Search & CXO Mandates • India & GCC',
+  '✦ Retained Search & CXO Roles • India & GCC',
   '✦ Zero Algorithmic Filtering • 100% Curated',
 ];
 
@@ -189,7 +189,7 @@ export default function LoginForm({ urlReferralCode }: LoginFormProps) {
                 <div>
                   <h3 className="text-sm font-bold text-[#061B36] dark:text-white">Pre-Market &amp; Retained Roles</h3>
                   <p className="mt-0.5 text-xs sm:text-sm text-[#5B6479] dark:text-slate-400 leading-relaxed">
-                    Exclusive leadership mandates across India, Dubai, UAE, and GCC hubs not published on standard job boards.
+                    Exclusive leadership roles across India, Dubai, UAE, and GCC hubs not published on standard job boards.
                   </p>
                 </div>
               </div>

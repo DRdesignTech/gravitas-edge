@@ -19,6 +19,7 @@ import { AvailableCoupon, PaymentSession } from '@/lib/types';
 import { Badge, Button, ErrorState, Input, Skeleton, Spinner } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
 import { getCouponErrorMessage, getErrorMessage } from '@/lib/errors';
+import { canGoBackInApp, goBackInApp, useCanGoBack } from '@/lib/navigation';
 import { useAuth } from '@/lib/auth';
 
 /**
@@ -356,7 +357,12 @@ function AmexLogoBadge({ compact = false }: { compact?: boolean }) {
 function NetBankingLogoBadge({ name }: { name: string }) {
   return (
     <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-2 text-[10.5px] font-bold text-[#0F172A] shadow-[0_1px_2px_rgba(6,27,54,0.05)]">
-      <svg className="h-3 w-3 text-[#1D4ED8]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <svg
+        className="h-3 w-3 text-[#1D4ED8]"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
         <path d="M12 2L2 7v2h20V7L12 2zm-7 9v7H3v2h18v-2h-2v-7h-2v7h-4v-7h-2v7H7v-7H5z" />
       </svg>
       <span>{name}</span>
@@ -390,7 +396,14 @@ function MobikwikLogoBadge() {
     <span className="inline-flex h-7 items-center gap-1 rounded-md border border-[#E5E7EB] bg-white px-2 shadow-[0_1px_2px_rgba(6,27,54,0.05)]">
       <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
         <rect x="2" y="2" width="20" height="20" rx="5" fill="#008DD2" />
-        <path d="M6.5 16V8l4 4.5L14.5 8v8" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M6.5 16V8l4 4.5L14.5 8v8"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
       <span className="text-[10.5px] font-bold tracking-tight text-[#005B9F]">MobiKwik</span>
     </span>
@@ -596,7 +609,7 @@ const RECURRING_PAYMENT_OPTIONS: PaymentOptionConfig[] = [
 const CHECKOUT_FAQS = [
   {
     q: 'How fast do my Opportunity Vaults unlock after payment?',
-    a: 'Immediately upon payment confirmation. Our server verifies the cryptographic Razorpay signature and unlocks all included vault mandates and direct hiring contacts in real time.',
+    a: 'Immediately upon payment confirmation. Our server verifies the cryptographic Razorpay signature and unlocks all included vault listings and direct hiring contacts in real time.',
   },
   {
     q: 'Will this plan auto-renew or charge my card/UPI automatically?',
@@ -624,6 +637,7 @@ export default function CheckoutPage() {
 
 function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: string }) {
   const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const successRedirected = useRef(false);
   const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const redirectAfterSuccess = () => {
@@ -679,7 +693,9 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
         } else if (s.status === 'FAILED' || s.cleanupPending) {
           setPhase('failure');
           if (s.cleanupPending) {
-            setPhaseError('AutoPay cleanup is pending. Retry to finish cleanup before starting a fresh checkout.');
+            setPhaseError(
+              'AutoPay cleanup is pending. Retry to finish cleanup before starting a fresh checkout.',
+            );
           } else {
             setPhaseError('This payment session was cancelled or did not complete.');
           }
@@ -1038,7 +1054,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
 
   if (loading) {
     return (
-      <Shell backHref="/plans" backLabel="Back to plans" title="Preparing Checkout">
+      <Shell backHref="/vaults" backLabel="Back to plans" title="Preparing Checkout">
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_430px] xl:grid-cols-[1fr_450px]">
           <div className="space-y-6">
             <Skeleton className="h-56 rounded-3xl" />
@@ -1052,7 +1068,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
 
   if (error || !session) {
     return (
-      <Shell backHref="/plans" backLabel="Back to plans" title="Checkout Unavailable">
+      <Shell backHref="/vaults" backLabel="Back to plans" title="Checkout Unavailable">
         <div className="mx-auto max-w-xl rounded-3xl border border-[#E9E5DC] bg-white p-6 shadow-sm dark:border-[#1E3557] dark:bg-[#0D2038]">
           <ErrorState message={error || 'Payment session not found'} onRetry={loadSession} />
         </div>
@@ -1077,7 +1093,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
       : session.vaultName
         ? [session.vaultName]
         : [];
-  const backHref = isBundleSession ? '/bundles' : '/plans';
+  const backHref = isBundleSession ? '/bundles' : '/vaults';
   const backLabel = isBundleSession ? 'Back to bundles' : 'Back to plans';
   const displayTitle = session.offerTitle ?? session.planName ?? 'Vault Subscription';
 
@@ -1097,7 +1113,9 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
             choose an option again to start a fresh checkout.
           </p>
           <div className="mt-6">
-            <Button onClick={() => router.push(backHref)}>{backLabel}</Button>
+            <Button onClick={() => goBackInApp(router, backHref)}>
+              {hasPrevPage ? 'Back' : backLabel}
+            </Button>
           </div>
         </div>
       </Shell>
@@ -1109,8 +1127,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
     visiblePaymentOptions.find((m) => m.id === selectedMethod) ?? visiblePaymentOptions[0];
   const safeVaultIdx =
     selectedVaultIdx >= 0 && selectedVaultIdx < includedVaultNames.length ? selectedVaultIdx : 0;
-  const activeVaultTitle =
-    includedVaultNames[safeVaultIdx] ?? displayTitle ?? 'Opportunity Vault';
+  const activeVaultTitle = includedVaultNames[safeVaultIdx] ?? displayTitle ?? 'Opportunity Vault';
   const candidateDisplayName = user?.profile?.fullName || user?.email || 'Verified Candidate';
 
   return (
@@ -1215,7 +1232,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                   desc: `Unredacted recruiter emails, search partners & hiring leaders inside ${activeVaultTitle}.`,
                 },
                 {
-                  title: 'Pre-Market Mandate Drops',
+                  title: 'Pre-Market Role Drops',
                   desc: 'Continuous role refreshes before listings hit public job boards.',
                 },
                 {
@@ -1851,9 +1868,9 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                 <Button
                   variant="outline"
                   className="w-full"
-                  onClick={() => router.push(returnTo || backHref)}
+                  onClick={() => goBackInApp(router, returnTo || backHref)}
                 >
-                  {returnTo ? 'Back to Vaults' : backLabel}
+                  {hasPrevPage ? 'Back' : returnTo ? 'Back to Vaults' : backLabel}
                 </Button>
               </div>
             </div>
@@ -1885,6 +1902,8 @@ function Shell({
   savingsBadge?: string;
   currentStep?: 1 | 2 | 3;
 }) {
+  const router = useRouter();
+  const hasPrevPage = useCanGoBack();
   const steps = [
     { num: 1, label: 'Select Access' },
     { num: 2, label: 'Payment & Review' },
@@ -1924,10 +1943,16 @@ function Shell({
 
             <Link
               href={backHref}
+              onClick={(e) => {
+                if (canGoBackInApp()) {
+                  e.preventDefault();
+                  router.back();
+                }
+              }}
               className="inline-flex items-center gap-1.5 font-semibold text-[#F0C27B] hover:text-white transition-colors no-underline"
             >
               <ArrowLeftIcon className="h-3.5 w-3.5" />
-              <span>{backLabel}</span>
+              <span>{hasPrevPage ? 'Back' : backLabel}</span>
             </Link>
           </div>
 
@@ -1982,11 +2007,7 @@ function Shell({
                         </span>
                         <span
                           className={`text-[11px] sm:text-xs font-semibold whitespace-nowrap ${
-                            isActive
-                              ? 'text-white'
-                              : isDone
-                                ? 'text-emerald-300'
-                                : 'text-white/60'
+                            isActive ? 'text-white' : isDone ? 'text-emerald-300' : 'text-white/60'
                           }`}
                         >
                           {step.label}

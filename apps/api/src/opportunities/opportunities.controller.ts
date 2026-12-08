@@ -34,6 +34,8 @@ export class OpportunitiesController {
       employmentType?: string;
       experienceLevelId?: string;
       vaultId?: string;
+      freePreview?: string | boolean;
+      isPremium?: string | boolean;
       sortBy?: string;
       sortOrder?: string;
       balanced?: string | boolean;
