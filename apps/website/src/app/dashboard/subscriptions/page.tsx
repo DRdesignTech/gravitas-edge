@@ -31,7 +31,8 @@ import {
   Skeleton,
   StatusBadge,
 } from '@/components/ui';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { getErrorMessage } from '@/lib/errors';
 import RvaSubscriptionCard from '../RvaSubscriptionCard';
 
@@ -55,6 +56,7 @@ function isSubscriptionActive(s: Subscription): boolean {
 
 export default function SubscriptionsPage() {
   const { user } = useAuth();
+  const { formatPrice } = useCurrency();
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [rvaAccess, setRvaAccess] = useState<RvaAccessInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -404,11 +406,11 @@ export default function SubscriptionsPage() {
                               <div className="flex items-center gap-2">
                                 {plan.regularPrice && (plan.discountPercentage ?? 0) > 0 && (
                                   <span className="line-through text-slate-400">
-                                    {formatMoney(plan.regularPrice, plan.currency || 'INR')}
+                                    {formatPrice(plan.regularPrice, plan.currency || 'INR')}
                                   </span>
                                 )}
                                 <strong className="text-[#061B36] dark:text-white">
-                                  {formatMoney(plan.price, plan.currency || 'INR')}
+                                  {formatPrice(plan.price, plan.currency || 'INR')}
                                 </strong>
                                 <span className="text-[#8C9AC0]">/ {plan.durationDays} days</span>
                                 {(plan.discountPercentage ?? 0) > 0 && (

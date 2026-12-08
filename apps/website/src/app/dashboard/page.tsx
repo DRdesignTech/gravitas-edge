@@ -30,6 +30,7 @@ import {
   HiXMark,
 } from 'react-icons/hi2';
 import { useAuth } from '@/lib/auth';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import {
   fetchMyActiveSubscriptions,
   fetchMyProfile,
@@ -51,7 +52,6 @@ import {
 import {
   displayExperience,
   formatDate,
-  formatMoney,
   hasExperience,
   isMeaningful,
 } from '@/lib/format';
@@ -172,6 +172,7 @@ export default function DashboardPage() {
   const searchParams = useSearchParams();
   const urlTab = searchParams.get('tab');
   const { user, hasVaultAccess } = useAuth();
+  const { formatPrice } = useCurrency();
 
   // Candidate summary state
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -837,7 +838,7 @@ export default function DashboardPage() {
               </span>
             </div>
             <p className="mt-1.5 text-lg font-extrabold text-[#061B36] dark:text-white">
-              {formatMoney(
+              {formatPrice(
                 referral?.commissionTotalAmount ? Number(referral.commissionTotalAmount) : 0,
                 'INR',
               )}

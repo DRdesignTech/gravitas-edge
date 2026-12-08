@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { getErrorMessage } from '@/lib/errors';
 import { stopRvaAutoPay } from '@/lib/services';
 import { Badge, StatusBadge } from '@/components/ui';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { RvaSubscriptionSummary } from '@/lib/types';
 
 function daysRemaining(endDate?: string | null): number {
@@ -16,6 +17,7 @@ function daysRemaining(endDate?: string | null): number {
 }
 
 export default function RvaSubscriptionCard({ sub }: { sub: RvaSubscriptionSummary }) {
+  const { formatPrice } = useCurrency();
   const status = sub.effectiveStatus || sub.status;
   const remaining = daysRemaining(sub.endDate);
   const plan = sub.plan;
@@ -55,10 +57,10 @@ export default function RvaSubscriptionCard({ sub }: { sub: RvaSubscriptionSumma
                 <span className="ml-2 font-medium text-content">
                   {(plan.discountPercentage ?? 0) > 0 && plan.regularPrice && (
                     <span className="mr-1 text-xs font-normal text-content-faint line-through">
-                      {formatMoney(plan.regularPrice, plan.currency || 'INR')}
+                      {formatPrice(plan.regularPrice, plan.currency || 'INR')}
                     </span>
                   )}
-                  {formatMoney(plan.price, plan.currency || 'INR')}
+                  {formatPrice(plan.price, plan.currency || 'INR')}
                   {(plan.discountPercentage ?? 0) > 0 && (
                     <span className="ml-1 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
                       {plan.discountPercentage}% off

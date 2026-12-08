@@ -8,11 +8,12 @@ import { BundleOfferRecord, PricingGroup, PricingPlan } from '@/lib/types';
 import { resolveBundleOffers } from '@/lib/offers';
 import { Skeleton, ErrorState, useToast } from '@/components/ui';
 import OpportunityVaultCard from '@/components/plans/OpportunityVaultCard';
+import CurrencyExchangeBar from '@/components/currency/CurrencyExchangeBar';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
 import { getErrorMessage } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
 import { shouldShowVaultPlanBanner } from '@/lib/access-routing';
-import { formatMoney } from '@/lib/format';
 import { VaultGlyph } from '@/components/cards';
 
 const DAYS_PER_MONTH = 30;
@@ -55,6 +56,16 @@ export default function PlansPage() {
   const [error, setError] = useState('');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [buyingPlanId, setBuyingPlanId] = useState<string | null>(null);
+  const {
+    currency: displayCurrency,
+    rateDate,
+    formatPrice: formatPlanPrice,
+  } = useCurrency();
+
+  const baseCurrency = useMemo(
+    () => (groups[0]?.plans[0]?.currency ?? 'INR').toUpperCase(),
+    [groups],
+  );
 
   const load = () => {
     setLoading(true);
@@ -239,6 +250,12 @@ export default function PlansPage() {
             </ScrollReveal>
           )}
 
+          {/* Custom Currency Exchange Component (Frankfurter Live FX — synced with Header) */}
+          <CurrencyExchangeBar
+            baseCurrency={baseCurrency}
+            className="mb-6"
+          />
+
           {/* Section Controls Bar */}
           <ScrollReveal>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E9E5DC] pb-5 dark:border-[#1E3557]">
@@ -305,7 +322,7 @@ export default function PlansPage() {
               <div className="grid items-start gap-4 sm:gap-4.5 sm:grid-cols-2 lg:grid-cols-3">
                 {groups.map((group, idx) => (
                   <ScrollReveal key={group.vault.id} delay={(idx % 3) * 90}>
-                    <OpportunityVaultCard group={group} />
+                    <OpportunityVaultCard group={group} formatPrice={formatPlanPrice} />
                   </ScrollReveal>
                 ))}
               </div>
@@ -367,7 +384,7 @@ export default function PlansPage() {
                               {fromMonthly !== null ? (
                                 <div>
                                   <span className="text-base font-extrabold text-[#061B36] dark:text-white">
-                                    {formatMoney(fromMonthly, currency)}
+                                    {formatPlanPrice(fromMonthly, currency)}
                                   </span>
                                   <span className="text-xs text-[#7E889E] dark:text-slate-400">/mo</span>
                                 </div>
@@ -425,7 +442,11 @@ export default function PlansPage() {
           {/* Billing Transparency Note */}
           <ScrollReveal delay={100}>
           <div className="mt-8 text-center text-xs text-[#7E889E] dark:text-slate-400">
-            Prices shown in INR for India billing addresses. Applicable taxes are shown at checkout. Your billing country, not your physical location, sets the price.
+            {displayCurrency === baseCurrency
+              ? `Prices shown in ${baseCurrency} for billing addresses. Applicable taxes are shown at checkout. Your billing country, not your physical location, sets the price.`
+              : `Display prices converted to ${displayCurrency} using live Frankfurter exchange rates${
+                  rateDate ? ` (${rateDate})` : ''
+                } for estimation. Exact checkout currency and applicable taxes are confirmed at checkout.`}
           </div>
           </ScrollReveal>
 

@@ -6,12 +6,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import { scrollToAnchor } from '@/lib/scroll';
 import { fetchPublicOffers, fetchPublicPricing } from '@/lib/services';
 import { BundleOfferRecord, PricingGroup } from '@/lib/types';
-import { formatMoney } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { resolveBundleOffers, ResolvedBundleOffer } from '@/lib/offers';
 
 export default function WelcomeSplashModal() {
   const pathname = usePathname();
   const router = useRouter();
+  const { formatPrice } = useCurrency();
   const [open, setOpen] = useState(false);
   const [groups, setGroups] = useState<PricingGroup[]>([]);
   const [offers, setOffers] = useState<BundleOfferRecord[]>([]);
@@ -172,13 +173,13 @@ export default function WelcomeSplashModal() {
                 </div>
                 <div className="text-right whitespace-nowrap shrink-0">
                   {offer.individualTotal > offer.finalPrice && (
-                    <s className="text-[#5B6479] dark:text-slate-400 text-[0.75rem] block line-through">
-                      {formatMoney(offer.individualTotal, offer.currency)}
-                    </s>
-                  )}
-                  <strong className="text-[#15803D] dark:text-[#4ADE80] text-[1rem] font-bold">
-                    {formatMoney(offer.finalPrice, offer.currency)}
-                  </strong>
+                      <s className="text-[#5B6479] dark:text-slate-400 text-[0.75rem] block line-through">
+                        {formatPrice(offer.individualTotal, offer.currency)}
+                      </s>
+                    )}
+                    <strong className="text-[#15803D] dark:text-[#4ADE80] text-[1rem] font-bold">
+                      {formatPrice(offer.finalPrice, offer.currency)}
+                    </strong>
                   <small className="text-[#5B6479] dark:text-slate-400 text-[0.75rem]">
                     {offer.durationDays === 30 ? '/mo' : `/${offer.durationDays}d`}
                   </small>

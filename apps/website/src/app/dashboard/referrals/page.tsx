@@ -33,7 +33,8 @@ import {
   fetchReferralSummary,
   generateReferralCode,
 } from '@/lib/services';
-import { formatDate, formatMoney, titleCase } from '@/lib/format';
+import { formatDate, titleCase } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { getErrorMessage } from '@/lib/errors';
 import {
   HiGift,
@@ -92,10 +93,6 @@ function maskEmail(email?: string | null): string {
   return `${safe}@${domain}`;
 }
 
-function formatAmount(amount: string | number): string {
-  return formatMoney(Number(amount), 'INR');
-}
-
 function commissionSum(stats: CommissionStatistics | null, key: 'pending' | 'approved' | 'paid'): string {
   if (!stats) return '0';
   return stats.counts[key].toString();
@@ -125,6 +122,8 @@ function statusToVariant(status: string): BadgeVariant {
 
 export default function ReferralsPage() {
   const { showToast } = useToast();
+  const { formatPrice } = useCurrency();
+  const formatAmount = (amount: string | number) => formatPrice(Number(amount), 'INR');
   const [tab, setTab] = useState<Tab>('overview');
 
   // Overview

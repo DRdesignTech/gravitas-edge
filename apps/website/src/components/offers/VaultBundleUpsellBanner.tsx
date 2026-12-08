@@ -13,7 +13,7 @@ import {
   HiXMark,
 } from 'react-icons/hi2';
 import { BundleOfferRecord, PricingGroup } from '@/lib/types';
-import { formatMoney } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { getErrorMessage } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
 import { fetchPublicOffers, purchaseBundleOffer } from '@/lib/services';
@@ -32,6 +32,7 @@ export default function VaultBundleUpsellBanner({
   const router = useRouter();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { formatPrice } = useCurrency();
   const [loadedOffers, setLoadedOffers] = useState<BundleOfferRecord[]>([]);
   const [previewOffer, setPreviewOffer] = useState<ResolvedBundleOffer | null>(null);
   const [startingCheckout, setStartingCheckout] = useState(false);
@@ -100,7 +101,7 @@ export default function VaultBundleUpsellBanner({
               Bundle &amp; Save {primaryOffer.savingsPercentage}%
             </span>
             <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10.5px] font-extrabold text-emerald-300">
-              Save {formatMoney(primaryOffer.savings, primaryOffer.currency)}
+              Save {formatPrice(primaryOffer.savings, primaryOffer.currency)}
             </span>
           </div>
 
@@ -112,11 +113,11 @@ export default function VaultBundleUpsellBanner({
           <p className="mt-1 text-xs text-[#C9D3EA]">
             Unlock all {primaryOffer.vaultItems.length} vaults together for{' '}
             <strong className="text-[#F0C27B]">
-              {formatMoney(primaryOffer.finalPrice, primaryOffer.currency)}
+              {formatPrice(primaryOffer.finalPrice, primaryOffer.currency)}
             </strong>{' '}
             instead of{' '}
             <span className="line-through text-slate-400">
-              {formatMoney(primaryOffer.individualTotal, primaryOffer.currency)}
+              {formatPrice(primaryOffer.individualTotal, primaryOffer.currency)}
             </span>
             .
           </p>
@@ -186,7 +187,7 @@ export default function VaultBundleUpsellBanner({
                       <span>{vi.vaultName}</span>
                     </span>
                     <span className="text-[#5B6479] dark:text-slate-400">
-                      {formatMoney(vi.unitPrice, vi.currency)}
+                      {formatPrice(vi.unitPrice, vi.currency)}
                     </span>
                   </div>
                 ))}
@@ -196,7 +197,7 @@ export default function VaultBundleUpsellBanner({
                 <div className="flex justify-between">
                   <span className="text-[#5B6479] dark:text-slate-400">Regular Combined Total</span>
                   <span className="line-through text-[#8A95A5]">
-                    {formatMoney(previewOffer.individualTotal, previewOffer.currency)}
+                    {formatPrice(previewOffer.individualTotal, previewOffer.currency)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -204,13 +205,13 @@ export default function VaultBundleUpsellBanner({
                     Bundle Savings ({previewOffer.savingsPercentage}%)
                   </span>
                   <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                    -{formatMoney(previewOffer.savings, previewOffer.currency)}
+                    -{formatPrice(previewOffer.savings, previewOffer.currency)}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-[#E9E5DC] pt-2 text-sm dark:border-[#1E3557]">
                   <span className="font-extrabold">Bundle Total ({previewOffer.totalAccessDays}d)</span>
                   <span className="text-lg font-extrabold text-[#D6952F] dark:text-[#F0C27B]">
-                    {formatMoney(previewOffer.finalPrice, previewOffer.currency)}
+                    {formatPrice(previewOffer.finalPrice, previewOffer.currency)}
                   </span>
                 </div>
               </div>

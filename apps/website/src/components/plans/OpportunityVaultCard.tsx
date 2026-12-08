@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { PricingGroup, PricingPlan } from '@/lib/types';
 import { VaultGlyph } from '@/components/cards';
-import { formatMoney } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 
 const DAYS_PER_MONTH = 30;
 
@@ -62,10 +62,14 @@ function lowestMonthlySummary(plans: PricingPlan[]): {
 
 export default function OpportunityVaultCard({
   group,
+  formatPrice: formatPriceProp,
 }: {
   group: PricingGroup;
   defaultExpanded?: boolean;
+  formatPrice?: (amount: number, currency: string) => string;
 }) {
+  const { formatPrice: globalFormatPrice } = useCurrency();
+  const formatPrice = formatPriceProp ?? globalFormatPrice;
   const { vault, plans } = group;
   const tags = vaultTags(vault.name);
   const currency = plans[0]?.currency ?? 'INR';
@@ -109,11 +113,11 @@ export default function OpportunityVaultCard({
                 </span>
                 {priceSummary.regularMonthly > priceSummary.discountedMonthly && (
                   <span className="rounded-md bg-[#061B36]/5 px-1.5 py-0.5 text-sm font-bold text-[#0c0c0e] line-through decoration-[#dc9e3a] decoration-2 dark:bg-white/10 dark:text-slate-300">
-                    {formatMoney(priceSummary.regularMonthly, currency)}
+                    {formatPrice(priceSummary.regularMonthly, currency)}
                   </span>
                 )}
                 <span className="text-lg sm:text-xl font-extrabold leading-none text-[#061B36] dark:text-white">
-                  {formatMoney(priceSummary.discountedMonthly, currency)}
+                  {formatPrice(priceSummary.discountedMonthly, currency)}
                 </span>
                 <span className="text-xs font-semibold text-[#7E889E] dark:text-slate-400">/mo</span>
               </div>

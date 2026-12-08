@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import ThemeToggle from '@/components/theme/ThemeToggle';
+import HeaderCurrencyControl from '@/components/currency/HeaderCurrencyControl';
 import { BRAND_LOGO_SRC } from '@/lib/brand';
 import { scrollToAnchor } from '@/lib/scroll';
 import AuthModal from '@/components/auth/AuthModal';
@@ -289,9 +290,9 @@ export default function Header() {
               width={143}
               height={46}
             />
-            <span className="font-bold text-[1rem] text-[#061B36] dark:text-[#F2F5FA] whitespace-nowrap tracking-[-0.01em] max-[620px]:hidden min-[1121px]:max-[1270px]:hidden">
+            {/* <span className="font-bold text-[1rem] text-[#061B36] dark:text-[#F2F5FA] whitespace-nowrap tracking-[-0.01em] max-[620px]:hidden min-[1121px]:max-[1270px]:hidden">
               Gravitas Edge Consulting
-            </span>
+            </span> */}
           </Link>
 
           {/* Desktop Inline Navigation */}
@@ -328,6 +329,7 @@ export default function Header() {
 
           {/* Right Utilities (Desktop & Mobile/Tablet) */}
           <div className="flex items-center gap-2 sm:gap-2.5 ml-auto min-[1121px]:ml-0 shrink-0">
+            <HeaderCurrencyControl />
             <ThemeToggle />
 
             {user ? (
@@ -441,7 +443,7 @@ export default function Header() {
                 onClick={() => setAuthModalOpen(true)}
                 className="inline-flex items-center justify-center rounded-full bg-[#061B36] hover:bg-[#10243E] dark:bg-[#1D3B66] dark:hover:bg-[#26497C] text-white font-bold text-xs sm:text-[0.85rem] px-3.5 sm:px-[14px] py-2 whitespace-nowrap transition-colors no-underline max-[400px]:hidden cursor-pointer"
               >
-                Sign In
+                Log In
               </button>
             )}
 
@@ -454,7 +456,7 @@ export default function Header() {
               }`}
             >
               <HiBuildingOffice2 className="h-3.5 w-3.5 shrink-0 text-[#C8842D] dark:text-current" />
-              <span>Are you an Employer?</span>
+              <span>An Employer?</span>
             </Link>
 
             {/* Mobile / Tablet Slide-Over Menu Trigger */}

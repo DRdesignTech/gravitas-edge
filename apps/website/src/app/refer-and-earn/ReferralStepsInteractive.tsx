@@ -2,6 +2,7 @@
 
 import { useState, type MouseEvent } from 'react';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 
 export interface ReferralStepItem {
   number: string;
@@ -267,6 +268,7 @@ export default function ReferralStepsInteractive({
 }: {
   steps: ReferralStepItem[];
 }) {
+  const { formatPrice } = useCurrency();
   const [activeIndex, setActiveIndex] = useState(0);
   const [copiedSample, setCopiedSample] = useState(false);
   const [channelIdx, setChannelIdx] = useState(0);
@@ -415,7 +417,7 @@ export default function ReferralStepsInteractive({
                         : 'border border-[#E9E5DC] bg-white text-[#061B36] hover:border-[#D6952F] dark:border-[#1E3557] dark:bg-[#0E2340] dark:text-white'
                     }`}
                   >
-                    {plan.label} · ₹{plan.price.toLocaleString('en-IN')}
+                    {plan.label} · {formatPrice(plan.price, 'INR')}
                   </button>
                 ))}
                 <span className="inline-flex items-center gap-1 rounded-xl bg-[#10B981]/15 px-3 py-2 text-xs font-bold text-[#059669] dark:text-[#34D399]">
@@ -441,7 +443,7 @@ export default function ReferralStepsInteractive({
                   </button>
                 ))}
                 <div className="rounded-xl border border-[#D6952F]/40 bg-white px-3.5 py-2 text-xs font-extrabold text-[#061B36] dark:bg-[#0E2340] dark:text-white">
-                  Wallet Credit: <span className="text-[#059669] dark:text-[#34D399]">+₹{sampleCommission.toLocaleString('en-IN')}</span>
+                  Wallet Credit: <span className="text-[#059669] dark:text-[#34D399]">+{formatPrice(sampleCommission, 'INR')}</span>
                 </div>
               </div>
             )}

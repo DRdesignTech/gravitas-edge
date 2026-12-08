@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import ReferAndEarnCta from './ReferAndEarnCta';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 
 const PLAN_PRESETS = [
   { label: 'Standard Vault', price: 2999 },
@@ -10,6 +11,7 @@ const PLAN_PRESETS = [
 ];
 
 export default function ReferralCalculator() {
+  const { formatPrice } = useCurrency();
   const [referralCount, setReferralCount] = useState<number>(8);
   const [selectedPlanPrice, setSelectedPlanPrice] = useState<number>(5999);
 
@@ -125,7 +127,7 @@ export default function ReferralCalculator() {
                       {p.label}
                     </span>
                     <span className="mt-1 block text-sm font-extrabold text-[#061B36] dark:text-white">
-                      ₹{p.price.toLocaleString('en-IN')}
+                      {formatPrice(p.price, 'INR')}
                     </span>
                   </button>
                 );
@@ -160,7 +162,7 @@ export default function ReferralCalculator() {
             </span>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
-                ₹{totalEarnings.toLocaleString('en-IN')}
+                {formatPrice(totalEarnings, 'INR')}
               </span>
               <span className="text-xs font-semibold text-[#C9D3EA]">
                 ({commissionRate}% rate)
@@ -178,7 +180,7 @@ export default function ReferralCalculator() {
               </div>
               <div className="flex items-center justify-between">
                 <span>Withdrawal threshold:</span>
-                <strong className="text-white">₹1,000 (Reached ✓)</strong>
+                <strong className="text-white">{formatPrice(1000, 'INR')} (Reached ✓)</strong>
               </div>
             </div>
 

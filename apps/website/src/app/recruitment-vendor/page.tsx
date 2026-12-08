@@ -32,7 +32,8 @@ import {
   VendorComparisonSection,
   VendorEnquirySection,
 } from '@/components/marketing/VendorSections';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { getErrorMessage } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
 import { fetchRvaOverview, fetchRvaOpportunities, purchaseRvaPlan } from '@/lib/services';
@@ -440,7 +441,7 @@ export default function RecruitmentVendorPage() {
 
       {error && (
         <section className="border-t border-line bg-surface-muted">
-          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
             <div className="rounded-2xl border border-line bg-surface dark:bg-surface-elevated">
               <ErrorState message={error} onRetry={loadOverview} />
             </div>
@@ -453,8 +454,8 @@ export default function RecruitmentVendorPage() {
       {/* ══════════════════════════════════════════════════════════════ */}
       {!error && (
         <section id="categories" className="section-glow relative bg-surface-muted">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-            <ScrollReveal className="mx-auto mb-10 max-w-2xl text-center sm:mb-14">
+          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+            <ScrollReveal className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
               <Eyebrow>WHAT YOU&apos;LL FIND</Eyebrow>
               <h2 className="mt-3 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">
                 Opportunities Across Key Areas
@@ -553,8 +554,8 @@ export default function RecruitmentVendorPage() {
           id="free-preview"
           className="section-glow-navy relative border-t border-line bg-surface scroll-mt-20"
         >
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-            <ScrollReveal className="mb-8 max-w-2xl">
+          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+            <ScrollReveal className="mb-6 max-w-2xl">
               <Eyebrow>SEE BEFORE YOU SUBSCRIBE</Eyebrow>
               <h2 className="mt-3 font-serif-heading text-2xl font-bold tracking-tight text-content sm:text-3xl">
                 Explore Recent Opportunities
@@ -775,8 +776,8 @@ export default function RecruitmentVendorPage() {
       {/* ══════════════════════════════════════════════════════════════ */}
       {!error && (
         <section id="plans" className="section-glow-navy relative border-t border-line bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-            <ScrollReveal className="mx-auto mb-10 max-w-2xl text-center sm:mb-14">
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+            <ScrollReveal className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
               <Eyebrow>ACCESS THE FULL VAULT</Eyebrow>
               <h2 className="mt-3 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">
                 Choose Your Access Plan
@@ -825,8 +826,8 @@ export default function RecruitmentVendorPage() {
       {/* ══════════════════════════════════════════════════════════════ */}
       {!error && faqs.length > 0 && (
         <section id="faq" className="section-glow relative border-t border-line bg-surface-muted">
-          <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-            <ScrollReveal className="mb-8 text-center">
+          <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+            <ScrollReveal className="mb-6 text-center">
               <Eyebrow>FREQUENTLY ASKED QUESTIONS</Eyebrow>
               <h2 className="mt-3 font-serif-heading text-2xl font-bold tracking-tight text-content sm:text-3xl">
                 Quick Answers
@@ -846,7 +847,7 @@ export default function RecruitmentVendorPage() {
       {/* ══════════════════════════════════════════════════════════════ */}
       {/* 6. FINAL CTA BANNER (COMPACT EXECUTIVE DESIGN)                  */}
       {/* ══════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-surface-muted py-5 sm:py-12 border-t border-line">
+      <section className="relative overflow-hidden bg-surface-muted py-6 sm:py-7 border-t border-line">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-5">
           <ScrollReveal direction="scale">
             <div className="relative overflow-hidden rounded-2xl sm:rounded-[1.75rem] bg-gradient-to-b from-[#061B36] via-[#092244] to-[#041226] text-white shadow-xl border border-[#D6952F]/25 px-4 py-5 sm:px-10 sm:py-9 text-center">
@@ -1104,6 +1105,40 @@ function PreviewRow({
   );
 }
 
+function getRvaPlanMeta(plan: RvaPlan & { autoPayAmount: number }, popular: boolean) {
+  const days = plan.durationDays || 30;
+  const labelLower = (plan.durationLabel || '').toLowerCase();
+
+  if (days <= 45 || labelLower.includes('month') && !labelLower.includes('3') && !labelLower.includes('6')) {
+    return {
+      image: '/images/rva_plan_monthly.jpg',
+      badge: `${days} Days · Quick Start`,
+      subtitle: 'Agile monthly corporate mandate access',
+      cycleLabel: '/mo',
+      tags: ['Instant Access', 'AutoPay'],
+    };
+  }
+
+  if (days <= 120 || labelLower.includes('3') || labelLower.includes('quarter')) {
+    return {
+      image: '/images/rva_plan_quarterly.jpg',
+      badge: `${days} Days · Growth Track`,
+      subtitle: 'Quarterly vendor empanelment & RFPs',
+      cycleLabel: '/3 mo',
+      tags: popular ? ['Most Popular', 'Direct RFP'] : ['Growth Plan', 'Direct RFP'],
+    };
+  }
+
+  const months = Math.max(1, Math.round(days / 30));
+  return {
+    image: '/images/rva_plan_semiannual.jpg',
+    badge: `${days} Days · Enterprise Track`,
+    subtitle: 'Long-term procurement & agency retainers',
+    cycleLabel: `/${months} mo`,
+    tags: ['Best Value', 'AutoPay'],
+  };
+}
+
 function PlanCard({
   plan,
   popular,
@@ -1117,87 +1152,230 @@ function PlanCard({
   disabled: boolean;
   onChoose: () => void;
 }) {
-  const tags = popular ? ['Most Popular', 'AutoPay'] : ['Instant Access', 'AutoPay'];
+  const { formatPrice } = useCurrency();
+  const [mobileFlipped, setMobileFlipped] = useState(false);
+  const meta = getRvaPlanMeta(plan, popular);
+  const fallbackDesc =
+    'Full access to Recruitment Vendor Access opportunities, direct contacts & RFP details.';
+  const description = plan.description || fallbackDesc;
 
   return (
-    <div className="uiverse-parent h-[242px] sm:h-[248px] w-full">
-      <div
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-disabled={disabled}
+    <div
+      className={`group relative flex h-full min-h-[340px] flex-col justify-between overflow-hidden rounded-[20px] bg-white transition-all duration-300 ease-out active:scale-[0.985] [@media(hover:hover)]:lg:active:scale-100 [@media(hover:hover)]:lg:hover:-translate-y-1.5 dark:bg-[#0C1E38] ${
+        popular
+          ? 'border-2 border-[#D6952F] shadow-[0_16px_36px_-12px_rgba(214,149,47,0.35)] ring-2 ring-[#D6952F]/20 [@media(hover:hover)]:lg:hover:shadow-[0_20px_42px_-12px_rgba(214,149,47,0.45)]'
+          : 'border border-[#E9E5DC] dark:border-white/10 [@media(hover:hover)]:lg:hover:border-[#D6952F] [@media(hover:hover)]:lg:hover:shadow-[0_16px_36px_-12px_rgba(6,27,54,0.12)] dark:[@media(hover:hover)]:lg:hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.5)]'
+      } ${disabled ? 'opacity-65' : ''}`}
+    >
+      {/* Stretched Action Trigger (sibling of mobile flip toggle so interactive controls stay separate) */}
+      <button
+        type="button"
+        disabled={disabled}
         onClick={() => {
           if (!disabled) onChoose();
         }}
-        onKeyDown={(e) => {
-          if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault();
-            onChoose();
-          }
+        aria-label={`Choose ${plan.durationLabel} plan (${formatPrice(plan.autoPayAmount, plan.currency)} AutoPay)`}
+        className={`absolute inset-0 z-30 rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6952F] ${
+          disabled ? 'cursor-not-allowed' : 'cursor-pointer'
+        }`}
+      />
+
+      {popular && (
+        <span className="pointer-events-none absolute left-4 top-3 z-30 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#D6952F] via-[#E2A746] to-[#B37E28] px-3 py-1 text-[10px] font-extrabold text-white shadow-md uppercase tracking-wider ring-2 ring-white/80 dark:ring-[#0C1E38]">
+          Most Popular
+        </span>
+      )}
+
+      {/* Mobile Tap-to-Flip Toggle Pill (sits above card trigger at z-40; hidden on hover-capable lg+ screens) */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setMobileFlipped((prev) => !prev);
         }}
-        aria-label={`Choose ${plan.durationLabel} plan`}
-        className={`uiverse-card block w-full text-left ${
-          disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+        aria-pressed={mobileFlipped}
+        aria-label={mobileFlipped ? 'Show plan overview' : 'Show plan pricing'}
+        className="[@media(hover:hover)]:lg:hidden absolute right-3 top-3 z-40 inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#061B36]/85 px-2.5 py-1 text-[10px] font-bold text-[#F0C27B] backdrop-blur-md shadow-sm cursor-pointer active:scale-95 transition-transform"
+      >
+        <span>{mobileFlipped ? '← Details' : 'View Pricing'}</span>
+      </button>
+
+      {/* Resting Front Card Content (fades out on hover or mobile flip) */}
+      <div
+        className={`transition-opacity duration-300 [@media(hover:hover)]:lg:group-hover:opacity-0 ${
+          mobileFlipped ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
-        {/* Layered concentric circles logo in top right (matching Home page plan card) */}
-        <div className="uiverse-logo" aria-hidden="true">
-          <span className="circle circle1" />
-          <span className="circle circle2" />
-          <span className="circle circle3" />
-          <span className="circle circle4" />
-          <span className="circle circle5">
-            <span className="svg-glyph">
-              <BriefcaseIcon className="h-5 w-5 text-[#F0C27B]" />
+        {/* Tailored Plan Cover Image */}
+        <div className="relative h-36 w-full overflow-hidden bg-[#061B36]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={meta.image}
+            alt={plan.durationLabel}
+            className="h-full w-full object-cover transition-transform duration-500 ease-out [@media(hover:hover)]:lg:group-hover:scale-105"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#061B36]/85 via-[#061B36]/25 to-transparent"
+          />
+          <div className="absolute inset-x-4 bottom-3 flex items-center justify-between gap-2">
+            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#F0C27B] drop-shadow-sm">
+              {meta.badge}
             </span>
-          </span>
-        </div>
-
-        {/* Organic curved glass backdrop */}
-        <div className="uiverse-glass" aria-hidden="true" />
-
-        {/* Card Content */}
-        <div className="uiverse-content">
-          <h3 className="title">{plan.durationLabel}</h3>
-          <p className="text">
-            {plan.description ||
-              'Full access to Recruitment Vendor Access opportunities, direct contacts & RFP details.'}
-          </p>
-
-          {/* Pricing metric row */}
-          <div className="uiverse-price-pill">
-            <span className="text-base sm:text-lg font-extrabold text-[#061B36] dark:text-white">
-              {formatMoney(plan.autoPayAmount, plan.currency)}
-            </span>
-            <span className="mx-1 text-slate-300 dark:text-slate-600">·</span>
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200 backdrop-blur-sm">
               AutoPay
             </span>
           </div>
         </div>
 
-        {/* Bottom bar with tags on left and Buy Now CTA on right */}
-        <div className="uiverse-bottom">
-          <div className="tags-container">
-            {tags.map((tag) => (
-              <span key={tag} className="tag">
+        {/* Front Card Body */}
+        <div className="relative p-5 pb-0">
+          <div className="flex items-start gap-3.5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#061B36] text-[#F0C27B] border border-[#F0C27B]/30 shadow-sm transition-all duration-300 [@media(hover:hover)]:lg:group-hover:scale-105 [@media(hover:hover)]:lg:group-hover:border-[#D6952F] [@media(hover:hover)]:lg:group-hover:text-white">
+              <BriefcaseIcon className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-['Poppins',system-ui,sans-serif] text-[1.1rem] font-bold leading-snug text-[#061B36] transition-colors [@media(hover:hover)]:lg:group-hover:text-[#D6952F] dark:text-white">
+                {plan.durationLabel}
+              </h3>
+              <p className="mt-0.5 text-xs text-content-faint">{meta.subtitle}</p>
+            </div>
+          </div>
+
+          <p className="mt-3 line-clamp-2 text-[0.84rem] leading-[1.55] text-[#5B6479] dark:text-[#AEB9D6]">
+            {description}
+          </p>
+
+          <div className="mt-3.5 flex flex-wrap gap-1.5">
+            {meta.tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md bg-[#061B36]/5 px-2 py-0.5 text-[10px] font-semibold text-content-muted dark:bg-white/5 dark:text-[#AEB9D6]"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Resting Footer Action Row */}
+      <div
+        className={`relative mx-5 mb-5 mt-5 flex items-center justify-between gap-3 border-t border-[#F0ECE1] pt-3.5 transition-opacity duration-300 [@media(hover:hover)]:lg:group-hover:opacity-0 dark:border-white/10 ${
+          mobileFlipped ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-lg font-extrabold text-[#061B36] dark:text-white">
+            {formatPrice(plan.autoPayAmount, plan.currency)}
+          </span>
+          <span className="text-xs font-medium text-[#7A8A9E] dark:text-[#8D9CB0]">
+            {meta.cycleLabel}
+          </span>
+        </div>
+        <span
+          aria-hidden="true"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#061B36] text-[#F0C27B] border border-[#F0C27B]/30 transition-all duration-200 [@media(hover:hover)]:lg:group-hover:bg-[#D6952F] [@media(hover:hover)]:lg:group-hover:text-[#061B36] [@media(hover:hover)]:lg:group-hover:border-[#D6952F] [@media(hover:hover)]:lg:group-hover:translate-x-1"
+        >
+          <svg
+            className="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={2.2}
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+          </svg>
+        </span>
+      </div>
+
+      {/* Hover / Mobile-Flip State: Flipped Background Image + Pricing Overlay */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 z-10 overflow-hidden transition-opacity duration-300 ease-out [@media(hover:hover)]:lg:group-hover:opacity-100 ${
+          mobileFlipped ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={meta.image}
+          alt=""
+          className={`h-full w-full object-cover transition-transform duration-700 ease-out [@media(hover:hover)]:lg:group-hover:[transform:rotateY(180deg)_scale(1.06)] ${
+            mobileFlipped
+              ? '[transform:rotateY(180deg)_scale(1.06)]'
+              : '[transform:rotateY(0deg)_scale(1)]'
+          }`}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#061B36]/95 via-[#061B36]/85 to-[#061B36]/75" />
+      </div>
+
+      <div
+        className={`pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-5 text-white transition-all duration-300 ease-out [@media(hover:hover)]:lg:group-hover:opacity-100 ${
+          mobileFlipped ? 'opacity-100' : 'opacity-0'
+        } ${popular ? 'pt-12' : 'pt-12 [@media(hover:hover)]:lg:pt-5'}`}
+      >
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F0C27B]">
+                {meta.badge}
+              </span>
+              <h3 className="mt-0.5 font-['Poppins',system-ui,sans-serif] text-[1.12rem] font-bold leading-snug text-white">
+                {plan.durationLabel}
+              </h3>
+            </div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#F0C27B] border border-[#F0C27B]/40 backdrop-blur-sm">
+              <BriefcaseIcon className="h-4 w-4" />
+            </span>
+          </div>
+
+          <p className="mt-2 line-clamp-2 text-[0.8rem] leading-relaxed text-slate-200">
+            {description}
+          </p>
+
+          <div className="mt-4 rounded-2xl border border-white/15 bg-[#061B36]/70 p-3.5 backdrop-blur-md">
+            <div className="flex flex-wrap items-baseline gap-1.5">
+              <span className="text-2xl font-extrabold leading-none text-white">
+                {formatPrice(plan.autoPayAmount, plan.currency)}
+              </span>
+              <span className="text-xs font-semibold text-slate-300">{meta.cycleLabel}</span>
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-[#D6952F]/50 bg-[#D6952F]/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#F0C27B]">
+                AutoPay Active
+              </span>
+              <span className="text-xs font-semibold text-emerald-400">
+                Full Vendor Portal
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-3">
+          <div className="flex flex-wrap gap-1.5">
+            {meta.tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm"
+              >
                 {tag}
               </span>
             ))}
           </div>
 
-          <div className="view-more">
-            <span className="view-more-button">{loading ? 'Starting…' : 'Buy Now'}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F] px-3.5 py-1.5 text-xs font-bold text-[#061B36] shadow-sm">
+            <span>{loading ? 'Starting…' : 'Buy Now'}</span>
             <svg
-              className="svg"
-              xmlns="http://www.w3.org/2000/svg"
+              className="h-3.5 w-3.5"
+              fill="none"
               viewBox="0 0 24 24"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+              strokeWidth={2.3}
+              stroke="currentColor"
             >
-              <path d="M9 5l7 7-7 7" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
             </svg>
-          </div>
+          </span>
         </div>
       </div>
     </div>

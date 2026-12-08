@@ -21,6 +21,7 @@ import { formatMoney } from '@/lib/format';
 import { getCouponErrorMessage, getErrorMessage } from '@/lib/errors';
 import { canGoBackInApp, goBackInApp, useCanGoBack } from '@/lib/navigation';
 import { useAuth } from '@/lib/auth';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 
 /**
  * Razorpay checkout. The payment order is created server-side by
@@ -656,6 +657,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
   };
 
   const { user, refreshAccess } = useAuth();
+  const { currency: displayCurrency, formatPrice: formatDisplayPrice } = useCurrency();
   const [session, setSession] = useState<PaymentSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -1418,6 +1420,70 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
               })}
             </div>
           </div>
+
+          {/* SECTION 4 — MEMBER RATE PROTECTION PROMOTIONAL CARD */}
+          <div className="relative overflow-hidden rounded-3xl border border-[#D6952F]/45 bg-gradient-to-br from-[#061B36] via-[#0B2344] to-[#0E2E58] p-6 sm:p-7 text-white shadow-lg">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#D6952F]/20 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-10 left-10 h-28 w-28 rounded-full bg-emerald-500/10 blur-2xl"
+            />
+
+            <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F0C27B]/40 bg-[#D6952F]/20 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[#F0C27B]">
+                    <LockClosedIcon className="h-3 w-3" />
+                    <span>Rate Shield Active</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-300 ring-1 ring-emerald-400/25">
+                    <SparklesIcon className="h-3 w-3" />
+                    <span>Subscriber Benefit</span>
+                  </span>
+                </div>
+
+                <h3 className="mt-2.5 text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                  Complete This Order to Lock Your Plan Rate
+                </h3>
+                <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-[#C9D3EA]">
+                  Once your subscription activates, today&apos;s pricing is grandfathered onto your
+                  account—shielding you from upcoming platform fee increases on future continuations.
+                </p>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {[
+                    'Protected from future price hikes',
+                    'Rate stamped on activation',
+                    'Zero hidden renewal markups',
+                  ].map((perk) => (
+                    <span
+                      key={perk}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-200 backdrop-blur-xs"
+                    >
+                      <CheckIcon className="h-3 w-3 shrink-0 text-[#F0C27B]" />
+                      <span>{perk}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="shrink-0 rounded-2xl border border-[#F0C27B]/35 bg-[#06152B]/75 px-4 py-3.5 text-left sm:min-w-[168px] sm:text-right backdrop-blur-md">
+                <div className="flex items-center sm:justify-end gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[#F0C27B]">
+                  <ShieldIcon className="h-3.5 w-3.5" />
+                  <span>Your Locked Rate</span>
+                </div>
+                <p className="mt-1 text-2xl font-extrabold tracking-tight text-white tabular-nums">
+                  {formatDisplayPrice(finalAmount, currency)}
+                </p>
+                <p className="mt-0.5 text-[11px] font-medium text-emerald-300">
+                  Secured upon payment
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* RIGHT STICKY COLUMN — MODERN ORDER SUMMARY & PAY CARD */}
@@ -1445,7 +1511,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                 <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-400/30">
                   <SparklesIcon className="h-3.5 w-3.5" />
                   <span>
-                    You save {formatMoney(discountAmount, currency)} ({savingsPct}% off) on this
+                    You save {formatDisplayPrice(discountAmount, currency)} ({savingsPct}% off) on this
                     order
                   </span>
                 </div>
@@ -1486,7 +1552,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                         : 'text-[#061B36] dark:text-white'
                     }`}
                   >
-                    {formatMoney(originalAmount, currency)}
+                    {formatDisplayPrice(originalAmount, currency)}
                   </dd>
                 </div>
 
@@ -1498,7 +1564,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                         : `Bundle Savings (${savingsPct}%)`}
                     </dt>
                     <dd className="font-bold text-emerald-700 dark:text-emerald-400">
-                      −{formatMoney(discountAmount, currency)}
+                      −{formatDisplayPrice(discountAmount, currency)}
                     </dd>
                   </div>
                 )}
@@ -1536,7 +1602,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                         </span>
                       </span>
                       <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
-                        −{formatMoney(coupon.discountAmount, currency)}
+                        −{formatDisplayPrice(coupon.discountAmount, currency)}
                       </span>
                     </div>
                   ) : (
@@ -1598,7 +1664,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                             const label =
                               available.discountType === 'PERCENTAGE'
                                 ? `${available.discountValue}% off`
-                                : `${formatMoney(available.discountValue, currency)} off`;
+                                : `${formatDisplayPrice(available.discountValue, currency)} off`;
                             return (
                               <button
                                 key={available.id}
@@ -1620,7 +1686,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                                   </span>
                                 </span>
                                 <span className="shrink-0 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                                  {isApplied ? 'Applied' : `Save ${formatMoney(save, currency)}`}
+                                  {isApplied ? 'Applied' : `Save ${formatDisplayPrice(save, currency)}`}
                                 </span>
                               </button>
                             );
@@ -1649,9 +1715,16 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                       {session.recurring ? 'AutoPay Mandate' : 'One-time · Inclusive of all taxes'}
                     </span>
                   </div>
-                  <span className="text-3xl font-extrabold tracking-tight text-[#D6952F] dark:text-[#F0C27B]">
-                    {formatMoney(finalAmount, currency)}
-                  </span>
+                  <div className="text-right">
+                    <span className="block text-3xl font-extrabold tracking-tight text-[#D6952F] dark:text-[#F0C27B]">
+                      {formatDisplayPrice(finalAmount, currency)}
+                    </span>
+                    {displayCurrency !== currency && (
+                      <span className="mt-0.5 block text-[11px] font-semibold text-[#5B6479] dark:text-slate-400">
+                        Billed in {currency} ({formatMoney(finalAmount, currency)}) via Razorpay
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1685,7 +1758,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                     <span className="flex items-center justify-center gap-2">
                       <LockClosedIcon className="h-4 w-4 text-white/95" />
                       <span>
-                        Pay {formatMoney(finalAmount, currency)} {activeMethod.ctaHint}
+                        Pay {formatDisplayPrice(finalAmount, currency)} {activeMethod.ctaHint}
                       </span>
                       <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                     </span>
@@ -1760,7 +1833,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-lg font-extrabold text-emerald-700 dark:text-emerald-400">
-                      {formatMoney(finalAmount, currency)}
+                      {formatDisplayPrice(finalAmount, currency)}
                     </p>
                     <p className="text-[11px] font-mono text-[#7E889E] dark:text-slate-400">
                       {session.orderId ?? session.paymentId.slice(0, 10)}
@@ -1842,7 +1915,7 @@ function GatewaySession({ paymentId, returnTo }: { paymentId: string; returnTo: 
                     </p>
                   </div>
                   <p className="shrink-0 text-base font-extrabold text-[#061B36] dark:text-[#F0C27B]">
-                    {formatMoney(finalAmount, currency)}
+                    {formatDisplayPrice(finalAmount, currency)}
                   </p>
                 </div>
               </div>

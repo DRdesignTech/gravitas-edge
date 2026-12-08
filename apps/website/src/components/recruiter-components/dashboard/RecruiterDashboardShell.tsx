@@ -22,6 +22,7 @@ import {
 } from 'react-icons/hi2';
 import { useAuth } from '@/lib/auth';
 import { BRAND_LOGO_SRC } from '@/lib/brand';
+import HeaderCurrencyControl from '@/components/currency/HeaderCurrencyControl';
 import { useRecruiterDashboard } from './recruiter-dashboard-context';
 
 function getInitials(name?: string | null, email?: string | null): string {
@@ -363,6 +364,7 @@ export function RecruiterDashboardShell({ children }: { children: React.ReactNod
 
               {/* Right Utilities + Mobile Menu Trigger */}
               <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                <HeaderCurrencyControl compact />
                 <Link
                   href="/recruiter/dashboard/post-job"
                   title="Post a New Job"

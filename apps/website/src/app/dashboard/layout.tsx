@@ -26,6 +26,7 @@ import {
   HiXMark,
 } from 'react-icons/hi2';
 import AuthGuard from '@/components/layout/AuthGuard';
+import HeaderCurrencyControl from '@/components/currency/HeaderCurrencyControl';
 import { useAuth } from '@/lib/auth';
 import { BRAND_LOGO_SRC } from '@/lib/brand';
 import { fetchMyActiveSubscriptions, fetchMyProfile } from '@/lib/services';
@@ -444,6 +445,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
               {/* Right Utilities + Rightmost Mobile Sidebar Trigger */}
               <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                <HeaderCurrencyControl compact />
                 <Link
                   href="/dashboard/saved-jobs"
                   title="Saved Jobs"

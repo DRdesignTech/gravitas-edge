@@ -297,6 +297,12 @@ export default function Footer() {
             </Link>
             <Link
               className="block text-[#AEB9D6] hover:text-white my-1.5 text-left text-[0.88rem] leading-[1.55] transition-colors"
+              href="/courses"
+            >
+              Courses
+            </Link>
+            <Link
+              className="block text-[#AEB9D6] hover:text-white my-1.5 text-left text-[0.88rem] leading-[1.55] transition-colors"
               href="/faq"
             >
               FAQ

@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/format';
 import { getCouponErrorMessage, getErrorMessage } from '@/lib/errors';
 import { canGoBackInApp, goBackInApp, useCanGoBack } from '@/lib/navigation';
 import Breadcrumbs from '@/components/layout/Breadcrumbs';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import {
   failRvaPayment,
   fetchAvailableRvaCoupons,
@@ -118,6 +119,7 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
   const router = useRouter();
   const hasPrevPage = useCanGoBack();
   const { refreshAccess } = useAuth();
+  const { currency: displayCurrency, formatPrice: formatDisplayPrice } = useCurrency();
   const [session, setSession] = useState<RvaPaymentSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -461,11 +463,11 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-xl font-extrabold tracking-tight text-content">
-                    {formatMoney(session.finalAmount, currency)}
+                    {formatDisplayPrice(session.finalAmount, currency)}
                   </p>
                   {session.discountAmount > 0 && (
                     <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                      Saved {formatMoney(session.discountAmount, currency)}
+                      Saved {formatDisplayPrice(session.discountAmount, currency)}
                       {session.couponCode ? ` · ${session.couponCode}` : ''}
                     </p>
                   )}
@@ -598,7 +600,7 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
             <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
               <dt className="text-content-muted">Subtotal</dt>
               <dd className="text-right font-semibold text-content">
-                {formatMoney(originalAmount, currency)}
+                {formatDisplayPrice(originalAmount, currency)}
               </dd>
             </div>
           </dl>
@@ -630,7 +632,7 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
                     </span>
                   </span>
                   <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                    −{formatMoney(coupon.discountAmount, currency)}
+                    −{formatDisplayPrice(coupon.discountAmount, currency)}
                   </span>
                 </div>
               ) : (
@@ -691,7 +693,7 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
                         const label =
                           available.discountType === 'PERCENTAGE'
                             ? `${available.discountValue}% off`
-                            : `${formatMoney(available.discountValue, currency)} off`;
+                            : `${formatDisplayPrice(available.discountValue, currency)} off`;
                         return (
                           <button
                             key={available.id}
@@ -719,7 +721,7 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
                                   : 'text-brand-600 dark:text-brand-400'
                               }`}
                             >
-                              {isApplied ? 'Applied' : `Save ${formatMoney(save, currency)}`}
+                              {isApplied ? 'Applied' : `Save ${formatDisplayPrice(save, currency)}`}
                             </span>
                           </button>
                         );
@@ -745,21 +747,28 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
                   Coupon {coupon?.code ?? session.couponCode ?? ''}
                 </span>
                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                  −{formatMoney(discountAmount, currency)}
+                  −{formatDisplayPrice(discountAmount, currency)}
                 </span>
               </div>
             )}
             <div className="flex items-center justify-between gap-3">
               <span className="font-semibold text-content">Total due today</span>
-              <span className="text-right text-2xl font-extrabold tracking-tight text-content">
-                {formatMoney(finalAmount, currency)}
-              </span>
+              <div className="text-right">
+                <span className="block text-2xl font-extrabold tracking-tight text-content">
+                  {formatDisplayPrice(finalAmount, currency)}
+                </span>
+                {displayCurrency !== currency && (
+                  <span className="mt-0.5 block text-[11px] font-medium text-content-muted">
+                    Billed in {currency} ({formatMoney(finalAmount, currency)}) via Razorpay
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
           {recurring && (
             <p className="mt-4 text-sm text-content-muted">
-              AutoPay renews at {formatMoney(finalAmount, currency)} every{' '}
+              AutoPay renews at {formatDisplayPrice(finalAmount, currency)} every{' '}
               {session.durationDays === 30
                 ? 'month'
                 : `${Number(session.durationDays) / 30} months`}{' '}
@@ -774,7 +783,7 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
           >
             {phase === 'processing'
               ? 'Opening Razorpay…'
-              : `${recurring ? 'Set up AutoPay ·' : 'Pay'} ${formatMoney(finalAmount, currency)}`}
+              : `${recurring ? 'Set up AutoPay ·' : 'Pay'} ${formatDisplayPrice(finalAmount, currency)}`}
           </Button>
           <button
             type="button"

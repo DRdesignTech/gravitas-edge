@@ -1,6 +1,10 @@
+'use client';
+
 import React from 'react';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 
 export default function ReferralWalletGraphic() {
+  const { currency, formatPrice } = useCurrency();
   return (
     <div className="relative mx-auto w-full max-w-md">
       {/* Outer Glow Effects */}
@@ -56,9 +60,9 @@ export default function ReferralWalletGraphic() {
           <p className="text-xs font-medium text-[#AEB9D6]">Available Wallet Balance</p>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-              ₹8,450.00
+              {formatPrice(8450, 'INR')}
             </span>
-            <span className="text-xs font-semibold text-[#D6952F]">INR</span>
+            <span className="text-xs font-semibold text-[#D6952F]">{currency}</span>
           </div>
         </div>
 
@@ -66,7 +70,7 @@ export default function ReferralWalletGraphic() {
         <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-xs">
           <div className="flex items-center justify-between text-xs">
             <span className="text-[#AEB9D6]">Latest Credit (Tier 3 · 20%)</span>
-            <span className="font-bold text-emerald-400">+₹1,199.80</span>
+            <span className="font-bold text-emerald-400">+{formatPrice(1199.8, 'INR')}</span>
           </div>
           <p className="mt-1 text-[11px] text-[#8C9AC0] truncate">
             Executive Premier Vault Referral · Credited
@@ -77,7 +81,7 @@ export default function ReferralWalletGraphic() {
         <div className="mt-6 border-t border-white/10 pt-4">
           <div className="flex items-center justify-between text-xs font-medium mb-1.5">
             <span className="text-[#AEB9D6]">Redemption Threshold</span>
-            <span className="font-bold text-white">₹1,000 (Ready to Withdraw)</span>
+            <span className="font-bold text-white">{formatPrice(1000, 'INR')} (Ready to Withdraw)</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
             <div className="h-full w-full bg-gradient-to-r from-emerald-500 to-[#D6952F] rounded-full" />

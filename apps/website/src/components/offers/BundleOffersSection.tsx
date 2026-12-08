@@ -16,7 +16,7 @@ import {
   HiXMark,
 } from 'react-icons/hi2';
 import { BundleOfferRecord, PricingGroup } from '@/lib/types';
-import { formatMoney } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { getErrorMessage } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
 import { purchaseBundleOffer } from '@/lib/services';
@@ -43,6 +43,7 @@ export default function BundleOffersSection({
   const router = useRouter();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { formatPrice } = useCurrency();
   const [activeTab, setActiveTab] = useState<OfferTab>('all');
   const [selectedPickOfferId, setSelectedPickOfferId] = useState<string>('');
   const [customVaultIds, setCustomVaultIds] = useState<string[]>([]);
@@ -341,7 +342,7 @@ export default function BundleOffersSection({
                             : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                         }`}
                       >
-                        Save {formatMoney(offer.savings, offer.currency)} ({offer.savingsPercentage}%)
+                        Save {formatPrice(offer.savings, offer.currency)} ({offer.savingsPercentage}%)
                       </span>
                     )}
                   </div>
@@ -396,7 +397,7 @@ export default function BundleOffersSection({
                                 isDarkHighlight ? 'text-slate-300' : 'text-[#5B6479] dark:text-slate-300'
                               }`}
                             >
-                              {formatMoney(vi.unitPrice, vi.currency)}
+                              {formatPrice(vi.unitPrice, vi.currency)}
                             </span>
                           </div>
                           {idx < offer.vaultItems.length - 1 && (
@@ -429,7 +430,7 @@ export default function BundleOffersSection({
                               isDarkHighlight ? 'text-slate-400' : 'text-[#8A95A5]'
                             }`}
                           >
-                            {formatMoney(offer.individualTotal, offer.currency)}
+                            {formatPrice(offer.individualTotal, offer.currency)}
                           </span>
                         )}
                         <span
@@ -437,7 +438,7 @@ export default function BundleOffersSection({
                             isDarkHighlight ? 'text-[#F0C27B]' : 'text-[#061B36] dark:text-[#F0C27B]'
                           }`}
                         >
-                          {formatMoney(offer.finalPrice, offer.currency)}
+                          {formatPrice(offer.finalPrice, offer.currency)}
                         </span>
                       </div>
                     </div>
@@ -475,10 +476,10 @@ export default function BundleOffersSection({
                 const isActivePick = activePickNOffer?.id === po.id;
                 const priceTag =
                   po.pricingMode === 'FIXED_PRICE'
-                    ? formatMoney(po.finalPrice, po.currency)
+                    ? formatPrice(po.finalPrice, po.currency)
                     : po.pricingMode === 'PERCENTAGE_DISCOUNT'
                       ? `${po.discountValue}% Off`
-                      : `${formatMoney(po.discountValue ?? 0, po.currency)} Off`;
+                      : `${formatPrice(po.discountValue ?? 0, po.currency)} Off`;
                 return (
                   <button
                     key={po.id}
@@ -523,9 +524,9 @@ export default function BundleOffersSection({
                   </span>
                   <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                     {activePickNOffer?.pricingMode === 'FIXED_PRICE' && customComputed
-                      ? `Flat ${formatMoney(customComputed.finalPrice, customComputed.currency)}`
+                      ? `Flat ${formatPrice(customComputed.finalPrice, customComputed.currency)}`
                       : activePickNOffer?.pricingMode === 'FIXED_DISCOUNT' && customComputed
-                        ? `Save ${formatMoney(activePickNOffer.discountValue ?? 0, customComputed.currency)} instantly`
+                        ? `Save ${formatPrice(activePickNOffer.discountValue ?? 0, customComputed.currency)} instantly`
                         : `Save ${activePickNOffer?.discountValue ?? 15}% automatically`}
                   </span>
                 </div>
@@ -635,7 +636,7 @@ export default function BundleOffersSection({
                             checked ? 'text-[#F0C27B]' : 'text-[#5B6479] dark:text-slate-400'
                           }`}
                         >
-                          {formatMoney(price, currency)}
+                          {formatPrice(price, currency)}
                         </span>
                       </button>
                     );
@@ -672,7 +673,7 @@ export default function BundleOffersSection({
                       {customVaultIds.length} Vaults Individual Sum
                     </span>
                     <span className="font-bold text-[#8A95A5] line-through">
-                      {formatMoney(customComputed.individualTotal, customComputed.currency)}
+                      {formatPrice(customComputed.individualTotal, customComputed.currency)}
                     </span>
                   </div>
                   <div className="mt-1.5 flex items-baseline justify-between">
@@ -680,7 +681,7 @@ export default function BundleOffersSection({
                       Your Bundle Price
                     </span>
                     <span className="text-2xl font-extrabold text-[#061B36] dark:text-[#F0C27B]">
-                      {formatMoney(customComputed.finalPrice, customComputed.currency)}
+                      {formatPrice(customComputed.finalPrice, customComputed.currency)}
                     </span>
                   </div>
                   <div className="mt-1 flex items-center justify-between text-xs">
@@ -688,7 +689,7 @@ export default function BundleOffersSection({
                       Total Savings
                     </span>
                     <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-extrabold text-emerald-700 dark:text-emerald-400">
-                      -{formatMoney(customComputed.savings, customComputed.currency)} ({customComputed.savingsPercentage}%)
+                      -{formatPrice(customComputed.savings, customComputed.currency)} ({customComputed.savingsPercentage}%)
                     </span>
                   </div>
                   <button
@@ -781,7 +782,7 @@ export default function BundleOffersSection({
                           <span>{vi.vaultName}</span>
                         </span>
                         <span className="text-[#5B6479] dark:text-slate-400">
-                          {formatMoney(vi.unitPrice, vi.currency)} value
+                          {formatPrice(vi.unitPrice, vi.currency)} value
                         </span>
                       </div>
                     ))}
@@ -800,7 +801,7 @@ export default function BundleOffersSection({
                   <div className="flex justify-between">
                     <span className="text-[#5B6479] dark:text-slate-400">Combined Regular Price</span>
                     <span className="line-through text-[#8A95A5]">
-                      {formatMoney(checkoutOffer.individualTotal, checkoutOffer.currency)}
+                      {formatPrice(checkoutOffer.individualTotal, checkoutOffer.currency)}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -808,13 +809,13 @@ export default function BundleOffersSection({
                       Bundle Discount
                     </span>
                     <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                      -{formatMoney(checkoutOffer.savings, checkoutOffer.currency)} ({checkoutOffer.savingsPercentage}%)
+                      -{formatPrice(checkoutOffer.savings, checkoutOffer.currency)} ({checkoutOffer.savingsPercentage}%)
                     </span>
                   </div>
                   <div className="flex justify-between border-t border-[#E9E5DC] pt-2 text-sm dark:border-[#1E3557]">
                     <span className="font-extrabold">Total Payable</span>
                     <span className="text-lg font-extrabold text-[#D6952F] dark:text-[#F0C27B]">
-                      {formatMoney(checkoutOffer.finalPrice, checkoutOffer.currency)}
+                      {formatPrice(checkoutOffer.finalPrice, checkoutOffer.currency)}
                     </span>
                   </div>
                 </div>

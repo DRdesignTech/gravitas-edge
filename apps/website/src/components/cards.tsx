@@ -14,11 +14,11 @@ import {
 import {
   titleCase,
   formatDate,
-  formatMoney,
   displayExperience,
   hasExperience,
   isMeaningful,
 } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { OPPORTUNITY_FIELD_LABELS, extractEmail } from '@job-portal/shared';
 import { useAuth } from '@/lib/auth';
 import { LockNotice } from '@/components/LockNotice';
@@ -734,6 +734,7 @@ export function VaultCard({
   const pricingTags = getVaultPricingTags(v.name);
   const hasHoverPricing = Boolean(pricingGroup);
   const [mobileFlipped, setMobileFlipped] = useState(false);
+  const { formatPrice } = useCurrency();
 
   return (
     <div
@@ -909,11 +910,11 @@ export function VaultCard({
                     </span>
                     {priceSummary.regularMonthly > priceSummary.discountedMonthly && (
                       <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-sm font-bold text-slate-300 line-through decoration-[#F0C27B] decoration-2">
-                        {formatMoney(priceSummary.regularMonthly, currency)}
+                        {formatPrice(priceSummary.regularMonthly, currency)}
                       </span>
                     )}
                     <span className="text-xl font-extrabold leading-none text-white">
-                      {formatMoney(priceSummary.discountedMonthly, currency)}
+                      {formatPrice(priceSummary.discountedMonthly, currency)}
                     </span>
                     <span className="text-xs font-semibold text-slate-300">/mo</span>
                   </div>

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { BRAND_LOGO_SRC } from '@/lib/brand';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import ThemeToggle from '@/components/theme/ThemeToggle';
+import HeaderCurrencyControl from '@/components/currency/HeaderCurrencyControl';
 import {
   HiArrowRight,
   HiArrowTopRightOnSquare,
@@ -221,7 +222,7 @@ export default function RecruiterHeader() {
 
           {/* Right Zone: Sales Desk, Jobseeker Switch, Theme Toggle & Employer CTAs */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-
+            <HeaderCurrencyControl />
             <ThemeToggle />
 
             {/* Switch back to Candidate / Jobseeker Portal (Naukri pattern) */}

@@ -137,7 +137,7 @@ export function VendorServicesSection() {
   return (
     <section
       id="vendor-services"
-      className="relative bg-surface py-16 sm:py-24 border-t border-line overflow-hidden"
+      className="relative bg-surface py-6 sm:py-7 border-t border-line overflow-hidden"
     >
       {/* Subtle decorative background glow */}
       <div
@@ -146,7 +146,7 @@ export function VendorServicesSection() {
       />
 
       <div className="relative mx-auto max-w-[1320px] px-5">
-        <ScrollReveal className="mx-auto max-w-2xl text-center mb-10 sm:mb-16">
+        <ScrollReveal className="mx-auto max-w-2xl text-center mb-6 sm:mb-7">
           <Eyebrow>VENDOR SOLUTIONS</Eyebrow>
           <h2 className="mt-3 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">
             Recruitment Vendor &amp; Staffing Services
@@ -321,9 +321,9 @@ function ComparisonCard3D({
 
 export function VendorComparisonSection() {
   return (
-    <section className="relative bg-surface py-10 sm:py-24 border-t border-line">
+    <section className="relative bg-surface py-6 sm:py-7 border-t border-line">
       <div className="mx-auto max-w-[1320px] px-4 sm:px-5">
-        <ScrollReveal className="mx-auto max-w-2xl text-center mb-6 sm:mb-12">
+        <ScrollReveal className="mx-auto max-w-2xl text-center mb-5 sm:mb-7">
           <Eyebrow>AGENCY ADVANTAGE</Eyebrow>
           <h2 className="mt-2 sm:mt-3 font-serif-heading text-2xl font-bold leading-tight text-content sm:text-4xl">
             Why Staffing Agencies Choose Gravitas Edge
@@ -741,10 +741,10 @@ export function VendorEnquirySection() {
   return (
     <section
       id="vendor-enquiry"
-      className="relative bg-surface-muted py-10 sm:py-24 border-t border-line scroll-mt-16"
+      className="relative bg-surface-muted py-6 sm:py-7 border-t border-line scroll-mt-16"
     >
       <div className="mx-auto max-w-[1320px] px-4 sm:px-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
           {/* Left Column: Header Text (+ Desktop-only Partnership Highlights & SLA Strip) */}
           <div className="lg:col-span-5 lg:sticky lg:top-24 text-center lg:text-left">
             <ScrollReveal direction="left">

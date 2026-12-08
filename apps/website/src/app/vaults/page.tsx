@@ -6,7 +6,7 @@ import { fetchVaults, fetchPublicPricing } from '@/lib/services';
 import { PricingGroup, Vault } from '@/lib/types';
 import { Card, Skeleton, EmptyState, ErrorState } from '@/components/ui';
 import { VaultIcon } from '@/components/cards';
-import { formatMoney } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { getErrorMessage } from '@/lib/errors';
 import ResumeUploadCard from '@/components/marketing/ResumeUploadCard';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
@@ -80,6 +80,7 @@ function getVaultIcon(name: string): React.ReactNode {
 type VaultFilterCategory = 'ALL' | 'INDIA' | 'GLOBAL' | 'EXECUTIVE';
 
 export default function VaultsPage() {
+  const { formatPrice } = useCurrency();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [pricing, setPricing] = useState<PricingGroup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -482,17 +483,17 @@ export default function VaultsPage() {
                               <div className="mt-2.5 flex items-baseline justify-between gap-3">
                                 <div className="flex items-baseline gap-2">
                                   <span className="text-xl font-extrabold tracking-tight text-[#061B36] dark:text-white">
-                                    {formatMoney(p.discountedPrice ?? p.price, p.currency)}
+                                    {formatPrice(p.discountedPrice ?? p.price, p.currency)}
                                   </span>
                                   {p.regularPrice && p.regularPrice !== (p.discountedPrice ?? p.price) && (
                                     <span className="text-xs text-[#8A95A5] dark:text-slate-400 line-through">
-                                      {formatMoney(p.regularPrice, p.currency)}
+                                      {formatPrice(p.regularPrice, p.currency)}
                                     </span>
                                   )}
                                 </div>
                                 {(p.discountPercentage ?? 0) > 0 && p.regularPrice && (
                                   <span className="shrink-0 text-xs font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                                    Save {formatMoney(p.regularPrice - (p.discountedPrice ?? p.price), p.currency)}
+                                    Save {formatPrice(p.regularPrice - (p.discountedPrice ?? p.price), p.currency)}
                                   </span>
                                 )}
                               </div>

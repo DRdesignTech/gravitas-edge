@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchVaults, fetchPublicPricing, fetchPublicOffers, purchasePlan } from '@/lib/services';
 import { BundleOfferRecord, PricingGroup, PricingPlan, Vault } from '@/lib/types';
 import { Card, ErrorState, Skeleton, useToast } from '@/components/ui';
-import { formatMoney } from '@/lib/format';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { getErrorMessage } from '@/lib/errors';
 import { canGoBackInApp, useCanGoBack } from '@/lib/navigation';
 import { useAuth } from '@/lib/auth';
@@ -63,6 +63,7 @@ export default function VaultDetailPage() {
   const hasPrevPage = useCanGoBack();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { formatPrice } = useCurrency();
 
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [pricing, setPricing] = useState<PricingGroup[]>([]);
@@ -359,11 +360,11 @@ export default function VaultDetailPage() {
                       <>
                         <SummaryRow
                           label="Regular price"
-                          value={formatMoney(selectedPlan.regularPrice, selectedPlan.currency)}
+                          value={formatPrice(selectedPlan.regularPrice, selectedPlan.currency)}
                         />
                         <SummaryRow
                           label="Discount"
-                          value={`${selectedPlan.discountPercentage}% (save ${formatMoney(
+                          value={`${selectedPlan.discountPercentage}% (save ${formatPrice(
                             (selectedPlan.regularPrice ?? 0) -
                               (selectedPlan.discountedPrice ?? selectedPlan.price),
                             selectedPlan.currency,
@@ -375,7 +376,7 @@ export default function VaultDetailPage() {
                       label="Total payable amount"
                       value={
                         <span className="text-base font-extrabold text-[#D6952F] dark:text-[#F0C27B]">
-                          {formatMoney(
+                          {formatPrice(
                             selectedPlan.discountedPrice ?? selectedPlan.price,
                             selectedPlan.currency,
                           )}
@@ -502,7 +503,7 @@ export default function VaultDetailPage() {
                                   </span>
                                   {savings > 0 && (
                                     <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                      Save {formatMoney(savings, plan.currency)}
+                                      Save {formatPrice(savings, plan.currency)}
                                     </span>
                                   )}
                                 </div>
@@ -513,11 +514,11 @@ export default function VaultDetailPage() {
                           <span className="flex shrink-0 flex-col items-end">
                             {hasDiscount && (
                               <span className="text-xs text-[#8A95A5] dark:text-slate-400 line-through">
-                                {formatMoney(plan.regularPrice, plan.currency)}
+                                {formatPrice(plan.regularPrice, plan.currency)}
                               </span>
                             )}
                             <span className="text-lg font-extrabold text-[#061B36] dark:text-white">
-                              {formatMoney(plan.discountedPrice ?? plan.price, plan.currency)}
+                              {formatPrice(plan.discountedPrice ?? plan.price, plan.currency)}
                             </span>
                           </span>
                         </button>
@@ -538,7 +539,7 @@ export default function VaultDetailPage() {
                         Total Payable ({selectedPlan.durationLabel})
                       </span>
                       <span className="text-xl font-extrabold text-[#D6952F] dark:text-[#F0C27B]">
-                        {formatMoney(
+                        {formatPrice(
                           selectedPlan.discountedPrice ?? selectedPlan.price,
                           selectedPlan.currency,
                         )}
