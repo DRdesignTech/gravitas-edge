@@ -13,6 +13,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { getErrorMessage } from '@/lib/errors';
 import { Alert, Button, Input, useToast } from '@/components/ui';
+import { HiOutlineLockClosed } from 'react-icons/hi2';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx'];
@@ -308,273 +309,282 @@ export default function ResumeUploadCard({
   };
 
   return (
-    <div className="rounded-2xl sm:rounded-3xl border border-[#E9E5DC] bg-surface p-4 sm:p-6 shadow-[0_18px_40px_-24px_rgba(6,27,54,0.28)] dark:border-[#1E3557] dark:bg-surface-elevated">
-      {/* Live 3-Step Readiness Stepper */}
-      <div className="mb-4 sm:mb-5 grid grid-cols-3 gap-1 sm:gap-2 rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-1.5 sm:p-2 dark:border-[#1E3557] dark:bg-[#08172E]">
-        {[
-          { step: 1, label: '1. Drop CV' },
-          { step: 2, label: '2. Auto-Fill' },
-          { step: 3, label: '3. Match Ready' },
-        ].map((item) => {
-          const done = currentStep > item.step;
-          const active = currentStep === item.step;
-          return (
-            <div
-              key={item.step}
-              className={`truncate rounded-xl px-1.5 sm:px-2 py-1.5 text-center text-[10px] sm:text-[11px] font-bold transition-all ${
-                done
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                  : active
-                    ? 'bg-[#061B36] text-[#F0C27B] shadow-xs dark:bg-[#D6952F] dark:text-[#061B36]'
-                    : 'text-[#8C9AC0]'
-              }`}
-            >
-              {item.label}
-            </div>
-          );
-        })}
-      </div>
-      {!hydrated && (
-        <div className="space-y-3">
-          <div className="h-40 w-full rounded-2xl bg-surface-muted" />
-          <div className="h-9 w-full rounded-lg bg-surface-muted" />
-        </div>
-      )}
-
-      {hydrated && successMessage && (
-        <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-            <CheckBadge />
-            <div>
-              <p className="font-semibold text-emerald-800 dark:text-emerald-200">
-                Resume uploaded successfully.
-              </p>
-              <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-300">
-                {successMessage}
-              </p>
-            </div>
-          </div>
-          {canUseExisting && (
-            <div className="flex flex-wrap gap-2">
-              {!user && (
-                <Link href="/register">
-                  <Button type="button" size="sm" variant="primary">
-                    Create Free Account →
-                  </Button>
-                </Link>
-              )}
-              <Button type="button" size="sm" variant="outline" onClick={resetForm}>
-                <UploadIcon className="h-4 w-4" />
-                Upload another resume
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {hydrated && !successMessage && canUseExisting && !replacing && (
-        <div className="space-y-4">
-          <Alert variant="success" title={user ? '' : 'Resume uploaded ✓'}>
-            {!user && guestResume && (
-              <div className="mt-1 space-y-1">
-                <p className="text-sm font-medium text-content">
-                  {guestResume.originalName} · {formatFileSize(guestResume.fileSize)}
-                </p>
-                <p className="text-sm text-content-muted">
-                  Your resume is saved and will be available when you continue to checkout or create
-                  an account — no need to upload it again.
-                </p>
-              </div>
-            )}
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  setSuccessMessage('You’re all set — your existing resume will be used.');
-                  showToast('Using your existing resume', 'success');
-                }}
-              >
-                Use Existing Resume
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setReplacing(true);
-                  setFile(null);
-                }}
-              >
-                Replace Resume
-              </Button>
-            </div>
-          </Alert>
-        </div>
-      )}
-
-      {hydrated && !successMessage && (!canUseExisting || replacing) && (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Compact Horizontal Drag-and-Drop Bar */}
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              if (!submitting) setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              handleDroppedFile(e.dataTransfer.files?.[0]);
-            }}
-            className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border-2 border-dashed p-4 transition-all duration-200 ${
-              isDragging
-                ? 'scale-[1.01] border-[#D6952F] bg-[#FFF9EC] shadow-md dark:bg-[#13294B]'
-                : file
-                  ? 'border-emerald-500/60 bg-emerald-500/[0.06]'
-                  : 'border-[#D6952F]/40 bg-[#FAF8F5] hover:border-[#D6952F] dark:bg-[#08172E]'
-            }`}
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <span
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm ${
-                  file
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#061B36] text-[#F0C27B]'
+    <div className="flex h-full flex-col justify-between rounded-3xl border border-[#EAE1CF] bg-white p-5 sm:p-6 shadow-[0_18px_45px_-22px_rgba(6,27,54,0.16)] dark:border-[#1E3557] dark:bg-[#0D2038]">
+      <div>
+        {/* Live 3-Step Readiness Pill Tabs */}
+        <div className="mb-4 sm:mb-5 grid grid-cols-3 gap-2">
+          {[
+            { step: 1, label: '1. Drop CV' },
+            { step: 2, label: '2. Auto-Fill' },
+            { step: 3, label: '3. Match Ready' },
+          ].map((item) => {
+            const done = currentStep > item.step;
+            const active = currentStep === item.step;
+            return (
+              <div
+                key={item.step}
+                className={`truncate rounded-full px-2 sm:px-3 py-2 text-center text-[11px] sm:text-xs transition-all ${
+                  done
+                    ? 'border border-emerald-500/25 bg-emerald-500/12 font-bold text-emerald-700 dark:text-emerald-300'
+                    : active
+                      ? 'bg-[#061B36] font-bold text-white shadow-xs dark:bg-[#D6952F] dark:text-[#061B36]'
+                      : 'border border-[#EFE8D8] bg-[#FAF8F4] font-medium text-[#5B6479] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-[#8C9AC0]'
                 }`}
               >
-                <DocumentIcon className="h-6 w-6" />
-              </span>
-              <div className="min-w-0 text-left">
-                <p className="truncate text-sm font-extrabold text-[#061B36] dark:text-white">
-                  {file ? file.name : isDragging ? 'Drop your resume here…' : heading}
+                {item.label}
+              </div>
+            );
+          })}
+        </div>
+        {!hydrated && (
+          <div className="space-y-3">
+            <div className="h-40 w-full rounded-2xl bg-surface-muted" />
+            <div className="h-9 w-full rounded-lg bg-surface-muted" />
+          </div>
+        )}
+
+        {hydrated && successMessage && (
+          <div className="space-y-4">
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+              <CheckBadge />
+              <div>
+                <p className="font-semibold text-emerald-800 dark:text-emerald-200">
+                  Resume uploaded successfully.
                 </p>
-                <p className="mt-0.5 truncate text-xs text-[#5B6479] dark:text-slate-400">
-                  {file
-                    ? `${formatFileSize(file.size)} · Ready to submit`
-                    : `${ACCEPTED_LABEL} · Drag & drop or browse`}
+                <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-300">
+                  {successMessage}
                 </p>
               </div>
             </div>
+            {canUseExisting && (
+              <div className="flex flex-wrap gap-2">
+                {!user && (
+                  <Link href="/register">
+                    <Button type="button" size="sm" variant="primary">
+                      Create Free Account →
+                    </Button>
+                  </Link>
+                )}
+                <Button type="button" size="sm" variant="outline" onClick={resetForm}>
+                  <UploadIcon className="h-4 w-4" />
+                  Upload another resume
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,.doc,.docx"
-              onChange={handleFileChange}
-              disabled={submitting}
-              className="sr-only"
-              aria-label="Choose resume file (PDF, DOC, DOCX, max 5MB)"
-            />
+        {hydrated && !successMessage && canUseExisting && !replacing && (
+          <div className="space-y-4">
+            <Alert variant="success" title={user ? '' : 'Resume uploaded ✓'}>
+              {!user && guestResume && (
+                <div className="mt-1 space-y-1">
+                  <p className="text-sm font-medium text-content">
+                    {guestResume.originalName} · {formatFileSize(guestResume.fileSize)}
+                  </p>
+                  <p className="text-sm text-content-muted">
+                    Your resume is saved and will be available when you continue to checkout or
+                    create an account — no need to upload it again.
+                  </p>
+                </div>
+              )}
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setSuccessMessage('You’re all set — your existing resume will be used.');
+                    showToast('Using your existing resume', 'success');
+                  }}
+                >
+                  Use Existing Resume
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setReplacing(true);
+                    setFile(null);
+                  }}
+                >
+                  Replace Resume
+                </Button>
+              </div>
+            </Alert>
+          </div>
+        )}
+
+        {hydrated && !successMessage && (!canUseExisting || replacing) && (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Compact Horizontal Drag-and-Drop Bar */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (!submitting) setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleDroppedFile(e.dataTransfer.files?.[0]);
+              }}
+              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 rounded-2xl border border-dashed px-4 py-3.5 transition-all duration-200 ${
+                isDragging
+                  ? 'scale-[1.01] border-[#D6952F] bg-[#FFF9EC] shadow-md dark:bg-[#13294B]'
+                  : file
+                    ? 'border-emerald-500/60 bg-emerald-500/[0.06]'
+                    : 'border-[#D6C39A] bg-[#FCFBF8] hover:border-[#C8943E] dark:border-[#D6952F]/40 dark:bg-[#08172E]'
+              }`}
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <span
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full shadow-xs ${
+                    file ? 'bg-emerald-600 text-white' : 'bg-[#061B36] text-[#F0C27B]'
+                  }`}
+                >
+                  <DocumentIcon className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 text-left">
+                  <p className="truncate text-[15px] font-bold text-[#061B36] dark:text-white">
+                    {file ? file.name : isDragging ? 'Drop your resume here…' : heading}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-[#64748B] dark:text-slate-400">
+                    {file
+                      ? `${formatFileSize(file.size)} · Ready to submit`
+                      : `${ACCEPTED_LABEL} · Drag & drop or browse`}
+                  </p>
+                </div>
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,.doc,.docx"
+                onChange={handleFileChange}
+                disabled={submitting}
+                className="sr-only"
+                aria-label="Choose resume file (PDF, DOC, DOCX, max 5MB)"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={submitting}
+                className="w-full sm:w-auto inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-[#C8943E]/45 bg-white px-4 py-2 text-xs font-bold text-[#061B36] shadow-2xs transition hover:border-[#C8943E] hover:bg-[#FAF8F4] disabled:opacity-60 cursor-pointer dark:border-[#D6952F]/40 dark:bg-[#0B2243] dark:text-[#F0C27B] dark:hover:bg-[#102E57]"
+              >
+                <UploadIcon className="h-3.5 w-3.5" />
+                <span>{file ? 'Change File' : 'Browse CV'}</span>
+              </button>
+            </div>
+
+            {error && (
+              <Alert variant="error" title="Upload unsuccessful">
+                {error}
+              </Alert>
+            )}
+
+            {!user && !(replacing && guestToken) && (
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center justify-between gap-2 border-b border-[#EFE8D8] pb-2 dark:border-white/10">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#475569] dark:text-slate-400">
+                    Candidate Contact Details
+                  </span>
+                  {(extractingContact || autoFilled) && (
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      {extractingContact ? 'Extracting from CV…' : 'Auto-filled from CV ✓'}
+                    </span>
+                  )}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Input
+                    label="Full name"
+                    autoComplete="name"
+                    value={guestFullName}
+                    onChange={(e) => setGuestFullName(e.target.value)}
+                    placeholder="Alex Morgan"
+                    required
+                    disabled={submitting}
+                  />
+                  <Input
+                    label="Email"
+                    type="email"
+                    autoComplete="email"
+                    value={guestEmail}
+                    onChange={(e) => setGuestEmail(e.target.value)}
+                    placeholder="alex@company.com"
+                    required
+                    disabled={submitting}
+                  />
+                  <Input
+                    label="Phone (Optional)"
+                    type="tel"
+                    autoComplete="tel"
+                    value={guestPhone}
+                    onChange={(e) => setGuestPhone(e.target.value)}
+                    placeholder="+44 7700 900077"
+                    disabled={submitting}
+                  />
+                </div>
+              </div>
+            )}
+
+            <label className="flex cursor-pointer items-start gap-2.5 pt-0.5">
+              <input
+                type="checkbox"
+                checked={resumeConsent}
+                onChange={(e) => {
+                  setResumeConsent(e.target.checked);
+                  if (e.target.checked) setError('');
+                }}
+                required
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#D6C39A] accent-[#C8902E]"
+              />
+              <span className="text-xs leading-relaxed text-[#475569] dark:text-slate-300">
+                I have read the{' '}
+                <Link
+                  href="/candidate-resume-notice"
+                  className="font-medium text-[#B37C24] underline underline-offset-2 hover:text-[#D6952F] dark:text-[#F0C27B]"
+                >
+                  Candidate Resume &amp; Recruitment Consulting Notice
+                </Link>{' '}
+                and consent to confidential opportunity matching.
+              </span>
+            </label>
+
             <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
+              type="submit"
               disabled={submitting}
-              className="w-full sm:w-auto inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#061B36] px-4 py-2.5 text-xs font-bold text-[#F0C27B] shadow-xs transition hover:bg-[#102E57] disabled:opacity-60 cursor-pointer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#D5A345] to-[#C8902E] px-6 py-3.5 text-sm font-bold text-[#061B36] shadow-[0_10px_22px_-10px_rgba(200,144,46,0.55)] transition hover:from-[#E1B155] hover:to-[#D49A37] disabled:opacity-60 cursor-pointer"
             >
               <UploadIcon className="h-4 w-4" />
-              <span>{file ? 'Change File' : 'Browse CV'}</span>
-            </button>
-          </div>
-
-          {error && (
-            <Alert variant="error" title="Upload unsuccessful">
-              {error}
-            </Alert>
-          )}
-
-          {!user && !(replacing && guestToken) && (
-            <div className="rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5]/80 p-4 dark:border-[#1E3557] dark:bg-[#08172E]/80 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5B6479] dark:text-slate-400">
-                  Candidate Contact Details
-                </span>
-                {(extractingContact || autoFilled) && (
-                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                    {extractingContact ? 'Extracting from CV…' : 'Auto-filled from CV ✓'}
-                  </span>
-                )}
-              </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Input
-                  label="Full name"
-                  autoComplete="name"
-                  value={guestFullName}
-                  onChange={(e) => setGuestFullName(e.target.value)}
-                  placeholder="Alex Morgan"
-                  required
-                  disabled={submitting}
-                />
-                <Input
-                  label="Email"
-                  type="email"
-                  autoComplete="email"
-                  value={guestEmail}
-                  onChange={(e) => setGuestEmail(e.target.value)}
-                  placeholder="alex@company.com"
-                  required
-                  disabled={submitting}
-                />
-                <Input
-                  label="Phone (optional)"
-                  type="tel"
-                  autoComplete="tel"
-                  value={guestPhone}
-                  onChange={(e) => setGuestPhone(e.target.value)}
-                  placeholder="+44 7700 900077"
-                  disabled={submitting}
-                />
-              </div>
-            </div>
-          )}
-
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E9E5DC] bg-white px-3.5 py-3 transition-colors hover:border-[#D6952F]/50 dark:border-[#1E3557] dark:bg-[#08172E]">
-            <input
-              type="checkbox"
-              checked={resumeConsent}
-              onChange={(e) => {
-                setResumeConsent(e.target.checked);
-                if (e.target.checked) setError('');
-              }}
-              required
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[#D6952F]"
-            />
-            <span className="text-xs leading-relaxed text-[#5B6479] dark:text-slate-300">
-              I have read the{' '}
-              <Link
-                href="/candidate-resume-notice"
-                className="font-semibold text-[#9C6424] underline underline-offset-2 hover:text-[#D6952F] dark:text-[#F0C27B]"
-              >
-                Candidate Resume &amp; Recruitment Consulting Notice
-              </Link>{' '}
-              and consent to confidential opportunity matching.
-            </span>
-          </label>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#C08124] px-6 py-3.5 text-sm font-extrabold text-[#061B36] shadow-md transition hover:from-[#E3A944] hover:to-[#D6952F] disabled:opacity-60 cursor-pointer"
-          >
-            <UploadIcon className="h-4 w-4" />
-            <span>{submitting ? 'Uploading…' : replacing ? 'Replace Resume' : 'Submit Executive Profile'}</span>
-          </button>
-
-          {!user && !replacing && (
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#5B6479] dark:text-slate-400">
-              <span>Encrypted · Shared only with consent</span>
               <span>
-                Have an account?{' '}
-                <Link
-                  href="/login"
-                  className="font-bold text-[#9C6424] underline underline-offset-2 hover:text-[#D6952F] dark:text-[#F0C27B]"
-                >
-                  Sign in
-                </Link>
+                {submitting
+                  ? 'Uploading…'
+                  : replacing
+                    ? 'Replace Resume'
+                    : 'Submit Executive Profile'}
               </span>
-            </div>
-          )}
-        </form>
-      )}
+            </button>
+
+            {!user && !replacing && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#64748B] dark:text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <HiOutlineLockClosed className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Encrypted · Shared only with consent</span>
+                </span>
+                <span>
+                  Have an account?{' '}
+                  <Link
+                    href="/login"
+                    className="font-semibold text-[#B37C24] underline underline-offset-2 hover:text-[#D6952F] dark:text-[#F0C27B]"
+                  >
+                    Sign In
+                  </Link>
+                </span>
+              </div>
+            )}
+          </form>
+        )}
+      </div>
     </div>
   );
 }

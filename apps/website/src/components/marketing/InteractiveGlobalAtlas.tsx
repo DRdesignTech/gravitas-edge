@@ -19,7 +19,13 @@ interface InteractiveGlobalAtlasProps {
   maxCount: number;
   selectedCC: string | null;
   filteredCCs?: string[] | null;
-  targetFocus: { cc?: string; ccs?: string[]; lonDeg?: number; latDeg?: number; nonce: number } | null;
+  targetFocus: {
+    cc?: string;
+    ccs?: string[];
+    lonDeg?: number;
+    latDeg?: number;
+    nonce: number;
+  } | null;
   autoSpin: boolean;
   onSelectCountry: (cc: string) => void;
 }
@@ -29,22 +35,35 @@ const CORRIDOR_PAIRS: readonly [string, string][] = [
   ['US', 'CA'],
   ['GB', 'DE'],
   ['GB', 'AE'],
+  ['GB', 'NG'],
+  ['DE', 'AE'],
+  ['DE', 'IN'],
   ['AE', 'SA'],
-  ['KE', 'AE'],
+  ['AE', 'IN'],
+  ['AE', 'KE'],
   ['AE', 'SG'],
-  ['SG', 'AU'],
+  ['AE', 'ZA'],
+  ['KE', 'IN'],
+  ['KE', 'SG'],
+  ['NG', 'ZA'],
   ['IN', 'SG'],
+  ['IN', 'HK'],
+  ['SG', 'AU'],
+  ['SG', 'JP'],
+  ['HK', 'JP'],
+  ['AU', 'NZ'],
   ['FR', 'GB'],
+  ['FR', 'CH'],
 ];
 
 const DEG2RAD = Math.PI / 180;
-const RAD2DEG = 180 / Math.PI;
+const MERC_SCALE = 151.5;
 
-/** Convert worldMapData 960x470 coordinates into [lonRad, latRad]. */
+/** Convert worldMapData 960x470 Mercator coordinates into [lonRad, latRad]. */
 function xyToLonLatRad(x: number, y: number): [number, number] {
-  const lonDeg = (x / 960) * 360 - 180;
-  const latDeg = Math.max(-85, Math.min(85, (268 - y) / 2.95));
-  return [lonDeg * DEG2RAD, latDeg * DEG2RAD];
+  const lonRad = (x - 480) / MERC_SCALE;
+  const latRad = 2 * Math.atan(Math.exp((268 - y) / MERC_SCALE)) - Math.PI / 2;
+  return [lonRad, latRad];
 }
 
 function parseSvgRings(d: string): Array<Array<[number, number]>> {
@@ -94,16 +113,8 @@ function slerpLonLat(
   lat2: number,
   t: number,
 ): [number, number] {
-  const p1 = [
-    Math.cos(lat1) * Math.cos(lon1),
-    Math.cos(lat1) * Math.sin(lon1),
-    Math.sin(lat1),
-  ];
-  const p2 = [
-    Math.cos(lat2) * Math.cos(lon2),
-    Math.cos(lat2) * Math.sin(lon2),
-    Math.sin(lat2),
-  ];
+  const p1 = [Math.cos(lat1) * Math.cos(lon1), Math.cos(lat1) * Math.sin(lon1), Math.sin(lat1)];
+  const p2 = [Math.cos(lat2) * Math.cos(lon2), Math.cos(lat2) * Math.sin(lon2), Math.sin(lat2)];
   const dot = Math.max(-1, Math.min(1, p1[0] * p2[0] + p1[1] * p2[1] + p1[2] * p2[2]));
   const omega = Math.acos(dot);
   if (omega < 0.0001) return [lon1, lat1];
@@ -167,10 +178,41 @@ export default function InteractiveGlobalAtlas({
     );
   }, [byCC]);
 
-  // Start centered neutrally near Atlantic/EMEA Meridian so all continents rotate evenly into view
+  // Precompute subtle golden coastal/urban sparkle points from landmass vertices (once per mount)
+  const cityLights = useMemo(() => {
+    const pts: Array<{
+      cc: string | undefined;
+      lon: number;
+      lat: number;
+      size: number;
+      alpha: number;
+      active: boolean;
+    }> = [];
+    features.forEach((feat, fIdx) => {
+      const isActive = Boolean(feat.cc && byCC[feat.cc]);
+      const step = isActive ? 4 : 10;
+      feat.rings.forEach((ring, rIdx) => {
+        for (let i = 0; i < ring.length; i += step) {
+          const [lon, lat] = ring[i];
+          const hash = Math.abs(Math.sin((fIdx + 1) * 12.9898 + (rIdx + 1) * 78.233 + i * 37.719));
+          pts.push({
+            cc: feat.cc,
+            lon,
+            lat,
+            size: isActive ? 0.7 + (hash % 1) * 0.9 : 0.4 + (hash % 1) * 0.4,
+            alpha: isActive ? 0.48 + (hash % 1) * 0.45 : 0.08 + (hash % 1) * 0.08,
+            active: isActive,
+          });
+        }
+      });
+    });
+    return pts;
+  }, [features, byCC]);
+
+  // Start facing EMEA, India & APAC (matching the global corridor showcase view)
   const rotRef = useRef<{ lon: number; lat: number }>({
-    lon: 10 * DEG2RAD,
-    lat: 20 * DEG2RAD,
+    lon: 50 * DEG2RAD,
+    lat: 18 * DEG2RAD,
   });
   const targetRotRef = useRef<{ lon: number; lat: number } | null>(null);
   const dragRef = useRef<{
@@ -210,6 +252,7 @@ export default function InteractiveGlobalAtlas({
   // never restarts or clears the canvas when filters, selection, or autoSpin change.
   const renderStateRef = useRef({
     features,
+    cityLights,
     byCC,
     markerCoords,
     activeArcs,
@@ -219,6 +262,7 @@ export default function InteractiveGlobalAtlas({
   });
   renderStateRef.current = {
     features,
+    cityLights,
     byCC,
     markerCoords,
     activeArcs,
@@ -294,6 +338,7 @@ export default function InteractiveGlobalAtlas({
     const draw = (now: number) => {
       const {
         features: curFeatures,
+        cityLights: curCityLights,
         byCC: curByCC,
         markerCoords: curMarkers,
         activeArcs: curArcs,
@@ -303,7 +348,7 @@ export default function InteractiveGlobalAtlas({
       } = renderStateRef.current;
       const rot = rotRef.current;
 
-      // Smoothly spin toward clicked filter/country target OR gently auto-rotate
+      // Smoothly spin toward clicked filter/country target OR continuously auto-rotate
       if (!dragRef.current.active) {
         if (targetRotRef.current) {
           let dLon = targetRotRef.current.lon - rot.lon;
@@ -311,8 +356,8 @@ export default function InteractiveGlobalAtlas({
           while (dLon < -Math.PI) dLon += Math.PI * 2;
           const dLat = targetRotRef.current.lat - rot.lat;
 
-          rot.lon += dLon * 0.1;
-          rot.lat += dLat * 0.1;
+          rot.lon += dLon * 0.13;
+          rot.lat += dLat * 0.13;
 
           if (Math.abs(dLon) < 0.002 && Math.abs(dLat) < 0.002) {
             rot.lon = targetRotRef.current.lon;
@@ -320,7 +365,7 @@ export default function InteractiveGlobalAtlas({
             targetRotRef.current = null;
           }
         } else if (curAutoSpin && !hoveredCCRef.current) {
-          rot.lon += 0.0018;
+          rot.lon += 0.0045;
         }
       }
 
@@ -328,30 +373,31 @@ export default function InteractiveGlobalAtlas({
 
       const cx = width / 2;
       const cy = height / 2;
-      const R = Math.min(width, height) * 0.43;
+      const R = Math.min(width, height) * 0.44;
 
-      // 1. Subtle Gravitas navy-and-gold orbital aura halo around orb
-      const outerGlow = ctx.createRadialGradient(cx, cy, R * 0.88, cx, cy, R * 1.18);
-      outerGlow.addColorStop(0, 'rgba(214, 149, 47, 0.22)');
-      outerGlow.addColorStop(0.5, 'rgba(6, 27, 54, 0.14)');
-      outerGlow.addColorStop(1, 'rgba(6, 27, 54, 0)');
+      // 1. Warm Golden-Cream Atmospheric Outer Halo around the Sphere
+      const outerGlow = ctx.createRadialGradient(cx, cy, R * 0.86, cx, cy, R * 1.18);
+      outerGlow.addColorStop(0, 'rgba(255, 232, 175, 0.55)');
+      outerGlow.addColorStop(0.45, 'rgba(218, 165, 65, 0.24)');
+      outerGlow.addColorStop(0.78, 'rgba(214, 149, 47, 0.07)');
+      outerGlow.addColorStop(1, 'rgba(214, 149, 47, 0)');
       ctx.fillStyle = outerGlow;
       ctx.beginPath();
       ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2. Royal Gravitas Navy Ocean Sphere Base
+      // 2. Deep Obsidian-Sapphire Glass Sphere Base
       const sphereGrad = ctx.createRadialGradient(
-        cx - R * 0.3,
-        cy - R * 0.32,
+        cx - R * 0.32,
+        cy - R * 0.34,
         R * 0.08,
         cx,
         cy,
         R,
       );
-      sphereGrad.addColorStop(0, '#163C6E');
-      sphereGrad.addColorStop(0.58, '#0A2548');
-      sphereGrad.addColorStop(1, '#041226');
+      sphereGrad.addColorStop(0, '#223246');
+      sphereGrad.addColorStop(0.55, '#111C2B');
+      sphereGrad.addColorStop(1, '#070E18');
 
       ctx.save();
       ctx.beginPath();
@@ -360,9 +406,9 @@ export default function InteractiveGlobalAtlas({
       ctx.fill();
       ctx.clip();
 
-      // 3. Subtle Champagne-Gold Spherical Lat/Lon Graticule Lines
-      ctx.strokeStyle = 'rgba(240, 194, 123, 0.12)';
-      ctx.lineWidth = 0.75;
+      // 3. Delicate Champagne-Gold Latitude / Longitude Graticule Lines
+      ctx.strokeStyle = 'rgba(232, 185, 105, 0.16)';
+      ctx.lineWidth = 0.7;
       for (let latDeg = -60; latDeg <= 60; latDeg += 30) {
         const lat = latDeg * DEG2RAD;
         ctx.beginPath();
@@ -388,7 +434,7 @@ export default function InteractiveGlobalAtlas({
         const lon = lonDeg * DEG2RAD;
         ctx.beginPath();
         let started = false;
-        for (let latDeg = -84; latDeg <= 84; latDeg += 6) {
+        for (let latDeg = -90; latDeg <= 90; latDeg += 6) {
           const { vx, vy, vz } = projectPoint(lon, latDeg * DEG2RAD, rot.lon, rot.lat);
           if (vz >= 0) {
             const px = cx + vx * R;
@@ -406,105 +452,200 @@ export default function InteractiveGlobalAtlas({
         ctx.stroke();
       }
 
-      // 4. Country Landmasses
+      // 4. High-Contrast Focused Golden Countries vs. Subdued Unfocused Landmasses
+      const singleFocusedCC = hoveredCCRef.current ?? curSelectedCC;
+      const hasSingleFocus = Boolean(singleFocusedCC);
+
       for (const feat of curFeatures) {
         const stat = feat.cc ? curByCC[feat.cc] : undefined;
-        const isSelected = Boolean(feat.cc && feat.cc === curSelectedCC);
-        const isHovered = Boolean(feat.cc && feat.cc === hoveredCCRef.current);
+        const isSingleFocused = Boolean(feat.cc && feat.cc === singleFocusedCC);
         const inAppliedFilter = !curFilteredSet || Boolean(feat.cc && curFilteredSet.has(feat.cc));
 
-        let fillStyle = '#1B3B66';
-        let strokeStyle = 'rgba(6, 27, 54, 0.85)';
-        let strokeWidth = 0.65;
+        let fillStyle = 'rgba(46, 52, 64, 0.62)';
+        let strokeStyle = 'rgba(130, 140, 160, 0.22)';
+        let strokeWidth = 0.5;
+        let useFocusGlow = false;
 
         if (stat) {
-          if (isSelected || isHovered) {
-            fillStyle = '#FFF7DF';
+          if (isSingleFocused) {
+            fillStyle = '#FFF6D6';
             strokeStyle = '#FFFFFF';
-            strokeWidth = 1.3;
-          } else if (inAppliedFilter) {
-            // Equal visual treatment for every active hiring country matching the applied filter
-            fillStyle = '#D6952F';
-            strokeStyle = '#F6D58A';
-            strokeWidth = 0.85;
+            strokeWidth = 1.65;
+            useFocusGlow = true;
+          } else if (inAppliedFilter && !hasSingleFocus) {
+            fillStyle = '#F2CE7A';
+            strokeStyle = '#FFF3CE';
+            strokeWidth = 0.95;
           } else {
-            // Muted tone for active countries outside the currently filtered region/selection
-            fillStyle = '#5B4E38';
-            strokeStyle = 'rgba(214, 149, 47, 0.35)';
-            strokeWidth = 0.65;
+            // Active country when another country/region has focus -> deliberately subdued
+            fillStyle = 'rgba(84, 70, 50, 0.46)';
+            strokeStyle = 'rgba(166, 142, 102, 0.24)';
+            strokeWidth = 0.55;
           }
         }
 
         ctx.fillStyle = fillStyle;
         ctx.strokeStyle = strokeStyle;
         ctx.lineWidth = strokeWidth;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        if (useFocusGlow) {
+          ctx.shadowColor = 'rgba(255, 224, 145, 0.85)';
+          ctx.shadowBlur = 12;
+        }
 
         for (const ring of feat.rings) {
-          let visibleCount = 0;
-          const projected: Array<[number, number]> = [];
-          for (let i = 0; i < ring.length; i += 1) {
-            const [lon, lat] = ring[i];
-            const { vx, vy, vz } = projectPoint(lon, lat, rot.lon, rot.lat);
-            if (vz > -0.1) visibleCount += 1;
+          const n = ring.length;
+          if (n < 3) continue;
 
-            if (vz >= 0) {
-              projected.push([cx + vx * R, cy - vy * R]);
-            } else {
-              // Clamp horizon-crossing points cleanly to sphere silhouette edge
-              const len = Math.hypot(vx, vy) || 1;
-              projected.push([cx + (vx / len) * R, cy - (vy / len) * R]);
+          let visibleCount = 0;
+          const pts3d: Array<{ vx: number; vy: number; vz: number }> = new Array(n);
+          for (let i = 0; i < n; i += 1) {
+            const p = projectPoint(ring[i][0], ring[i][1], rot.lon, rot.lat);
+            pts3d[i] = p;
+            if (p.vz >= 0) visibleCount += 1;
+          }
+
+          if (visibleCount === 0) continue;
+
+          if (visibleCount === n) {
+            ctx.beginPath();
+            ctx.moveTo(cx + pts3d[0].vx * R, cy - pts3d[0].vy * R);
+            for (let i = 1; i < n; i += 1) {
+              ctx.lineTo(cx + pts3d[i].vx * R, cy - pts3d[i].vy * R);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            continue;
+          }
+
+          // Exact 3D hemisphere horizon clipping (vz >= 0) with smooth circular limb bridging
+          const clipped: Array<[number, number]> = [];
+          let lastExit: { vx: number; vy: number } | null = null;
+          let firstEnter: { vx: number; vy: number } | null = null;
+
+          const pushRimArc = (from: { vx: number; vy: number }, to: { vx: number; vy: number }) => {
+            const a1 = Math.atan2(from.vy, from.vx);
+            const a2 = Math.atan2(to.vy, to.vx);
+            let da = a2 - a1;
+            while (da > Math.PI) da -= Math.PI * 2;
+            while (da < -Math.PI) da += Math.PI * 2;
+            const steps = Math.max(1, Math.ceil(Math.abs(da) / 0.07));
+            for (let s = 1; s < steps; s += 1) {
+              const ang = a1 + (da * s) / steps;
+              clipped.push([cx + Math.cos(ang) * R, cy - Math.sin(ang) * R]);
+            }
+          };
+
+          for (let i = 0; i < n; i += 1) {
+            const p1 = pts3d[i];
+            const p2 = pts3d[(i + 1) % n];
+            const in1 = p1.vz >= 0;
+            const in2 = p2.vz >= 0;
+
+            if (in1 && in2) {
+              clipped.push([cx + p2.vx * R, cy - p2.vy * R]);
+            } else if (in1 && !in2) {
+              const t = p1.vz / (p1.vz - p2.vz);
+              const ix = p1.vx + (p2.vx - p1.vx) * t;
+              const iy = p1.vy + (p2.vy - p1.vy) * t;
+              const len = Math.hypot(ix, iy) || 1;
+              const nx = ix / len;
+              const ny = iy / len;
+              clipped.push([cx + nx * R, cy - ny * R]);
+              lastExit = { vx: nx, vy: ny };
+            } else if (!in1 && in2) {
+              const t = p1.vz / (p1.vz - p2.vz);
+              const ix = p1.vx + (p2.vx - p1.vx) * t;
+              const iy = p1.vy + (p2.vy - p1.vy) * t;
+              const len = Math.hypot(ix, iy) || 1;
+              const nx = ix / len;
+              const ny = iy / len;
+              if (lastExit) {
+                pushRimArc(lastExit, { vx: nx, vy: ny });
+                lastExit = null;
+              } else if (!firstEnter) {
+                firstEnter = { vx: nx, vy: ny };
+              }
+              clipped.push([cx + nx * R, cy - ny * R]);
+              clipped.push([cx + p2.vx * R, cy - p2.vy * R]);
             }
           }
 
-          if (visibleCount === 0 || projected.length < 3) continue;
+          if (lastExit && firstEnter) {
+            pushRimArc(lastExit, firstEnter);
+          }
+
+          if (clipped.length < 3) continue;
 
           ctx.beginPath();
-          ctx.moveTo(projected[0][0], projected[0][1]);
-          for (let i = 1; i < projected.length; i += 1) {
-            ctx.lineTo(projected[i][0], projected[i][1]);
+          ctx.moveTo(clipped[0][0], clipped[0][1]);
+          for (let i = 1; i < clipped.length; i += 1) {
+            ctx.lineTo(clipped[i][0], clipped[i][1]);
           }
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
         }
+
+        if (useFocusGlow) {
+          ctx.shadowBlur = 0;
+        }
       }
 
-      // 5. Spherical Limb Vignette & Specular Rim
-      const limbShadow = ctx.createRadialGradient(
-        cx - R * 0.25,
-        cy - R * 0.25,
-        R * 0.6,
-        cx,
-        cy,
-        R,
-      );
-      limbShadow.addColorStop(0, 'rgba(255,255,255,0)');
-      limbShadow.addColorStop(0.82, 'rgba(6,27,54,0.22)');
-      limbShadow.addColorStop(1, 'rgba(4,16,34,0.68)');
-      ctx.fillStyle = limbShadow;
+      // 4b. Shimmering Golden City-Light Coastal & Urban Sparkles (bright on focused markets)
+      for (const dot of curCityLights) {
+        const { vx, vy, vz } = projectPoint(dot.lon, dot.lat, rot.lon, rot.lat);
+        if (vz <= 0.04) continue;
+        const px = cx + vx * R;
+        const py = cy - vy * R;
+        const isDotFocused = Boolean(dot.cc && dot.cc === singleFocusedCC);
+        const isDotInFilter =
+          dot.active &&
+          !hasSingleFocus &&
+          (!curFilteredSet || Boolean(dot.cc && curFilteredSet.has(dot.cc)));
+
+        ctx.beginPath();
+        ctx.arc(px, py, isDotFocused ? dot.size * 1.25 : dot.size, 0, Math.PI * 2);
+        if (isDotFocused) {
+          ctx.fillStyle = `rgba(255, 252, 235, ${Math.min(1, dot.alpha * 1.3)})`;
+        } else if (isDotInFilter) {
+          ctx.fillStyle = `rgba(255, 244, 206, ${dot.alpha})`;
+        } else {
+          ctx.fillStyle = `rgba(190, 175, 145, ${dot.active ? 0.14 : 0.08})`;
+        }
+        ctx.fill();
+      }
+
+      // 5. Clean Outer-Edge Atmospheric Rim Light (no inner shadow ring)
+      const limbRim = ctx.createRadialGradient(cx, cy, R * 0.88, cx, cy, R);
+      limbRim.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      limbRim.addColorStop(0.7, 'rgba(222, 174, 84, 0.22)');
+      limbRim.addColorStop(1, 'rgba(255, 245, 214, 0.72)');
+      ctx.fillStyle = limbRim;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
 
-      // 6. Thin Outer Orbital Atmosphere Ring
-      ctx.strokeStyle = 'rgba(214, 149, 47, 0.45)';
-      ctx.lineWidth = 1.1;
+      // 6. Luminous Cream-Gold Outer Glass Rim Stroke
+      ctx.strokeStyle = 'rgba(255, 240, 200, 0.85)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 7. Elevated Great-Circle Flight Arcs across Front Hemisphere
-      const arcPhase = (now * 0.00055) % 1;
+      // 7. Luminous Parabolic Golden Corridor Network Arcs
+      const arcPhase = (now * 0.00085) % 1;
       for (const arc of curArcs) {
         const arcPts: Array<{ x: number; y: number; vz: number }> = [];
         for (let i = 0; i < arc.samples.length; i += 1) {
           const [lon, lat] = arc.samples[i];
           const { vx, vy, vz } = projectPoint(lon, lat, rot.lon, rot.lat);
-          // Slight altitude lift near middle of arc
           const t = i / (arc.samples.length - 1);
-          const lift = 1 + Math.sin(t * Math.PI) * 0.075;
+          const lift = 1 + Math.sin(t * Math.PI) * 0.13;
           arcPts.push({
             x: cx + vx * R * lift,
             y: cy - vy * R * lift,
@@ -519,83 +660,134 @@ export default function InteractiveGlobalAtlas({
           hoveredCCRef.current === arc.to ||
           (curFilteredSet ? curFilteredSet.has(arc.from) || curFilteredSet.has(arc.to) : false);
 
-        ctx.beginPath();
-        let drawing = false;
-        for (const pt of arcPts) {
-          if (pt.vz > -0.04) {
-            if (!drawing) {
-              ctx.moveTo(pt.x, pt.y);
-              drawing = true;
+        const traceArcPath = () => {
+          ctx.beginPath();
+          let drawing = false;
+          for (const pt of arcPts) {
+            if (pt.vz > -0.04) {
+              if (!drawing) {
+                ctx.moveTo(pt.x, pt.y);
+                drawing = true;
+              } else {
+                ctx.lineTo(pt.x, pt.y);
+              }
             } else {
-              ctx.lineTo(pt.x, pt.y);
+              drawing = false;
             }
-          } else {
-            drawing = false;
           }
-        }
+        };
+
+        // Soft golden outer glow stroke
+        traceArcPath();
         ctx.strokeStyle = isFocusedArc
-          ? 'rgba(255, 247, 223, 0.92)'
-          : 'rgba(240, 194, 123, 0.42)';
-        ctx.lineWidth = isFocusedArc ? 1.85 : 1.15;
+          ? 'rgba(255, 226, 150, 0.4)'
+          : hasSingleFocus
+            ? 'rgba(214, 175, 100, 0.06)'
+            : 'rgba(240, 194, 110, 0.18)';
+        ctx.lineWidth = isFocusedArc ? 4.2 : 2.5;
+        ctx.stroke();
+
+        // Crisp luminous inner filament
+        traceArcPath();
+        ctx.strokeStyle = isFocusedArc
+          ? 'rgba(255, 250, 228, 0.98)'
+          : hasSingleFocus
+            ? 'rgba(214, 175, 100, 0.22)'
+            : 'rgba(255, 224, 148, 0.72)';
+        ctx.lineWidth = isFocusedArc ? 1.8 : 1.0;
         ctx.stroke();
 
         // Travelling light pulse along arc
-        const pulseIdx = Math.min(
-          arcPts.length - 1,
-          Math.floor(arcPhase * (arcPts.length - 1)),
-        );
+        const pulseIdx = Math.min(arcPts.length - 1, Math.floor(arcPhase * (arcPts.length - 1)));
         const pulsePt = arcPts[pulseIdx];
         if (pulsePt && pulsePt.vz > 0.08) {
+          const pGlow = ctx.createRadialGradient(
+            pulsePt.x,
+            pulsePt.y,
+            0,
+            pulsePt.x,
+            pulsePt.y,
+            isFocusedArc ? 7 : 5,
+          );
+          pGlow.addColorStop(0, '#FFFFFF');
+          pGlow.addColorStop(0.45, 'rgba(255, 226, 145, 0.85)');
+          pGlow.addColorStop(1, 'rgba(255, 210, 110, 0)');
+          ctx.fillStyle = pGlow;
           ctx.beginPath();
-          ctx.arc(pulsePt.x, pulsePt.y, isFocusedArc ? 3 : 2.1, 0, Math.PI * 2);
-          ctx.fillStyle = isFocusedArc ? '#FFFFFF' : '#F6D58A';
+          ctx.arc(pulsePt.x, pulsePt.y, isFocusedArc ? 7 : 5, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // 8. Front-Hemisphere Interactive Country Beacons
-      const pulsePhase = ((now % 2200) / 2200);
+      // 8. Luminous Golden Starburst Hub Nodes
+      const pulsePhase = (now % 2200) / 2200;
       const nextProjected: typeof projectedMarkersRef.current = [];
 
       for (const m of curMarkers) {
         const { vx, vy, vz } = projectPoint(m.lon, m.lat, rot.lon, rot.lat);
-        if (vz <= 0.06) continue;
+        if (vz <= 0.05) continue;
 
         const px = cx + vx * R;
         const py = cy - vy * R;
         const isSel = m.cc === curSelectedCC || m.cc === hoveredCCRef.current;
-        const inFilter = !curFilteredSet || curFilteredSet.has(m.cc);
-        const badgeR = isSel ? 12.5 : 10.5;
+        const inFilter = !hasSingleFocus && (!curFilteredSet || curFilteredSet.has(m.cc));
+        const haloRadius = isSel ? 21 : inFilter ? 14 : 7.5;
 
-        // Animated pulse ring for active/filtered markers
-        if (isSel || inFilter) {
-          const haloR = badgeR + pulsePhase * 12;
+        // Animated selection / active ripple ring
+        if (isSel) {
+          const rippleR = 9 + pulsePhase * 16;
           ctx.beginPath();
-          ctx.arc(px, py, haloR, 0, Math.PI * 2);
-          ctx.strokeStyle = isSel
-            ? `rgba(255, 247, 223, ${(1 - pulsePhase) * 0.8})`
-            : `rgba(246, 213, 138, ${(1 - pulsePhase) * 0.48})`;
+          ctx.arc(px, py, rippleR, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 248, 220, ${(1 - pulsePhase) * 0.88})`;
           ctx.lineWidth = 1.5;
           ctx.stroke();
         }
 
-        // Beacon core circle
+        // Multi-stop radial golden starburst glow
+        const starGlow = ctx.createRadialGradient(px, py, 0, px, py, haloRadius);
+        if (isSel) {
+          starGlow.addColorStop(0, '#FFFFFF');
+          starGlow.addColorStop(0.28, 'rgba(255, 245, 200, 0.98)');
+          starGlow.addColorStop(0.62, 'rgba(246, 194, 88, 0.52)');
+          starGlow.addColorStop(1, 'rgba(214, 149, 47, 0)');
+        } else if (inFilter) {
+          starGlow.addColorStop(0, '#FFFDF5');
+          starGlow.addColorStop(0.22, 'rgba(255, 232, 165, 0.9)');
+          starGlow.addColorStop(0.55, 'rgba(229, 174, 72, 0.35)');
+          starGlow.addColorStop(1, 'rgba(214, 149, 47, 0)');
+        } else {
+          starGlow.addColorStop(0, 'rgba(220, 195, 145, 0.38)');
+          starGlow.addColorStop(0.45, 'rgba(180, 130, 55, 0.12)');
+          starGlow.addColorStop(1, 'rgba(214, 149, 47, 0)');
+        }
+
+        ctx.fillStyle = starGlow;
         ctx.beginPath();
-        ctx.arc(px, py, badgeR, 0, Math.PI * 2);
-        ctx.fillStyle = isSel ? '#F6D58A' : inFilter ? '#061B36' : 'rgba(6, 27, 54, 0.58)';
+        ctx.arc(px, py, haloRadius, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = isSel ? '#FFFFFF' : inFilter ? '#D6952F' : 'rgba(214, 149, 47, 0.45)';
-        ctx.lineWidth = isSel ? 2 : 1.5;
-        ctx.stroke();
 
-        // Role count text inside beacon
-        ctx.fillStyle = isSel ? '#061B36' : inFilter ? '#F6D58A' : 'rgba(246, 213, 138, 0.65)';
-        ctx.font = `700 ${badgeR >= 12 ? 10 : 9}px Poppins, system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(m.count), px, py + 0.5);
+        // Crisp bright center core
+        ctx.beginPath();
+        ctx.arc(px, py, isSel ? 3.8 : inFilter ? 2.6 : 1.4, 0, Math.PI * 2);
+        ctx.fillStyle = isSel || inFilter ? '#FFFFFF' : 'rgba(220, 195, 145, 0.42)';
+        ctx.fill();
 
-        nextProjected.push({ cc: m.cc, name: m.name, count: m.count, x: px, y: py, r: badgeR });
+        if (isSel) {
+          ctx.beginPath();
+          ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        nextProjected.push({
+          cc: m.cc,
+          name: m.name,
+          count: m.count,
+          x: px,
+          y: py,
+          r: haloRadius,
+        });
       }
 
       projectedMarkersRef.current = nextProjected;
@@ -689,8 +881,6 @@ export default function InteractiveGlobalAtlas({
     }
   };
 
-  const displayLon = Math.round(((rotRef.current.lon * RAD2DEG + 540) % 360) - 180);
-
   return (
     <div
       ref={containerRef}
@@ -724,12 +914,6 @@ export default function InteractiveGlobalAtlas({
           </span>
         </div>
       )}
-
-      {/* Subtle Orbital Drag Hint */}
-      {/* <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-[#D6952F]/25 bg-[#061B36]/85 px-3 py-1 text-[10.5px] font-medium text-[#F0C27B] backdrop-blur-sm whitespace-nowrap shadow-sm">
-        Drag to spin 3D globe · Click any beacon ({Math.abs(displayLon)}°
-        {displayLon >= 0 ? 'E' : 'W'})
-      </div> */}
     </div>
   );
 }

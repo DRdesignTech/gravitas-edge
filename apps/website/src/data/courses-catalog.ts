@@ -154,21 +154,21 @@ export const COURSES_CATALOG: CatalogCourse[] = [
     image: 'https://api.openverse.org/v1/images/2de463a4-2056-4cc0-b8b2-2787ef545ab2/thumb/',
     courseUrl: getCourseSearchUrl('Strategy in the Age of Digital Disruption INSEAD'),
   },
-  {
-    id: 'organizational-leadership',
-    title: 'Organizational Leadership & High-Performance Teams',
-    category: 'Leadership & Strategy',
-    provider: 'Coursera',
-    partner: 'Northwestern University',
-    level: 'Management',
-    format: 'Specialization',
-    duration: '8 Weeks · Self-paced',
-    description:
-      'Strengthen cross-functional team leadership, decision clarity, coaching culture, and crisis communication.',
-    skills: ['People Leadership', 'Org Design', 'Executive Communication'],
-    image: 'https://api.openverse.org/v1/images/47c7a8d3-dbb8-445a-91c2-2703fe4bb2c7/thumb/',
-    courseUrl: getCourseSearchUrl('Organizational Leadership Northwestern'),
-  },
+  // {
+  //   id: 'organizational-leadership',
+  //   title: 'Organizational Leadership & High-Performance Teams',
+  //   category: 'Leadership & Strategy',
+  //   provider: 'Coursera',
+  //   partner: 'Northwestern University',
+  //   level: 'Management',
+  //   format: 'Specialization',
+  //   duration: '8 Weeks · Self-paced',
+  //   description:
+  //     'Strengthen cross-functional team leadership, decision clarity, coaching culture, and crisis communication.',
+  //   skills: ['People Leadership', 'Org Design', 'Executive Communication'],
+  //   image: 'https://api.openverse.org/v1/images/47c7a8d3-dbb8-445a-91c2-2703fe4bb2c7/thumb/',
+  //   courseUrl: getCourseSearchUrl('Organizational Leadership Northwestern'),
+  // },
 
   // 2. AI, Data & Engineering
   {
@@ -218,37 +218,37 @@ export const COURSES_CATALOG: CatalogCourse[] = [
       'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Infruid%27s_Self-Service_BI_Tool_Dashboard.jpg/960px-Infruid%27s_Self-Service_BI_Tool_Dashboard.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
     courseUrl: getCourseSearchUrl('Google Data Analytics Professional Certificate'),
   },
-  {
-    id: 'ai-product-management',
-    title: 'AI Product Management Specialization',
-    category: 'AI, Data & Engineering',
-    provider: 'Coursera',
-    partner: 'Duke University',
-    level: 'Management',
-    format: 'Specialization',
-    duration: '12 Weeks · Self-paced',
-    description:
-      'Design human-centered machine learning products, evaluate model metrics, and align data science teams with commercial KPIs.',
-    skills: ['AI Product', 'Model Evaluation', 'Product Lifecycle'],
-    image:
-      'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Simple-kanban-board-.jpg/960px-Simple-kanban-board-.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
-    courseUrl: getCourseSearchUrl('AI Product Management Duke University'),
-  },
-  {
-    id: 'software-architecture-distributed',
-    title: 'Enterprise Software & Distributed Systems Architecture',
-    category: 'AI, Data & Engineering',
-    provider: 'Coursera',
-    partner: 'University of Alberta',
-    level: 'Leadership',
-    format: 'Specialization',
-    duration: '8 Weeks · Self-paced',
-    description:
-      'Design resilient microservices, clean architectural patterns, and high-throughput backend systems at scale.',
-    skills: ['System Design', 'Microservices', 'Architecture Patterns'],
-    image: 'https://api.openverse.org/v1/images/f628df35-94f6-4b47-ab47-ff71d069c220/thumb/',
-    courseUrl: getCourseSearchUrl('Software Architecture University of Alberta'),
-  },
+  // {
+  //   id: 'ai-product-management',
+  //   title: 'AI Product Management Specialization',
+  //   category: 'AI, Data & Engineering',
+  //   provider: 'Coursera',
+  //   partner: 'Duke University',
+  //   level: 'Management',
+  //   format: 'Specialization',
+  //   duration: '12 Weeks · Self-paced',
+  //   description:
+  //     'Design human-centered machine learning products, evaluate model metrics, and align data science teams with commercial KPIs.',
+  //   skills: ['AI Product', 'Model Evaluation', 'Product Lifecycle'],
+  //   image:
+  //     'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Simple-kanban-board-.jpg/960px-Simple-kanban-board-.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  //   courseUrl: getCourseSearchUrl('AI Product Management Duke University'),
+  // },
+  // {
+  //   id: 'software-architecture-distributed',
+  //   title: 'Enterprise Software & Distributed Systems Architecture',
+  //   category: 'AI, Data & Engineering',
+  //   provider: 'Coursera',
+  //   partner: 'University of Alberta',
+  //   level: 'Leadership',
+  //   format: 'Specialization',
+  //   duration: '8 Weeks · Self-paced',
+  //   description:
+  //     'Design resilient microservices, clean architectural patterns, and high-throughput backend systems at scale.',
+  //   skills: ['System Design', 'Microservices', 'Architecture Patterns'],
+  //   image: 'https://api.openverse.org/v1/images/f628df35-94f6-4b47-ab47-ff71d069c220/thumb/',
+  //   courseUrl: getCourseSearchUrl('Software Architecture University of Alberta'),
+  // },
 
   // 3. Finance, FinTech & Risk
   {
@@ -298,22 +298,22 @@ export const COURSES_CATALOG: CatalogCourse[] = [
       'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Mobile_payment_02.JPG/960px-Mobile_payment_02.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
     courseUrl: getCourseSearchUrl('FinTech Wharton University of Pennsylvania'),
   },
-  {
-    id: 'corporate-finance-mitx',
-    title: 'Corporate Finance & Quantitative Valuation Foundations',
-    category: 'Finance, FinTech & Risk',
-    provider: 'edX',
-    partner: 'MITx / ColumbiaX',
-    level: 'Early Career',
-    format: 'Certificate',
-    duration: '8 Weeks · Self-paced',
-    description:
-      'Master DCF modeling, WACC, working capital efficiency, and capital budgeting fundamentals for finance analysts.',
-    skills: ['DCF Valuation', 'Capital Budgeting', 'Financial Statements'],
-    image:
-      'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Financial_Crises_Gantt_Chart.jpg/960px-Financial_Crises_Gantt_Chart.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
-    courseUrl: 'https://www.edx.org/learn/corporate-finance',
-  },
+  // {
+  //   id: 'corporate-finance-mitx',
+  //   title: 'Corporate Finance & Quantitative Valuation Foundations',
+  //   category: 'Finance, FinTech & Risk',
+  //   provider: 'edX',
+  //   partner: 'MITx / ColumbiaX',
+  //   level: 'Early Career',
+  //   format: 'Certificate',
+  //   duration: '8 Weeks · Self-paced',
+  //   description:
+  //     'Master DCF modeling, WACC, working capital efficiency, and capital budgeting fundamentals for finance analysts.',
+  //   skills: ['DCF Valuation', 'Capital Budgeting', 'Financial Statements'],
+  //   image:
+  //     'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Financial_Crises_Gantt_Chart.jpg/960px-Financial_Crises_Gantt_Chart.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  //   courseUrl: 'https://www.edx.org/learn/corporate-finance',
+  // },
 
   // 4. Product, Operations & Supply Chain
   {
@@ -361,21 +361,21 @@ export const COURSES_CATALOG: CatalogCourse[] = [
     image: 'https://api.openverse.org/v1/images/76d34fd3-9147-4d0a-a80f-8681abbacd87/thumb/',
     courseUrl: getCourseSearchUrl('Six Sigma Black Belt University System of Georgia'),
   },
-  {
-    id: 'pmp-project-management',
-    title: 'Project Management & Portfolio Delivery (PMP Track)',
-    category: 'Product & Operations',
-    provider: 'Coursera',
-    partner: 'Google / UC Irvine',
-    level: 'Early Career',
-    format: 'Certificate',
-    duration: '12 Weeks · Self-paced',
-    description:
-      'Build structured program scheduling, budgeting, stakeholder risk plans, and hybrid Agile/Waterfall delivery habits.',
-    skills: ['Program Delivery', 'Risk Planning', 'Agile & Scrum'],
-    image: 'https://api.openverse.org/v1/images/6713488b-d9e5-43a9-98e3-2753b73f5f7d/thumb/',
-    courseUrl: getCourseSearchUrl('Google Project Management Professional Certificate'),
-  },
+  // {
+  //   id: 'pmp-project-management',
+  //   title: 'Project Management & Portfolio Delivery (PMP Track)',
+  //   category: 'Product & Operations',
+  //   provider: 'Coursera',
+  //   partner: 'Google / UC Irvine',
+  //   level: 'Early Career',
+  //   format: 'Certificate',
+  //   duration: '12 Weeks · Self-paced',
+  //   description:
+  //     'Build structured program scheduling, budgeting, stakeholder risk plans, and hybrid Agile/Waterfall delivery habits.',
+  //   skills: ['Program Delivery', 'Risk Planning', 'Agile & Scrum'],
+  //   image: 'https://api.openverse.org/v1/images/6713488b-d9e5-43a9-98e3-2753b73f5f7d/thumb/',
+  //   courseUrl: getCourseSearchUrl('Google Project Management Professional Certificate'),
+  // },
 
   // 5. Cloud & Cybersecurity
   {
@@ -425,22 +425,22 @@ export const COURSES_CATALOG: CatalogCourse[] = [
     courseUrl:
       'https://learn.microsoft.com/en-us/credentials/certifications/azure-solutions-architect/',
   },
-  {
-    id: 'kubernetes-cloud-native',
-    title: 'Kubernetes & Cloud-Native Platform Engineering',
-    category: 'Cloud & Cybersecurity',
-    provider: 'edX',
-    partner: 'Linux Foundation',
-    level: 'Management',
-    format: 'Certificate',
-    duration: '8 Weeks · Self-paced',
-    description:
-      'Operate production container orchestration clusters, service meshes, GitOps pipelines, and observability stacks.',
-    skills: ['Kubernetes', 'DevOps', 'Cloud Native'],
-    image:
-      'https://upload.wikimedia.org/wikipedia/commons/e/e7/Graphite_%28log_monitoring_software%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled',
-    courseUrl: 'https://www.edx.org/learn/kubernetes',
-  },
+  // {
+  //   id: 'kubernetes-cloud-native',
+  //   title: 'Kubernetes & Cloud-Native Platform Engineering',
+  //   category: 'Cloud & Cybersecurity',
+  //   provider: 'edX',
+  //   partner: 'Linux Foundation',
+  //   level: 'Management',
+  //   format: 'Certificate',
+  //   duration: '8 Weeks · Self-paced',
+  //   description:
+  //     'Operate production container orchestration clusters, service meshes, GitOps pipelines, and observability stacks.',
+  //   skills: ['Kubernetes', 'DevOps', 'Cloud Native'],
+  //   image:
+  //     'https://upload.wikimedia.org/wikipedia/commons/e/e7/Graphite_%28log_monitoring_software%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled',
+  //   courseUrl: 'https://www.edx.org/learn/kubernetes',
+  // },
 
   // 6. Growth, Sales & People
   {

@@ -157,9 +157,9 @@ export default function HeaderCurrencyControl({ compact = false }: { compact?: b
               </span>
 
               <span className="flex items-center gap-2 shrink-0">
-                <span className="text-[11px] font-semibold tabular-nums text-[#5B6479] dark:text-slate-400">
+                {/* <span className="text-[11px] font-semibold tabular-nums text-[#5B6479] dark:text-slate-400">
                   {unitRate}
-                </span>
+                </span> */}
                 {isActive && <HiCheck className="h-4 w-4 text-[#D6952F] dark:text-[#F0C27B]" />}
               </span>
             </button>
@@ -305,13 +305,13 @@ export default function HeaderCurrencyControl({ compact = false }: { compact?: b
               <p className="text-xs font-extrabold text-[#061B36] dark:text-white">
                 Display Currency
               </p>
-              <p className="truncate text-[10px] text-[#5B6479] dark:text-slate-400">
+              {/* <p className="truncate text-[10px] text-[#5B6479] dark:text-slate-400">
                 {error
                   ? 'Using cached/fallback rates'
                   : rateDate
-                    ? `Frankfurter live (${rateDate}) · 1 USD`
+                    ? ``
                     : 'Loading Frankfurter rates...'}
-              </p>
+              </p> */}
             </div>
             <button
               type="button"
@@ -353,7 +353,7 @@ export default function HeaderCurrencyControl({ compact = false }: { compact?: b
           {renderCurrencyList(false)}
 
           <div className="flex items-center justify-between border-t border-[#E9E5DC] bg-[#FAF8F4] px-3.5 py-2 text-[10px] text-[#5B6479] dark:border-[#1E3557] dark:bg-[#08172E] dark:text-slate-400">
-            <span>Base: USD ($)</span>
+            {/* <span>Base: USD ($)</span> */}
             {currency !== DEFAULT_DISPLAY_CURRENCY && (
               <button
                 type="button"
