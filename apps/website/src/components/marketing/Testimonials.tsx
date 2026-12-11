@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/api';
+import Eyebrow from './Eyebrow';
 import ScrollReveal from './ScrollReveal';
 
 type TestimonialItem = {
@@ -133,9 +134,7 @@ function TestimonialCard({ item }: { item: TestimonialItem }) {
             </svg>
           </a>
         ) : (
-          <b className="block text-[11px] font-bold text-[#061B36] dark:text-white">
-            {item.name}
-          </b>
+          <b className="block text-[11px] font-bold text-[#061B36] dark:text-white">{item.name}</b>
         )}
         <span className="mt-0.5 block text-[10px] leading-tight text-[#5B6479] dark:text-[#94A3B8]">
           {item.role}
@@ -238,9 +237,9 @@ export default function Testimonials() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <ScrollReveal className="mx-auto max-w-3xl text-center">
-          <span className="inline-block text-[0.75rem] font-bold uppercase tracking-[0.22em] text-[#C8842D] dark:text-[#F0C27B] mb-2.5">
+          <Eyebrow align="center" className="mb-3">
             What our subscribers say
-          </span>
+          </Eyebrow>
           <h2 className="text-3xl font-bold tracking-tight text-[#061B36] sm:text-4xl lg:text-[2.6rem] leading-[1.15] dark:text-white mb-2">
             What Our Subscribers Say
           </h2>
@@ -261,7 +260,10 @@ export default function Testimonials() {
                 className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#D6952F]/15 blur-3xl"
               />
 
-              <div key={activeIndex} className="relative z-10 flex flex-col justify-between gap-6 animate-fadeIn">
+              <div
+                key={activeIndex}
+                className="relative z-10 flex flex-col justify-between gap-6 animate-fadeIn"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D6952F] text-sm font-extrabold text-[#061B36] shadow-sm">
@@ -339,7 +341,11 @@ export default function Testimonials() {
 
                   {/* Pagination Dots */}
                   {testimonials.length > 1 && (
-                    <div className="flex items-center gap-1.5" role="tablist" aria-label="Select testimonial">
+                    <div
+                      className="flex items-center gap-1.5"
+                      role="tablist"
+                      aria-label="Select testimonial"
+                    >
                       {testimonials.map((t, idx) => (
                         <button
                           key={t.name}

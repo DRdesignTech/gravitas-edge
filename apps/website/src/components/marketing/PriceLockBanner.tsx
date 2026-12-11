@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { HiLockClosed, HiArrowRight } from 'react-icons/hi2';
+import { PRIMARY_PILL_ARROW_CLASS, PRIMARY_PILL_CTA_COMPACT_CLASS } from './SectionCta';
 import { useAuth } from '@/lib/auth';
 import AuthModal from '@/components/auth/AuthModal';
 
@@ -48,46 +49,20 @@ function DoodleCharacterSvg({
         </linearGradient>
 
         <filter id={dropId} x="-25%" y="-20%" width="150%" height="150%">
-          <feDropShadow
-            dx="0"
-            dy="3"
-            stdDeviation="2.5"
-            floodColor="#061B36"
-            floodOpacity="0.22"
-          />
+          <feDropShadow dx="0" dy="3" stdDeviation="2.5" floodColor="#061B36" floodOpacity="0.22" />
         </filter>
       </defs>
 
       {/* "!" Realization Bubble */}
       <g className="ge-oops-pop">
-        <circle
-          cx="42"
-          cy="-2"
-          r="9.5"
-          fill="#D6952F"
-          stroke="#061B36"
-          strokeWidth="1.5"
-        />
-        <text
-          x="42"
-          y="2"
-          textAnchor="middle"
-          fill="#061B36"
-          fontSize="12"
-          fontWeight="900"
-        >
+        <circle cx="42" cy="-2" r="9.5" fill="#D6952F" stroke="#061B36" strokeWidth="1.5" />
+        <text x="42" y="2" textAnchor="middle" fill="#061B36" fontSize="12" fontWeight="900">
           !
         </text>
       </g>
 
       {/* Ground contact shadow */}
-      <ellipse
-        cx="41"
-        cy="81"
-        rx="18"
-        ry="4.2"
-        className="fill-[#061B36]/15 dark:fill-black/45"
-      />
+      <ellipse cx="41" cy="81" rx="18" ry="4.2" className="fill-[#061B36]/15 dark:fill-black/45" />
 
       <g className="ge-doodle-bob" filter={`url(#${dropId})`}>
         <g className="ge-doodle-facing">
@@ -172,14 +147,7 @@ function DoodleCharacterSvg({
               stroke="#1B2A4A"
               strokeWidth="1.6"
             />
-            <ellipse
-              cx="37"
-              cy="44"
-              rx="4.5"
-              ry="7"
-              fill="#FFFFFF"
-              opacity="0.7"
-            />
+            <ellipse cx="37" cy="44" rx="4.5" ry="7" fill="#FFFFFF" opacity="0.7" />
 
             {/* Big 3D Balloon Head */}
             <ellipse
@@ -260,11 +228,7 @@ function DoodleCharacterSvg({
   );
 }
 
-export default function PriceLockBanner({
-  onViewPlans,
-}: {
-  onViewPlans?: () => void;
-}) {
+export default function PriceLockBanner({ onViewPlans }: { onViewPlans?: () => void }) {
   const { user } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [playAnim, setPlayAnim] = useState(false);
@@ -304,9 +268,12 @@ export default function PriceLockBanner({
   useEffect(() => {
     if (!playAnim) return;
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-    const timer = window.setTimeout(() => {
-      setSettled(true);
-    }, isMobile ? 4700 : 10800);
+    const timer = window.setTimeout(
+      () => {
+        setSettled(true);
+      },
+      isMobile ? 4700 : 10800,
+    );
     return () => window.clearTimeout(timer);
   }, [playAnim]);
 
@@ -557,10 +524,7 @@ export default function PriceLockBanner({
         <div className="relative mx-auto max-w-[1180px] px-5 py-5 sm:py-6">
           {/* Mobile-Only Visible Doodle Stage (collapses cleanly once settled) */}
           {!settled && (
-            <div
-              aria-hidden="true"
-              className="relative mb-1 h-[54px] sm:hidden"
-            >
+            <div aria-hidden="true" className="relative mb-1 h-[54px] sm:hidden">
               <div
                 className={`ge-doodle-mobile pointer-events-none absolute left-0 top-0 z-20 ${
                   playAnim ? 'is-playing' : ''
@@ -623,10 +587,10 @@ export default function PriceLockBanner({
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#061B36] px-5 py-2.5 text-[0.85rem] font-semibold text-[#F6D58A] shadow-sm transition hover:bg-[#0D2B52] dark:bg-[#D6952F] dark:text-[#061B36] dark:hover:bg-[#E5A948]"
+                className={PRIMARY_PILL_CTA_COMPACT_CLASS}
               >
                 <span>Register &amp; Lock Your Price</span>
-                <HiArrowRight className="h-4 w-4" aria-hidden="true" />
+                <HiArrowRight className={PRIMARY_PILL_ARROW_CLASS} aria-hidden="true" />
               </button>
 
               {onViewPlans && (

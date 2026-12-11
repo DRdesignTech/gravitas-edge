@@ -38,7 +38,6 @@ import {
   HiOutlineShieldCheck,
   HiOutlineSparkles,
   HiOutlineUsers,
-  HiSparkles,
 } from 'react-icons/hi2';
 
 const HERO_COUNTRIES = [
@@ -366,7 +365,9 @@ export default function Home() {
           {/* Top row: Text on left, "No Apply Now button" card on right */}
           <div className="grid grid-cols-1 min-[861px]:grid-cols-[1.1fr_0.9fr] gap-10 items-center">
             <ScrollReveal direction="left">
-              <Eyebrow>What Gravitas Edge does</Eyebrow>
+              <Eyebrow align="left" className="mb-3">
+                What Gravitas Edge does
+              </Eyebrow>
               <h2 className="text-[#061B36] dark:text-[#F2F5FA] font-bold tracking-[-0.02em] leading-[1.15] text-[clamp(1.7rem,3.4vw,2.5rem)] mb-2 font-sans">
                 Skip the portals. Connect directly.
               </h2>
@@ -424,12 +425,9 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <ScrollReveal className="max-w-2xl">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#D6952F]">
-                  <HiSparkles className="h-3.5 w-3.5 text-[#D6952F]" />
-                  Curated Career Channels
-                </span>
-              </div>
+              <Eyebrow align="left" className="mb-2.5">
+                Curated Career Channels
+              </Eyebrow>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-content sm:text-3xl">
                 Find where you fit.
               </h2>
@@ -573,21 +571,11 @@ export default function Home() {
         <div className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-5 py-8 sm:py-10">
           {/* Centered Executive Header */}
           <ScrollReveal className="mx-auto max-w-3xl text-center">
-            <div className="flex items-center justify-center gap-3 sm:gap-4">
-              <span
-                aria-hidden="true"
-                className="h-px w-10 sm:w-20 bg-gradient-to-r from-transparent to-[#C8943E]/75"
-              />
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#7A6540] dark:text-[#F0C27B]">
-                Executive Talent. Global Opportunity.
-              </span>
-              <span
-                aria-hidden="true"
-                className="h-px w-10 sm:w-20 bg-gradient-to-l from-transparent to-[#C8943E]/75"
-              />
-            </div>
+            <Eyebrow align="center" className="mb-2.5 sm:mb-3">
+              Executive Talent. Global Opportunity.
+            </Eyebrow>
 
-            <h2 className="mt-2.5 sm:mt-3 font-serif-heading text-[1.9rem] font-bold tracking-[-0.02em] text-[#061B36] dark:text-white sm:text-[2.65rem] lg:text-[2.9rem] leading-[1.12]">
+            <h2 className="font-serif-heading text-[1.9rem] font-bold tracking-[-0.02em] text-[#061B36] dark:text-white sm:text-[2.65rem] lg:text-[2.9rem] leading-[1.12]">
               Upload your resume. Let the right{' '}
               <span className="block sm:inline text-[#C8943E] dark:text-[#F0C27B]">
                 roles find you.

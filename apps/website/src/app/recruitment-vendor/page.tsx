@@ -1,11 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Badge,
-  Button,
   ErrorState,
   GridIcon,
   ListIcon,
@@ -23,9 +21,17 @@ import {
   SearchIcon,
 } from '@/components/cards';
 import Eyebrow from '@/components/marketing/Eyebrow';
+import FaqSection from '@/components/marketing/FaqSection';
 import ScrollReveal from '@/components/marketing/ScrollReveal';
 import MobileInfiniteCarousel from '@/components/marketing/MobileInfiniteCarousel';
+import {
+  PRIMARY_PILL_ARROW_CLASS,
+  PRIMARY_PILL_CTA_CLASS,
+  PRIMARY_PILL_CTA_COMPACT_CLASS,
+  SectionCtaFrame,
+} from '@/components/marketing/SectionCta';
 import VendorHeroCarousel from '@/components/marketing/VendorHeroCarousel';
+import DottedGoldGlobe from '@/components/marketing/DottedGoldGlobe';
 import {
   VendorServicesSection,
   VendorProcessSection,
@@ -37,7 +43,7 @@ import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { getErrorMessage } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
 import { fetchRvaOverview, fetchRvaOpportunities, purchaseRvaPlan } from '@/lib/services';
-import { RvaFaq, RvaOpportunity, RvaOverview, RvaPlan } from '@/lib/types';
+import { RvaOpportunity, RvaOverview, RvaPlan } from '@/lib/types';
 
 const PREVIEW_LIMIT = 6;
 const VIEW_KEY = 'rva-preview-view';
@@ -87,21 +93,6 @@ function scrollToId(id: string) {
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function CheckIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={2.4}
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-    </svg>
-  );
-}
-
 function ArrowRight({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg
@@ -113,21 +104,6 @@ function ArrowRight({ className = 'h-4 w-4' }: { className?: string }) {
       aria-hidden="true"
     >
       <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-    </svg>
-  );
-}
-
-function ChevronIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={2.2}
-      stroke="currentColor"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
     </svg>
   );
 }
@@ -450,33 +426,64 @@ export default function RecruitmentVendorPage() {
       )}
 
       {/* ══════════════════════════════════════════════════════════════ */}
-      {/* 2. CATEGORIES                                                   */}
+      {/* 2. CATEGORIES — KEY FOCUS AREAS RADIAL HUB                      */}
       {/* ══════════════════════════════════════════════════════════════ */}
       {!error && (
-        <section id="categories" className="section-glow relative bg-surface-muted">
-          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-            <ScrollReveal className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
-              <Eyebrow>WHAT YOU&apos;LL FIND</Eyebrow>
-              <h2 className="mt-3 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">
-                Opportunities Across Key Areas
+        <section
+          id="categories"
+          className="relative overflow-hidden border-t border-[#EAE1CF] bg-gradient-to-b from-[#FCFBF7] via-[#FAF7F0] to-[#F6F0E4] py-10 sm:py-12 dark:border-white/10 dark:from-[#0C1E38] dark:via-[#08172E] dark:to-[#0C1E38]"
+        >
+          {/* Bottom Skyline Backdrop (Vendor-exclusive Mumbai Sea Link Skyline Watermark) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 sm:h-36 overflow-hidden"
+            style={{
+              WebkitMaskImage: 'linear-gradient(to top, rgba(0,0,0,0.88) 25%, transparent 100%)',
+              maskImage: 'linear-gradient(to top, rgba(0,0,0,0.88) 25%, transparent 100%)',
+            }}
+          >
+            <img
+              src="/images/recruiter_city_india.jpg"
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-cover object-bottom opacity-[0.22] grayscale contrast-125 dark:opacity-[0.14]"
+            />
+          </div>
+
+          <div className="relative z-10 mx-auto max-w-[1260px] px-4 sm:px-6">
+            <ScrollReveal className="mx-auto mb-8 sm:mb-10 max-w-2xl text-center">
+              <Eyebrow align="center" className="mb-3">
+                WHAT YOU&apos;LL FIND
+              </Eyebrow>
+              <h2 className="mt-2 font-serif-heading text-[2rem] font-bold leading-[1.12] tracking-[-0.02em] text-[#061B36] sm:text-[2.75rem] dark:text-white">
+                Opportunities Across{' '}
+                <span className="text-[#B8893A] dark:text-[#F0C27B]">Key Areas</span>
               </h2>
-              <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-content-muted">
+              <p className="mx-auto mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-[#475569] dark:text-[#AEB9D6]">
                 Organized by the recruitment partnerships companies are actively seeking.
               </p>
+              <div
+                aria-hidden="true"
+                className="mx-auto mt-3.5 h-[2px] w-14 rounded-full bg-gradient-to-r from-transparent via-[#C8943E] to-transparent"
+              />
             </ScrollReveal>
 
             {loading ? (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-5 sm:grid-cols-2">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-40" />
+                  <Skeleton key={i} className="h-28 rounded-[22px]" />
                 ))}
               </div>
             ) : (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {categories.map((category, idx) => {
+              (() => {
+                const splitMid = Math.ceil(categories.length / 2);
+                const leftCats = categories.slice(0, splitMid);
+                const rightCats = categories.slice(splitMid);
+
+                const renderKeyAreaCard = (category: (typeof categories)[number], idx: number) => {
                   const isSelected = selectedCategory === category.value;
                   return (
-                    <ScrollReveal key={category.value} delay={idx * 80} className="h-full">
+                    <ScrollReveal key={category.value} delay={idx * 80}>
                       <div
                         role="button"
                         tabIndex={0}
@@ -487,61 +494,176 @@ export default function RecruitmentVendorPage() {
                             handleCategoryClick(category.value);
                           }
                         }}
-                        className={`group relative flex h-full flex-col rounded-2xl p-5 text-left transition-all duration-300 cursor-pointer select-none ${
+                        className={`group relative flex items-center gap-4 rounded-[22px] border bg-white px-5 py-4 text-left transition-all duration-300 cursor-pointer select-none overflow-hidden dark:bg-[#0C1E38] ${
                           isSelected
-                            ? 'border-2 border-[#D6952F] bg-gradient-to-b from-[#D6952F]/15 via-surface to-surface dark:from-[#D6952F]/20 dark:via-surface-elevated dark:to-surface-elevated shadow-[0_12px_28px_-6px_rgba(214,149,47,0.35)] -translate-y-1.5 ring-2 ring-[#D6952F]/40'
-                            : 'card-static border border-line hover:-translate-y-1 hover:border-[#D6952F]/60 hover:shadow-card-hover'
+                            ? 'border-[#C8943E] ring-2 ring-[#D6952F]/45 shadow-[0_18px_38px_-14px_rgba(200,148,62,0.42)] -translate-y-0.5'
+                            : 'border-[#D9C7A3] shadow-[0_14px_32px_-18px_rgba(6,27,54,0.18)] hover:-translate-y-0.5 hover:border-[#C8943E] hover:shadow-[0_20px_40px_-16px_rgba(200,148,62,0.28)] dark:border-[#243E63]'
                         }`}
                       >
-                        {/* Top icon & active badge indicator */}
-                        <div className="flex items-center justify-between">
-                          <span
-                            className={`flex h-12 w-12 items-center justify-center rounded-xl transition-all duration-300 group-hover:scale-105 ${
-                              isSelected
-                                ? 'bg-[#D6952F] text-[#061B36] shadow-md ring-2 ring-[#D6952F]'
-                                : 'bg-gradient-to-br from-[#061B36] to-brand-600 text-[#E3B968] ring-1 ring-inset ring-[#C8943E]/30'
-                            }`}
-                          >
-                            <CategoryIcon value={category.value} className="h-6 w-6" />
-                          </span>
+                        {/* Warm Metallic Gold Side Edge Trim Accents */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-2.5 left-0 w-[3px] rounded-full bg-gradient-to-b from-[#DFAA3E] via-[#F0C27B] to-[#B88424]"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-2.5 right-0 w-[3px] rounded-full bg-gradient-to-b from-[#DFAA3E] via-[#F0C27B] to-[#B88424]"
+                        />
 
-                          {isSelected ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#D6952F] px-2.5 py-0.5 text-[11px] font-bold text-[#061B36] shadow-sm">
-                              <span>Active</span>
-                              <span>✕</span>
+                        {/* Left Navy Square Icon Badge */}
+                        <span
+                          className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl transition-all duration-300 group-hover:scale-105 ${
+                            isSelected
+                              ? 'bg-[#D6952F] text-[#061B36] shadow-md'
+                              : 'bg-gradient-to-b from-[#0B2545] to-[#041226] text-[#E6B24C] ring-1 ring-inset ring-[#C8943E]/35'
+                          }`}
+                        >
+                          <CategoryIcon value={category.value} className="h-6 w-6" />
+                        </span>
+
+                        {/* Middle Copy */}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-serif-heading text-[1.08rem] font-bold leading-snug text-[#061B36] transition-colors group-hover:text-[#9A6719] dark:text-white dark:group-hover:text-[#F0C27B]">
+                              {category.label}
+                            </h3>
+                            <span className="rounded-full bg-[#FAF2DF] px-2 py-0.5 text-[10px] font-bold text-[#8A621C] dark:bg-[#D6952F]/20 dark:text-[#F0C27B]">
+                              {category.count}
                             </span>
-                          ) : (
-                            <span className="text-xs font-semibold text-brand-600 dark:text-[#E3B968] opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
-                              <span>Filter</span>
-                              <span>→</span>
-                            </span>
-                          )}
-                        </div>
-
-                        <h3 className="mt-4 text-base font-bold leading-snug text-content group-hover:text-brand-600 dark:group-hover:text-brand-300 transition-colors">
-                          {category.label}
-                        </h3>
-
-                        <p className="mt-2 flex-1 text-sm leading-relaxed text-content-muted">
-                          {CATEGORY_BLURBS[category.value] ??
-                            'Recruitment partnership opportunities.'}
-                        </p>
-
-                        <div className="mt-4 flex items-center justify-between border-t border-line/70 pt-3">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-[#C8943E]">
-                            {category.count}{' '}
-                            {category.count === 1 ? 'opportunity' : 'opportunities'}
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#475569] dark:text-[#AEB9D6]">
+                            {CATEGORY_BLURBS[category.value] ??
+                              'Recruitment partnership opportunities.'}
                           </p>
-                          <span className="text-xs font-semibold text-brand-600 dark:text-[#E3B968] group-hover:underline">
-                            {isSelected ? 'Click to clear ✕' : 'Filter preview →'}
-                          </span>
                         </div>
+
+                        {/* Right Circular Gold Arrow Indicator */}
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-all duration-200 ${
+                            isSelected
+                              ? 'border-[#D6952F] bg-[#D6952F] text-[#061B36]'
+                              : 'border-[#D9C7A3] bg-[#FCF9F1] text-[#9A6719] group-hover:border-[#C8943E] group-hover:translate-x-0.5 dark:border-[#C8943E]/40 dark:bg-[#08172E] dark:text-[#F0C27B]'
+                          }`}
+                        >
+                          {isSelected ? '✕' : '→'}
+                        </span>
                       </div>
                     </ScrollReveal>
                   );
-                })}
-              </div>
+                };
+
+                return (
+                  <>
+                    {/* Mobile & Tablet 2-Column Horizontal Cards Grid */}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:hidden">
+                      {categories.map((category, idx) => renderKeyAreaCard(category, idx))}
+                    </div>
+
+                    {/* Desktop Radial Center-Globe Hub Composition */}
+                    <div className="relative hidden lg:grid lg:grid-cols-12 lg:items-center lg:gap-4">
+                      {/* Left 2 Cards */}
+                      <div className="relative z-10 lg:col-span-4 space-y-5">
+                        {leftCats.map((category, idx) => renderKeyAreaCard(category, idx))}
+                      </div>
+
+                      {/* Center Dotted Globe Crest with Connector Threads */}
+                      <div className="relative flex items-center justify-center lg:col-span-4 py-4">
+                        {/* Delicate Gold Curved Hub Connectors */}
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 420 260"
+                          className="pointer-events-none absolute inset-0 h-full w-full"
+                        >
+                          <path
+                            d="M0,74 C55,74 75,110 112,118"
+                            fill="none"
+                            stroke="#C8943E"
+                            strokeWidth="1.2"
+                            strokeOpacity="0.65"
+                          />
+                          <path
+                            d="M0,186 C55,186 75,150 112,142"
+                            fill="none"
+                            stroke="#C8943E"
+                            strokeWidth="1.2"
+                            strokeOpacity="0.65"
+                          />
+                          <path
+                            d="M420,74 C365,74 345,110 308,118"
+                            fill="none"
+                            stroke="#C8943E"
+                            strokeWidth="1.2"
+                            strokeOpacity="0.65"
+                          />
+                          <path
+                            d="M420,186 C365,186 345,150 308,142"
+                            fill="none"
+                            stroke="#C8943E"
+                            strokeWidth="1.2"
+                            strokeOpacity="0.65"
+                          />
+                          <circle cx="112" cy="118" r="3.5" fill="#D6952F" />
+                          <circle cx="112" cy="142" r="3.5" fill="#D6952F" />
+                          <circle cx="308" cy="118" r="3.5" fill="#D6952F" />
+                          <circle cx="308" cy="142" r="3.5" fill="#D6952F" />
+                        </svg>
+
+                        {/* Concentric Thin Halo Rings */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute h-[286px] w-[286px] rounded-full border border-[#D9C7A3]/55 dark:border-[#C8943E]/20"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute h-[256px] w-[256px] rounded-full border border-[#C8943E]/35"
+                        />
+
+                        {/* 3D Dotted Champagne-Gold Sphere Globe Medallion */}
+                        <div className="relative flex h-[234px] w-[234px] flex-col items-center justify-center rounded-full p-6 text-center shadow-[0_22px_50px_-14px_rgba(200,148,62,0.42)]">
+                          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+                            <DottedGoldGlobe />
+                          </div>
+
+                          <div className="relative z-10">
+                            <p className="font-serif-heading text-[1.24rem] font-bold leading-[1.2] text-[#061B36] dark:text-white">
+                              Global
+                              <span className="block">Opportunities.</span>
+                              <span className="block text-[#9A6719] dark:text-[#F0C27B]">
+                                Greater Growth.
+                              </span>
+                            </p>
+                            <div
+                              aria-hidden="true"
+                              className="mx-auto mt-2.5 h-[2px] w-10 rounded-full bg-[#C8943E]/85"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right 2 Cards */}
+                      <div className="relative z-10 lg:col-span-4 space-y-5">
+                        {rightCats.map((category, idx) =>
+                          renderKeyAreaCard(category, idx + leftCats.length),
+                        )}
+                      </div>
+                    </div>
+                  </>
+                );
+              })()
             )}
+
+            {/* Bottom Centered Dark-Navy Gold-Trimmed Pill CTA */}
+            <SectionCtaFrame className="mt-8 sm:mt-10">
+              <button
+                type="button"
+                onClick={() => scrollToId('free-preview')}
+                className={PRIMARY_PILL_CTA_CLASS}
+              >
+                <span>Explore All Opportunities</span>
+                <ArrowRight className={PRIMARY_PILL_ARROW_CLASS} />
+              </button>
+            </SectionCtaFrame>
           </div>
         </section>
       )}
@@ -556,8 +678,10 @@ export default function RecruitmentVendorPage() {
         >
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
             <ScrollReveal className="mb-6 max-w-2xl">
-              <Eyebrow>SEE BEFORE YOU SUBSCRIBE</Eyebrow>
-              <h2 className="mt-3 font-serif-heading text-2xl font-bold tracking-tight text-content sm:text-3xl">
+              <Eyebrow align="left" className="mb-3">
+                SEE BEFORE YOU SUBSCRIBE
+              </Eyebrow>
+              <h2 className="mt-2 font-serif-heading text-2xl font-bold tracking-tight text-content sm:text-3xl">
                 Explore Recent Opportunities
               </h2>
               <p className="mt-2 text-sm text-content-muted sm:text-base">
@@ -643,11 +767,11 @@ export default function RecruitmentVendorPage() {
                       </p>
                       <button
                         type="submit"
-                        className="mx-auto inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        className={`mx-auto ${PRIMARY_PILL_CTA_CLASS}`}
                         disabled={loadingPage}
                       >
-                        <SearchIcon className="h-5 w-5" />
-                        Search
+                        <SearchIcon className={PRIMARY_PILL_ARROW_CLASS} />
+                        <span>Search Opportunities</span>
                       </button>
                     </div>
                   </form>
@@ -743,16 +867,15 @@ export default function RecruitmentVendorPage() {
 
             <ScrollReveal delay={100}>
               <div className="mt-10 flex flex-col items-start gap-2 rounded-2xl border border-line bg-surface-muted px-5 py-4 text-sm text-content-muted dark:bg-surface/60 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <p>
-                  Unlock commercial and contact details with a Recruitment Vendor Access plan.
-                </p>
+                <p>Unlock commercial and contact details with a Recruitment Vendor Access plan.</p>
                 <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1">
                   <button
                     type="button"
                     onClick={() => scrollToId('plans')}
-                    className="text-sm font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
+                    className={PRIMARY_PILL_CTA_COMPACT_CLASS}
                   >
-                    View Access Plans →
+                    <span>View Access Plans</span>
+                    <ArrowRight className={PRIMARY_PILL_ARROW_CLASS} />
                   </button>
                 </div>
               </div>
@@ -778,8 +901,10 @@ export default function RecruitmentVendorPage() {
         <section id="plans" className="section-glow-navy relative border-t border-line bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
             <ScrollReveal className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
-              <Eyebrow>ACCESS THE FULL VAULT</Eyebrow>
-              <h2 className="mt-3 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">
+              <Eyebrow align="center" className="mb-3">
+                ACCESS THE FULL VAULT
+              </Eyebrow>
+              <h2 className="mt-2 font-serif-heading text-3xl font-bold leading-tight text-content sm:text-4xl">
                 Choose Your Access Plan
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-content-muted">
@@ -822,101 +947,22 @@ export default function RecruitmentVendorPage() {
       <VendorEnquirySection />
 
       {/* ══════════════════════════════════════════════════════════════ */}
-      {/* 8. FAQ                                                          */}
+      {/* 8. FAQ (MATCHING HOMEPAGE STICKY ACCORDION & SEARCH UI)        */}
       {/* ══════════════════════════════════════════════════════════════ */}
       {!error && faqs.length > 0 && (
-        <section id="faq" className="section-glow relative border-t border-line bg-surface-muted">
-          <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-            <ScrollReveal className="mb-6 text-center">
-              <Eyebrow>FREQUENTLY ASKED QUESTIONS</Eyebrow>
-              <h2 className="mt-3 font-serif-heading text-2xl font-bold tracking-tight text-content sm:text-3xl">
-                Quick Answers
-              </h2>
-            </ScrollReveal>
-            <div className="space-y-3">
-              {faqs.map((faq, idx) => (
-                <ScrollReveal key={faq.id} delay={Math.min(idx * 55, 330)}>
-                  <FaqItem faq={faq} />
-                </ScrollReveal>
-              ))}
-            </div>
-          </div>
-        </section>
+        <FaqSection
+          items={faqs}
+          eyebrow="FREQUENTLY ASKED QUESTIONS"
+          title="Quick Answers"
+          subtitle="Quick answers on vendor empanelment, RFP access, international billing, and direct procurement outreach."
+          searchPlaceholder="Search questions (e.g. RFP, vendor plans, billing)..."
+          ctaTitle="Our team can help you pick the right vendor plan."
+        />
       )}
 
       {/* ══════════════════════════════════════════════════════════════ */}
       {/* 6. FINAL CTA BANNER (COMPACT EXECUTIVE DESIGN)                  */}
       {/* ══════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-surface-muted py-6 sm:py-7 border-t border-line">
-        <div className="mx-auto max-w-[1320px] px-4 sm:px-5">
-          <ScrollReveal direction="scale">
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-[1.75rem] bg-gradient-to-b from-[#061B36] via-[#092244] to-[#041226] text-white shadow-xl border border-[#D6952F]/25 px-4 py-5 sm:px-10 sm:py-9 text-center">
-              {/* Ambient luxury lighting */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[550px] h-[180px] bg-gradient-to-b from-[#D6952F]/15 to-transparent blur-[60px] rounded-full"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 w-[400px] h-[120px] bg-blue-500/10 blur-[70px] rounded-full"
-              />
-
-              <div className="relative z-10 mx-auto max-w-2xl">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold tracking-widest uppercase bg-[#D6952F]/15 text-[#F0C27B] border border-[#D6952F]/35 shadow-sm mb-2 sm:mb-3">
-                  <span className="text-[#D6952F]">✦</span>
-                  <span>Recruitment Partner Vault</span>
-                </span>
-
-                <h2 className="font-serif-heading text-lg sm:text-3xl font-bold text-white tracking-tight leading-snug">
-                  Explore the Free Preview and see{' '}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#F0C27B] via-[#D6952F] to-[#E5A93C]">
-                    current opportunities.
-                  </span>
-                </h2>
-
-                <p className="mt-1.5 sm:mt-2 text-[11.5px] sm:text-sm text-[#C9D3EA] leading-relaxed max-w-xl mx-auto font-sans">
-                 Preview verified empanelment drives, staffing tenders, and active vendor requirements before choosing your plan.
-                </p>
-
-                {/* Action Buttons */}
-                <div className="mt-3.5 sm:mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-                  <button
-                    type="button"
-                    onClick={() => scrollToId('free-preview')}
-                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full py-2 px-4 sm:py-2.5 sm:px-6 font-bold text-xs sm:text-sm bg-gradient-to-r from-[#D6952F] to-[#C08124] hover:from-[#E0A23D] hover:to-[#CF8F30] text-[#061B36] shadow-[0_8px_20px_-4px_rgba(214,149,47,0.5)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer border-0"
-                  >
-                    <span>Explore Free Opportunities</span>
-                    <span className="text-sm sm:text-base leading-none font-bold">→</span>
-                  </button>
-
-                  <Link
-                    href="/contact"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full py-2 px-4 sm:py-2.5 sm:px-5 font-semibold text-xs sm:text-sm text-white/95 bg-white/10 hover:bg-white/15 border border-white/20 hover:border-white/35 backdrop-blur-sm transition-all no-underline cursor-pointer"
-                  >
-                    Talk to us
-                  </Link>
-                </div>
-
-                {/* Trust Indicators */}
-                <div className="mt-4 pt-3.5 sm:mt-6 sm:pt-5 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 sm:grid sm:grid-cols-3 sm:gap-2.5 text-center">
-                  <div className="flex items-center justify-center gap-1 text-[10.5px] sm:text-xs text-[#D7DFEE]">
-                    <span className="text-emerald-400 font-bold">✓</span>
-                    <span>100% Verified Opportunities</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-1 text-[10.5px] sm:text-xs text-[#D7DFEE]">
-                    <span className="text-emerald-400 font-bold">✓</span>
-                    <span>Direct Procurement Access</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-1 text-[10.5px] sm:text-xs text-[#D7DFEE]">
-                    <span className="text-emerald-400 font-bold">✓</span>
-                    <span>Zero Agency Commission</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
     </div>
   );
 }
@@ -1109,7 +1155,10 @@ function getRvaPlanMeta(plan: RvaPlan & { autoPayAmount: number }, popular: bool
   const days = plan.durationDays || 30;
   const labelLower = (plan.durationLabel || '').toLowerCase();
 
-  if (days <= 45 || labelLower.includes('month') && !labelLower.includes('3') && !labelLower.includes('6')) {
+  if (
+    days <= 45 ||
+    (labelLower.includes('month') && !labelLower.includes('3') && !labelLower.includes('6'))
+  ) {
     return {
       image: '/images/rva_plan_monthly.jpg',
       badge: `${days} Days · Quick Start`,
@@ -1208,7 +1257,6 @@ function PlanCard({
       >
         {/* Tailored Plan Cover Image */}
         <div className="relative h-36 w-full overflow-hidden bg-[#061B36]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={meta.image}
             alt={plan.durationLabel}
@@ -1284,7 +1332,11 @@ function PlanCard({
             strokeWidth={2.2}
             stroke="currentColor"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+            />
           </svg>
         </span>
       </div>
@@ -1296,7 +1348,6 @@ function PlanCard({
           mobileFlipped ? 'opacity-100' : 'opacity-0'
         }`}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={meta.image}
           alt=""
@@ -1345,9 +1396,7 @@ function PlanCard({
               <span className="rounded-full border border-[#D6952F]/50 bg-[#D6952F]/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#F0C27B]">
                 AutoPay Active
               </span>
-              <span className="text-xs font-semibold text-emerald-400">
-                Full Vendor Portal
-              </span>
+              <span className="text-xs font-semibold text-emerald-400">Full Vendor Portal</span>
             </div>
           </div>
         </div>
@@ -1364,46 +1413,24 @@ function PlanCard({
             ))}
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F] px-3.5 py-1.5 text-xs font-bold text-[#061B36] shadow-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F0C27B]/75 bg-gradient-to-b from-[#0B2545] to-[#041226] px-4 py-1.5 text-xs font-semibold text-white shadow-sm dark:from-[#D6952F] dark:to-[#B87D22] dark:text-[#061B36]">
             <span>{loading ? 'Starting…' : 'Buy Now'}</span>
             <svg
-              className="h-3.5 w-3.5"
+              className="h-3.5 w-3.5 text-[#F0C27B] dark:text-[#061B36]"
               fill="none"
               viewBox="0 0 24 24"
               strokeWidth={2.3}
               stroke="currentColor"
             >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+              />
             </svg>
           </span>
         </div>
       </div>
-    </div>
-  );
-}
-
-function FaqItem({ faq }: { faq: RvaFaq }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-surface dark:bg-surface-elevated">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
-      >
-        <span className="text-sm font-semibold text-content sm:text-base">{faq.question}</span>
-        <ChevronIcon
-          className={`h-4 w-4 shrink-0 text-content-faint transition-transform duration-200 ${
-            open ? 'rotate-180' : ''
-          }`}
-        />
-      </button>
-      {open && (
-        <div className="border-t border-line px-5 py-4">
-          <p className="text-sm leading-relaxed text-content-muted">{faq.answer}</p>
-        </div>
-      )}
     </div>
   );
 }

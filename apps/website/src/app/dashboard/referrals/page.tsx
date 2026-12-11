@@ -821,12 +821,12 @@ export default function ReferralsPage() {
                   </Link>
                   .
                 </span>
-                <Link
+                {/* <Link
                   href="/referral-terms"
                   className="hidden sm:inline-flex items-center gap-1 font-semibold text-content hover:text-[#C8943E]"
                 >
                   View Terms <HiArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                </Link> */}
               </div>
             </>
           )}

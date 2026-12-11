@@ -11,6 +11,8 @@ import {
   HiOutlineUsers,
 } from 'react-icons/hi2';
 import { scrollToAnchor } from '@/lib/scroll';
+import Eyebrow from './Eyebrow';
+import { PRIMARY_PILL_ARROW_CLASS, PRIMARY_PILL_CTA_CLASS, SectionCtaFrame } from './SectionCta';
 import { WORLD_MAP_PATHS } from './worldMapData';
 
 export interface HowItWorksStep {
@@ -63,23 +65,43 @@ function StepBadgeIcon({ icon, idx }: { icon?: HowItWorksStep['icon']; idx: numb
   }
 }
 
-function CardBottomSilhouette({ idx }: { idx: number }) {
+function CardBottomSilhouette({ idx, customImage }: { idx: number; customImage?: string }) {
+  if (customImage) {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full overflow-hidden"
+        style={{
+          WebkitMaskImage:
+            'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.88) 28%, black 55%)',
+          maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.88) 28%, black 55%)',
+        }}
+      >
+        <img
+          src={customImage}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover object-center grayscale-[35%] contrast-110 opacity-[0.52] dark:opacity-[0.35]"
+        />
+      </div>
+    );
+  }
   if (idx === 0) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full overflow-hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full overflow-hidden"
         style={{
           WebkitMaskImage:
-            'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.88) 65%, black 100%)',
-          maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.88) 65%, black 100%)',
+            'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.88) 28%, black 55%)',
+          maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.88) 28%, black 55%)',
         }}
       >
         <img
           src="/images/upload_resume_london_day.jpg"
           alt=""
           loading="lazy"
-          className="h-full w-full object-cover object-[42%_68%] grayscale contrast-125 opacity-[0.34] dark:opacity-[0.22]"
+          className="h-full w-full object-cover object-[42%_68%] grayscale-[35%] contrast-110 opacity-[0.58] dark:opacity-[0.38]"
         />
       </div>
     );
@@ -88,18 +110,18 @@ function CardBottomSilhouette({ idx }: { idx: number }) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full overflow-hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full overflow-hidden"
         style={{
           WebkitMaskImage:
-            'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.92) 62%, black 100%)',
-          maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.92) 62%, black 100%)',
+            'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.92) 28%, black 55%)',
+          maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.92) 28%, black 55%)',
         }}
       >
         <img
           src="/images/hero_slide_benefits.jpg"
           alt=""
           loading="lazy"
-          className="h-full w-full object-cover object-[46%_54%] grayscale contrast-125 brightness-110 opacity-[0.32] dark:opacity-[0.22]"
+          className="h-full w-full object-cover object-[46%_54%] grayscale-[30%] contrast-110 opacity-[0.55] dark:opacity-[0.38]"
         />
       </div>
     );
@@ -107,23 +129,23 @@ function CardBottomSilhouette({ idx }: { idx: number }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full overflow-hidden"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full overflow-hidden"
       style={{
         WebkitMaskImage:
-          'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.9) 62%, black 100%)',
-        maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.9) 62%, black 100%)',
+          'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.9) 28%, black 55%)',
+        maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.9) 28%, black 55%)',
       }}
     >
       <img
         src="/images/countries/US.jpg"
         alt=""
         loading="lazy"
-        className="h-full w-full object-cover object-[50%_75%] grayscale contrast-115 opacity-[0.22] dark:opacity-[0.16]"
+        className="h-full w-full object-cover object-[50%_75%] grayscale-[35%] contrast-110 opacity-[0.45] dark:opacity-[0.32]"
       />
       <svg
         viewBox="0 0 320 96"
         preserveAspectRatio="none"
-        className="absolute inset-0 h-full w-full text-[#64748B] opacity-40 dark:text-[#9FB0CC] dark:opacity-35"
+        className="absolute inset-0 h-full w-full text-[#475569] opacity-55 dark:text-[#9FB0CC] dark:opacity-45"
       >
         <path
           fill="currentColor"
@@ -140,7 +162,9 @@ interface HowItWorksProps {
   title?: string;
   subtitle?: string;
   steps?: HowItWorksStep[];
+  cardImages?: string[];
   showBackwardsAnchor?: boolean;
+  showCta?: boolean;
   ctaLabel?: string;
   ctaHref?: string;
 }
@@ -151,7 +175,9 @@ export default function HowItWorks({
   title = 'Discover. Connect. Apply.',
   subtitle = 'A simple way to access curated opportunities through the right connections.',
   steps = DEFAULT_STEPS,
+  cardImages,
   showBackwardsAnchor = true,
+  showCta,
   ctaLabel = 'Explore Free Preview',
   ctaHref = '#free-preview',
 }: HowItWorksProps) {
@@ -213,18 +239,18 @@ export default function HowItWorks({
       {/* Top-Left Dotted World Map Watermark */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-0 h-[320px] w-[520px] opacity-40 dark:opacity-15"
+        className="pointer-events-none absolute left-0 top-0 h-[340px] w-[560px] opacity-65 dark:opacity-25"
         style={{
           WebkitMaskImage:
-            'radial-gradient(ellipse 80% 75% at 24% 38%, rgba(0,0,0,1) 25%, transparent 88%)',
+            'radial-gradient(ellipse 85% 80% at 24% 38%, rgba(0,0,0,1) 45%, transparent 95%)',
           maskImage:
-            'radial-gradient(ellipse 80% 75% at 24% 38%, rgba(0,0,0,1) 25%, transparent 88%)',
+            'radial-gradient(ellipse 85% 80% at 24% 38%, rgba(0,0,0,1) 45%, transparent 95%)',
         }}
       >
         <svg viewBox="0 0 1000 500" className="h-full w-full" preserveAspectRatio="xMinYMin slice">
           <defs>
             <pattern id="how-world-dots" width="5" height="5" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="1.25" fill="#94A3B8" />
+              <circle cx="2" cy="2" r="1.35" fill="#64748B" />
             </pattern>
           </defs>
           {WORLD_MAP_PATHS.map((p) => (
@@ -234,21 +260,21 @@ export default function HowItWorks({
       </div>
 
       {/* Bottom-Left Subtle Westminster / London Eye Watermark */}
-      <div
+      {/* <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 h-44 w-96 overflow-hidden"
+        className="pointer-events-none absolute bottom-0 left-0 h-52 w-[440px] overflow-hidden"
         style={{
-          WebkitMaskImage: 'linear-gradient(to top right, black 20%, transparent 82%)',
-          maskImage: 'linear-gradient(to top right, black 20%, transparent 82%)',
+          WebkitMaskImage: 'linear-gradient(to top right, black 40%, transparent 92%)',
+          maskImage: 'linear-gradient(to top right, black 40%, transparent 92%)',
         }}
       >
         <img
           src="/images/upload_resume_westminster.jpg"
           alt=""
           loading="lazy"
-          className="h-full w-full object-cover object-left-bottom opacity-[0.14] grayscale contrast-125 dark:opacity-[0.1]"
+          className="h-full w-full object-cover object-left-bottom opacity-[0.38] grayscale-[40%] contrast-110 dark:opacity-[0.22]"
         />
-      </div>
+      </div> */}
 
       {/* Bottom Navy & Gold Sweeping Accent Waves */}
       <svg
@@ -271,19 +297,9 @@ export default function HowItWorks({
       <div className="relative z-10 mx-auto max-w-[1160px] px-4 sm:px-5">
         {/* Centered Pill Eyebrow Header with Flanked Gold Lines */}
         <div className="text-center">
-          <div className="mb-3 flex items-center justify-center gap-3 sm:gap-4">
-            <span
-              aria-hidden="true"
-              className="h-px w-12 sm:w-28 bg-gradient-to-r from-transparent to-[#C8943E]/70"
-            />
-            <span className="rounded-full border border-[#D9C7A3] bg-white/85 px-4 py-1 text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#475569] shadow-2xs dark:border-[#C8943E]/35 dark:bg-[#0D2038] dark:text-[#F0C27B]">
-              {eyebrow}
-            </span>
-            <span
-              aria-hidden="true"
-              className="h-px w-12 sm:w-28 bg-gradient-to-l from-transparent to-[#C8943E]/70"
-            />
-          </div>
+          <Eyebrow align="center" className="mb-3">
+            {eyebrow}
+          </Eyebrow>
 
           <h2 className="font-serif-heading text-[2rem] sm:text-[2.75rem] font-bold tracking-[-0.02em] leading-[1.12] text-[#061B36] dark:text-[#F2F5FA]">
             {renderStyledTitle()}
@@ -297,18 +313,18 @@ export default function HowItWorks({
           />
         </div>
 
-        {/* 3 Elevated Arched Cards with Circular Arrow Connectors */}
+        {/* Elevated Arched Cards with Circular Arrow Connectors */}
         <div
           className={`mt-10 sm:mt-12 ${
             isThreeSteps
               ? 'mx-auto flex max-w-5xl flex-col lg:flex-row lg:items-stretch gap-8 lg:gap-0'
-              : 'grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4'
+              : 'grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-4'
           }`}
         >
           {steps.map((step, idx) => (
             <Fragment key={step.num}>
               <div
-                className="group relative flex flex-1 flex-col items-center rounded-[22px] border border-[#D9C7A3] bg-gradient-to-b from-white via-[#FCFBF7] to-[#F7F1E5] px-6 pt-12 pb-24 text-center shadow-[0_18px_40px_-20px_rgba(6,27,54,0.18)] transition-all duration-300 hover:-translate-y-1 hover:border-[#C8943E] hover:shadow-[0_24px_48px_-18px_rgba(200,148,62,0.32)] dark:border-[#243E63] dark:from-[#0F2442] dark:via-[#0C1E38] dark:to-[#081529]"
+                className="group relative flex flex-1 flex-col items-center rounded-[22px] border border-[#D9C7A3] bg-white px-6 pt-12 pb-28 text-center shadow-[0_18px_40px_-20px_rgba(6,27,54,0.18)] transition-all duration-300 hover:-translate-y-1 hover:border-[#C8943E] hover:shadow-[0_24px_48px_-18px_rgba(200,148,62,0.32)] dark:border-[#243E63] dark:bg-[#0C1E38]"
                 style={{
                   opacity: inView ? 1 : 0,
                   transform: inView ? 'translateY(0)' : 'translateY(18px)',
@@ -337,8 +353,8 @@ export default function HowItWorks({
                 </p>
 
                 {/* Subtle Architectural / Illustration Footer Image */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 overflow-hidden rounded-b-[22px] h-24">
-                  <CardBottomSilhouette idx={idx} />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 overflow-hidden rounded-b-[22px] h-28">
+                  <CardBottomSilhouette idx={idx} customImage={cardImages?.[idx]} />
                 </div>
 
                 {/* Warm Metallic Gold Bottom Trim Accent */}
@@ -366,13 +382,8 @@ export default function HowItWorks({
         </div>
 
         {/* Bottom Centered Dark-Navy Gold-Trimmed Pill CTA with Diamond Side Lines */}
-        {showBackwardsAnchor && (
-          <div className="mt-8 sm:mt-10 flex items-center justify-center gap-3 sm:gap-5">
-            <div aria-hidden="true" className="hidden sm:flex items-center">
-              <span className="h-px w-20 md:w-32 bg-gradient-to-r from-transparent to-[#C8943E]/70" />
-              <span className="h-1.5 w-1.5 rotate-45 bg-[#C8943E]" />
-            </div>
-
+        {(showCta ?? showBackwardsAnchor) && (
+          <SectionCtaFrame className="mt-8 sm:mt-10">
             <a
               href={ctaHref}
               onClick={(e) => {
@@ -383,17 +394,12 @@ export default function HowItWorks({
                   window.history.replaceState(null, '', ctaHref);
                 }
               }}
-              className="inline-flex items-center justify-center gap-2.5 rounded-full border border-[#C8943E]/75 bg-gradient-to-b from-[#0B2545] to-[#041226] px-7 py-3 text-sm font-semibold text-white shadow-[0_14px_28px_-10px_rgba(6,27,54,0.48)] transition-all hover:-translate-y-0.5 hover:border-[#F0C27B] hover:shadow-[0_16px_32px_-10px_rgba(200,148,62,0.45)] no-underline cursor-pointer dark:from-[#D6952F] dark:to-[#B87D22] dark:text-[#061B36]"
+              className={PRIMARY_PILL_CTA_CLASS}
             >
               <span>{ctaLabel}</span>
-              <HiArrowRight className="h-4 w-4 text-[#F0C27B] dark:text-[#061B36]" />
+              <HiArrowRight className={PRIMARY_PILL_ARROW_CLASS} />
             </a>
-
-            <div aria-hidden="true" className="hidden sm:flex items-center">
-              <span className="h-1.5 w-1.5 rotate-45 bg-[#C8943E]" />
-              <span className="h-px w-20 md:w-32 bg-gradient-to-l from-transparent to-[#C8943E]/70" />
-            </div>
-          </div>
+          </SectionCtaFrame>
         )}
       </div>
     </section>

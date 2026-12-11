@@ -12,6 +12,12 @@ import {
   COUNTRY_NAME_TO_CC,
 } from './worldMapData';
 import Eyebrow from './Eyebrow';
+import {
+  PRIMARY_PILL_ARROW_CLASS,
+  PRIMARY_PILL_CTA_CLASS,
+  PRIMARY_PILL_CTA_COMPACT_CLASS,
+  SectionCtaFrame,
+} from './SectionCta';
 import ScrollReveal from './ScrollReveal';
 import MobileInfiniteCarousel from './MobileInfiniteCarousel';
 import InteractiveGlobalAtlas from './InteractiveGlobalAtlas';
@@ -603,7 +609,9 @@ export default function CountryDirectory({
       <div className="mx-auto max-w-[1180px] px-4 sm:px-5">
         {/* Section Header (.center) */}
         <ScrollReveal className="text-center">
-          <Eyebrow>Explore opportunities by country</Eyebrow>
+          <Eyebrow align="center" className="mb-3">
+            Explore opportunities by country
+          </Eyebrow>
           <h2 className="font-['Poppins',system-ui,sans-serif] font-bold text-[clamp(1.7rem,3.4vw,2.5rem)] text-[#061B36] dark:text-white leading-[1.15] tracking-[-0.02em] mb-2">
             Where the opportunities are right now
           </h2>
@@ -812,10 +820,10 @@ export default function CountryDirectory({
 
                       <Link
                         href="/opportunities"
-                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#061B36] to-[#0E2F5A] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#F6D58A] shadow-[0_12px_26px_-10px_rgba(6,27,54,0.45)] hover:from-[#0B2A52] hover:to-[#133D73] dark:from-[#E5A944] dark:to-[#C8842D] dark:text-[#061B36] dark:hover:from-[#F0C27B] dark:hover:to-[#D6952F] transition no-underline"
+                        className={`mt-4 w-full ${PRIMARY_PILL_CTA_COMPACT_CLASS}`}
                       >
                         <span>Browse All Global Opportunities</span>
-                        <HiArrowRight className="h-4 w-4" />
+                        <HiArrowRight className={PRIMARY_PILL_ARROW_CLASS} />
                       </Link>
                     </div>
                   )}
@@ -1268,27 +1276,26 @@ export default function CountryDirectory({
 
         {/* View All / Show Less Toggle Button (Desktop Grid) */}
         {sortedTiles.length > 8 && (
-          <div className="mt-8 hidden md:flex flex-col items-center justify-center gap-2">
+          <SectionCtaFrame className="mt-8 hidden md:flex">
             <button
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
-              className="group inline-flex items-center justify-center gap-2 rounded-xl border border-[#D6952F]/40 bg-[#061B36] px-6 py-2.5 text-xs font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0B2548] hover:border-[#D6952F] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#D6952F]/50 dark:bg-[#D6952F] dark:text-[#061B36] dark:hover:bg-[#C8842D]"
+              className={`group ${PRIMARY_PILL_CTA_CLASS}`}
             >
               <span>
                 {showAll ? 'Show Top 8 Countries' : `View All ${sortedTiles.length} Countries`}
               </span>
               {showAll ? (
-                <HiChevronUp className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5" />
+                <HiChevronUp
+                  className={`${PRIMARY_PILL_ARROW_CLASS} transition-transform group-hover:-translate-y-0.5`}
+                />
               ) : (
-                <HiChevronDown className="h-3.5 w-3.5 transition-transform group-hover:translate-y-0.5" />
+                <HiChevronDown
+                  className={`${PRIMARY_PILL_ARROW_CLASS} transition-transform group-hover:translate-y-0.5`}
+                />
               )}
             </button>
-            {/* <p className="text-[11px] text-[#5B6479] dark:text-[#AEB9D6]">
-              {showAll
-                ? `Showing all ${sortedTiles.length} active country talent markets`
-                : `Displaying top 8 of ${sortedTiles.length} countries with live opportunities`}
-            </p> */}
-          </div>
+          </SectionCtaFrame>
         )}
 
         {/* Billnote summary (.billnote#countryNote) */}

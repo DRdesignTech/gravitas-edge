@@ -3,6 +3,7 @@
 import { useState, type ReactNode, type MouseEvent } from 'react';
 import { HiGlobeAlt, HiUserGroup, HiClock, HiArrowRight } from 'react-icons/hi2';
 import MobileInfiniteCarousel from './MobileInfiniteCarousel';
+import { PRIMARY_PILL_ARROW_CLASS, PRIMARY_PILL_CTA_COMPACT_CLASS } from './SectionCta';
 
 interface FeatureItem {
   id: string;
@@ -64,8 +65,9 @@ function FeatureCard3D({ item }: { item: FeatureItem }) {
       >
         {/* Front Face */}
         <div
-          className="absolute inset-0 flex flex-col justify-center rounded-[16px] border border-[#061B36]/10 bg-white/85 p-5 shadow-[0_10px_28px_-14px_rgba(6,27,54,0.14)] dark:border-white/10 dark:bg-[#0A2242]/80"
+          className="absolute inset-0 flex flex-col justify-center rounded-[16px] border border-[#061B36]/10 bg-white p-5 shadow-[0_10px_28px_-14px_rgba(6,27,54,0.14)] dark:border-white/10 dark:bg-[#0A2242]"
           style={{
+            WebkitBackfaceVisibility: 'hidden',
             backfaceVisibility: 'hidden',
             transformStyle: 'preserve-3d',
           }}
@@ -73,21 +75,33 @@ function FeatureCard3D({ item }: { item: FeatureItem }) {
           <div style={{ transformStyle: 'preserve-3d' }}>
             <div
               className="mb-3 grid h-11 w-11 place-items-center rounded-[12px] bg-[#FBF0DE] text-[1.3rem] shadow-sm dark:bg-[#201D19]"
-              style={{ transform: 'translateZ(26px)' }}
+              style={{
+                transform: 'translateZ(26px)',
+                WebkitBackfaceVisibility: 'hidden',
+                backfaceVisibility: 'hidden',
+              }}
             >
               {item.icon}
             </div>
 
             <h3
               className="mb-1 font-sans text-[1rem] font-bold leading-[1.15] text-[#061B36] dark:text-[#F2F5FA]"
-              style={{ transform: 'translateZ(18px)' }}
+              style={{
+                transform: 'translateZ(18px)',
+                WebkitBackfaceVisibility: 'hidden',
+                backfaceVisibility: 'hidden',
+              }}
             >
               {item.title}
             </h3>
 
             <p
               className="text-[0.9rem] leading-[1.55] text-[#5B6479] dark:text-[#9FB0CC]"
-              style={{ transform: 'translateZ(10px)' }}
+              style={{
+                transform: 'translateZ(10px)',
+                WebkitBackfaceVisibility: 'hidden',
+                backfaceVisibility: 'hidden',
+              }}
             >
               {item.description}
             </p>
@@ -96,8 +110,13 @@ function FeatureCard3D({ item }: { item: FeatureItem }) {
 
         {/* Back Face (shown on hover) */}
         <div
-          className="absolute inset-0 flex flex-col justify-between rounded-[16px] border border-[#D6952F]/40 bg-gradient-to-br from-[#061B36] to-[#0D2B52] p-5 text-white shadow-[0_20px_42px_-16px_rgba(6,27,54,0.45)]"
+          className={`absolute inset-0 flex flex-col justify-between rounded-[16px] border border-[#D6952F]/40 bg-gradient-to-br from-[#061B36] to-[#0D2B52] p-5 text-white transition-opacity duration-200 ${
+            tilt.hovering
+              ? 'pointer-events-auto opacity-100 shadow-[0_20px_42px_-16px_rgba(6,27,54,0.45)]'
+              : 'pointer-events-none opacity-0 shadow-none'
+          }`}
           style={{
+            WebkitBackfaceVisibility: 'hidden',
             backfaceVisibility: 'hidden',
             transform: 'rotateY(180deg)',
             transformStyle: 'preserve-3d',
@@ -132,35 +151,63 @@ function FeatureCard3D({ item }: { item: FeatureItem }) {
             }}
           />
 
-          <div className="relative z-10" style={{ transformStyle: 'preserve-3d' }}>
+          <div
+            className="relative z-10"
+            style={{
+              transformStyle: 'preserve-3d',
+              WebkitBackfaceVisibility: 'hidden',
+              backfaceVisibility: 'hidden',
+            }}
+          >
             <span
               className="inline-block rounded-full bg-[#D6952F]/20 px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-[#F6D58A]"
-              style={{ transform: 'translateZ(20px)' }}
+              style={{
+                transform: 'translateZ(20px)',
+                WebkitBackfaceVisibility: 'hidden',
+                backfaceVisibility: 'hidden',
+              }}
             >
               {item.title}
             </span>
             <h4
               className="mt-2 font-sans text-[1.02rem] font-bold text-white"
-              style={{ transform: 'translateZ(24px)' }}
+              style={{
+                transform: 'translateZ(24px)',
+                WebkitBackfaceVisibility: 'hidden',
+                backfaceVisibility: 'hidden',
+              }}
             >
               {item.backTitle}
             </h4>
             <p
               className="mt-1 text-[0.84rem] leading-relaxed text-[#C9D3EA]"
-              style={{ transform: 'translateZ(14px)' }}
+              style={{
+                transform: 'translateZ(14px)',
+                WebkitBackfaceVisibility: 'hidden',
+                backfaceVisibility: 'hidden',
+              }}
             >
               {item.backDescription}
             </p>
           </div>
 
-          <div className="relative z-10" style={{ transform: 'translateZ(22px)' }}>
+          <div
+            className="relative z-10"
+            style={{
+              transform: 'translateZ(22px)',
+              WebkitBackfaceVisibility: 'hidden',
+              backfaceVisibility: 'hidden',
+            }}
+          >
             <button
               type="button"
               onClick={item.onAction}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F] px-3.5 py-1.5 text-[0.78rem] font-semibold text-[#061B36] transition hover:bg-[#E8AD4F]"
+              className={`${PRIMARY_PILL_CTA_COMPACT_CLASS} border-[#F0C27B]/75 ${
+                tilt.hovering ? '' : '!shadow-none'
+              }`}
             >
               <span>{item.ctaLabel}</span>
-              <HiArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <HiArrowRight className={PRIMARY_PILL_ARROW_CLASS} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -172,7 +219,10 @@ function FeatureCard3D({ item }: { item: FeatureItem }) {
 function MobileFeatureCard({ item, isClone }: { item: FeatureItem; isClone: boolean }) {
   return (
     <div className="relative flex h-[210px] w-full flex-col justify-between overflow-hidden rounded-[16px] border border-[#D6952F]/40 bg-gradient-to-br from-[#061B36] to-[#0D2B52] p-5 text-white shadow-[0_16px_34px_-16px_rgba(6,27,54,0.45)]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[16px]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[16px]"
+      >
         <img
           src={item.backImage}
           alt=""
@@ -191,12 +241,8 @@ function MobileFeatureCard({ item, isClone }: { item: FeatureItem; isClone: bool
         <span className="inline-block rounded-full bg-[#D6952F]/20 px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-[#F6D58A]">
           {item.title}
         </span>
-        <h4 className="mt-2 font-sans text-[1.02rem] font-bold text-white">
-          {item.backTitle}
-        </h4>
-        <p className="mt-1 text-[0.84rem] leading-relaxed text-[#C9D3EA]">
-          {item.backDescription}
-        </p>
+        <h4 className="mt-2 font-sans text-[1.02rem] font-bold text-white">{item.backTitle}</h4>
+        <p className="mt-1 text-[0.84rem] leading-relaxed text-[#C9D3EA]">{item.backDescription}</p>
       </div>
 
       <div className="relative z-10">
@@ -204,10 +250,10 @@ function MobileFeatureCard({ item, isClone }: { item: FeatureItem; isClone: bool
           type="button"
           tabIndex={isClone ? -1 : undefined}
           onClick={item.onAction}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F] px-3.5 py-1.5 text-[0.78rem] font-semibold text-[#061B36] transition hover:bg-[#E8AD4F]"
+          className={`${PRIMARY_PILL_CTA_COMPACT_CLASS} border-[#F0C27B]/75`}
         >
           <span>{item.ctaLabel}</span>
-          <HiArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <HiArrowRight className={PRIMARY_PILL_ARROW_CLASS} aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -224,7 +270,9 @@ export default function InteractiveFeatureCards({
   const items: FeatureItem[] = [
     {
       id: 'countries',
-      icon: <HiGlobeAlt className="h-5 w-5 text-[#C8943E] dark:text-[#F0C27B]" aria-hidden="true" />,
+      icon: (
+        <HiGlobeAlt className="h-5 w-5 text-[#C8943E] dark:text-[#F0C27B]" aria-hidden="true" />
+      ),
       title: 'Multiple countries',
       description: "One subscription covers every country in your vault's coverage.",
       backTitle: 'Global & Regional Hubs',
@@ -235,7 +283,9 @@ export default function InteractiveFeatureCards({
     },
     {
       id: 'pathways',
-      icon: <HiUserGroup className="h-5 w-5 text-[#C8943E] dark:text-[#F0C27B]" aria-hidden="true" />,
+      icon: (
+        <HiUserGroup className="h-5 w-5 text-[#C8943E] dark:text-[#F0C27B]" aria-hidden="true" />
+      ),
       title: 'Direct pathways',
       description: 'Direct hiring-manager or recruiter contacts when provided.',
       backTitle: 'Reach Decision-Makers',

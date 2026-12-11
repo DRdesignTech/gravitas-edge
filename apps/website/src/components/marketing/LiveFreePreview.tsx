@@ -3,10 +3,17 @@
 import { useState, useMemo, useEffect, useCallback, useRef, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { Country, State, City } from 'country-state-city';
-import { Opportunity, Vault, VaultOpportunityCount, OpportunityQuery, PaginatedResult } from '@/lib/types';
+import {
+  Opportunity,
+  Vault,
+  VaultOpportunityCount,
+  OpportunityQuery,
+  PaginatedResult,
+} from '@/lib/types';
 import { Skeleton, ErrorState } from '@/components/ui';
 import { fetchOpportunities, fetchVaultOpportunityCounts } from '@/lib/services';
 import Eyebrow from './Eyebrow';
+import { PRIMARY_PILL_ARROW_CLASS, PRIMARY_PILL_CTA_CLASS, SectionCtaFrame } from './SectionCta';
 import ScrollReveal from './ScrollReveal';
 import PreviewOpportunityCard3D from './PreviewOpportunityCard3D';
 import MobileInfiniteCarousel from './MobileInfiniteCarousel';
@@ -33,22 +40,22 @@ import {
 
 const COUNTRY_FLAGS: Record<string, string> = {
   'United Arab Emirates': '🇦🇪',
-  'UAE': '🇦🇪',
+  UAE: '🇦🇪',
   'Saudi Arabia': '🇸🇦',
-  'Singapore': '🇸🇬',
+  Singapore: '🇸🇬',
   'United Kingdom': '🇬🇧',
-  'UK': '🇬🇧',
-  'Germany': '🇩🇪',
-  'Qatar': '🇶🇦',
-  'Kenya': '🇰🇪',
-  'Canada': '🇨🇦',
+  UK: '🇬🇧',
+  Germany: '🇩🇪',
+  Qatar: '🇶🇦',
+  Kenya: '🇰🇪',
+  Canada: '🇨🇦',
   'United States': '🇺🇸',
-  'USA': '🇺🇸',
-  'US': '🇺🇸',
-  'India': '🇮🇳',
-  'Australia': '🇦🇺',
-  'Oman': '🇴🇲',
-  'Nigeria': '🇳🇬',
+  USA: '🇺🇸',
+  US: '🇺🇸',
+  India: '🇮🇳',
+  Australia: '🇦🇺',
+  Oman: '🇴🇲',
+  Nigeria: '🇳🇬',
 };
 
 type PreviewTab = 'all' | 'london' | 'uae' | 'global' | 'apac';
@@ -391,7 +398,14 @@ export default function LiveFreePreview({
     }
 
     if (activeTab === 'apac') {
-      const apacSet = new Set(['singapore', 'india', 'australia', 'japan', 'hong kong', 'malaysia']);
+      const apacSet = new Set([
+        'singapore',
+        'india',
+        'australia',
+        'japan',
+        'hong kong',
+        'malaysia',
+      ]);
       return opportunities.filter((o) => apacSet.has((o.country || '').toLowerCase())).slice(0, 9);
     }
 
@@ -540,12 +554,9 @@ export default function LiveFreePreview({
       <div className="mx-auto max-w-[1240px] px-4 sm:px-5">
         {/* Section Header */}
         <ScrollReveal className="text-center">
-          <div className="flex items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#D6952F]">
-              <HiSparkles className="h-3.5 w-3.5 text-[#D6952F]" />
-              Live Free Preview
-            </span>
-          </div>
+          <Eyebrow align="center" className="mb-2.5">
+            Live Free Preview
+          </Eyebrow>
           <h2 className="mt-2 font-bold tracking-[-0.02em] text-[#061B36] dark:text-[#F2F5FA] text-[clamp(1.7rem,3.4vw,2.5rem)] leading-[1.15] mb-2 font-sans">
             Explore &amp; Search Opportunities
           </h2>
@@ -584,82 +595,81 @@ export default function LiveFreePreview({
                 onScroll={updateVaultScrollButtons}
                 className="flex sm:grid gap-2.5 sm:gap-3 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 sm:grid-cols-4 lg:grid-cols-7 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
               >
-              <button
-                type="button"
-                onClick={() => setSelectedVaultId('')}
-                className={`group relative shrink-0 w-[136px] sm:w-auto overflow-hidden rounded-2xl border bg-white px-3 py-2.5 sm:px-3.5 sm:py-3.5 text-center transition-all duration-200 cursor-pointer dark:bg-[#0C1E38] ${
-                  selectedVaultId === ''
-                    ? 'border-[#D6952F] ring-2 ring-[#D6952F]/25 shadow-[0_12px_26px_-10px_rgba(214,149,47,0.42)] -translate-y-0.5'
-                    : 'border-[#E9E5DC] hover:border-[#D6952F]/60 hover:-translate-y-0.5 hover:shadow-sm dark:border-[#1E3557]'
-                }`}
-              >
-                <div
-                  className={`absolute inset-x-0 top-0 h-0.5 transition-opacity ${
+                <button
+                  type="button"
+                  onClick={() => setSelectedVaultId('')}
+                  className={`group relative shrink-0 w-[136px] sm:w-auto overflow-hidden rounded-2xl border bg-white px-3 py-2.5 sm:px-3.5 sm:py-3.5 text-center transition-all duration-200 cursor-pointer dark:bg-[#0C1E38] ${
                     selectedVaultId === ''
-                      ? 'bg-gradient-to-r from-[#061B36] via-[#D6952F] to-[#061B36] opacity-100'
-                      : 'bg-[#D6952F]/40 opacity-0 group-hover:opacity-100'
+                      ? 'border-[#D6952F] ring-2 ring-[#D6952F]/25 shadow-[0_12px_26px_-10px_rgba(214,149,47,0.42)] -translate-y-0.5'
+                      : 'border-[#E9E5DC] hover:border-[#D6952F]/60 hover:-translate-y-0.5 hover:shadow-sm dark:border-[#1E3557]'
                   }`}
-                />
-                <div className="flex items-center justify-center gap-1.5">
-                  {selectedVaultId === '' && (
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D6952F]" />
-                  )}
-                  <span className="truncate text-[11px] font-bold text-[#061B36] dark:text-white">
-                    All Opportunities
-                  </span>
-                </div>
-                <div className="my-2 h-px bg-[#F0ECE1] dark:bg-white/10" />
-                <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#061B36] dark:text-[#F0C27B]">
-                  {(
-                    allPublishedTotal ??
-                    vaultCounts.reduce((sum, item) => sum + item.count, 0)
-                  ).toLocaleString()}
-                </div>
-                <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5B6479] dark:text-slate-400">
-                  TOTAL JOBS
-                </div>
-              </button>
-
-              {vaultCounts.map((vc) => {
-                const isActive = selectedVaultId === vc.vaultId;
-                return (
-                  <button
-                    key={vc.vaultId}
-                    type="button"
-                    onClick={() =>
-                      setSelectedVaultId((prev) => (prev === vc.vaultId ? '' : vc.vaultId))
-                    }
-                    className={`group relative shrink-0 w-[136px] sm:w-auto overflow-hidden rounded-2xl border bg-white px-3 py-2.5 sm:px-3.5 sm:py-3.5 text-center transition-all duration-200 cursor-pointer dark:bg-[#0C1E38] ${
-                      isActive
-                        ? 'border-[#D6952F] ring-2 ring-[#D6952F]/25 shadow-[0_12px_26px_-10px_rgba(214,149,47,0.42)] -translate-y-0.5'
-                        : 'border-[#E9E5DC] hover:border-[#D6952F]/60 hover:-translate-y-0.5 hover:shadow-sm dark:border-[#1E3557]'
+                >
+                  <div
+                    className={`absolute inset-x-0 top-0 h-0.5 transition-opacity ${
+                      selectedVaultId === ''
+                        ? 'bg-gradient-to-r from-[#061B36] via-[#D6952F] to-[#061B36] opacity-100'
+                        : 'bg-[#D6952F]/40 opacity-0 group-hover:opacity-100'
                     }`}
-                  >
-                    <div
-                      className={`absolute inset-x-0 top-0 h-0.5 transition-opacity ${
+                  />
+                  <div className="flex items-center justify-center gap-1.5">
+                    {selectedVaultId === '' && (
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D6952F]" />
+                    )}
+                    <span className="truncate text-[11px] font-bold text-[#061B36] dark:text-white">
+                      All Opportunities
+                    </span>
+                  </div>
+                  <div className="my-2 h-px bg-[#F0ECE1] dark:bg-white/10" />
+                  <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#061B36] dark:text-[#F0C27B]">
+                    {(
+                      allPublishedTotal ?? vaultCounts.reduce((sum, item) => sum + item.count, 0)
+                    ).toLocaleString()}
+                  </div>
+                  <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5B6479] dark:text-slate-400">
+                    TOTAL JOBS
+                  </div>
+                </button>
+
+                {vaultCounts.map((vc) => {
+                  const isActive = selectedVaultId === vc.vaultId;
+                  return (
+                    <button
+                      key={vc.vaultId}
+                      type="button"
+                      onClick={() =>
+                        setSelectedVaultId((prev) => (prev === vc.vaultId ? '' : vc.vaultId))
+                      }
+                      className={`group relative shrink-0 w-[136px] sm:w-auto overflow-hidden rounded-2xl border bg-white px-3 py-2.5 sm:px-3.5 sm:py-3.5 text-center transition-all duration-200 cursor-pointer dark:bg-[#0C1E38] ${
                         isActive
-                          ? 'bg-gradient-to-r from-[#061B36] via-[#D6952F] to-[#061B36] opacity-100'
-                          : 'bg-[#D6952F]/40 opacity-0 group-hover:opacity-100'
+                          ? 'border-[#D6952F] ring-2 ring-[#D6952F]/25 shadow-[0_12px_26px_-10px_rgba(214,149,47,0.42)] -translate-y-0.5'
+                          : 'border-[#E9E5DC] hover:border-[#D6952F]/60 hover:-translate-y-0.5 hover:shadow-sm dark:border-[#1E3557]'
                       }`}
-                    />
-                    <div className="flex items-center justify-center gap-1.5">
-                      {isActive && (
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D6952F]" />
-                      )}
-                      <span className="truncate text-[11px] font-bold text-[#061B36] dark:text-white">
-                        {vc.vaultName}
-                      </span>
-                    </div>
-                    <div className="my-2 h-px bg-[#F0ECE1] dark:bg-white/10" />
-                    <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#061B36] dark:text-[#F0C27B]">
-                      {vc.count.toLocaleString()}
-                    </div>
-                    <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5B6479] dark:text-slate-400">
-                      JOBS
-                    </div>
-                  </button>
-                );
-              })}
+                    >
+                      <div
+                        className={`absolute inset-x-0 top-0 h-0.5 transition-opacity ${
+                          isActive
+                            ? 'bg-gradient-to-r from-[#061B36] via-[#D6952F] to-[#061B36] opacity-100'
+                            : 'bg-[#D6952F]/40 opacity-0 group-hover:opacity-100'
+                        }`}
+                      />
+                      <div className="flex items-center justify-center gap-1.5">
+                        {isActive && (
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D6952F]" />
+                        )}
+                        <span className="truncate text-[11px] font-bold text-[#061B36] dark:text-white">
+                          {vc.vaultName}
+                        </span>
+                      </div>
+                      <div className="my-2 h-px bg-[#F0ECE1] dark:bg-white/10" />
+                      <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#061B36] dark:text-[#F0C27B]">
+                        {vc.count.toLocaleString()}
+                      </div>
+                      <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5B6479] dark:text-slate-400">
+                        JOBS
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </ScrollReveal>
@@ -728,25 +738,27 @@ export default function LiveFreePreview({
                       </span>
                     </div>
                     <div className="max-h-60 overflow-y-auto p-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1">
-                      {liveSearchOptions.filter(
-                        (opt) =>
-                          !searchQuery.trim() ||
-                          opt.toLowerCase().includes(searchQuery.trim().toLowerCase()),
-                      ).map((option) => (
-                        <button
-                          key={option}
-                          type="button"
-                          onClick={() => {
-                            setSearchQuery(option);
-                            setDebouncedSearch(option);
-                            setSearchDropdownOpen(false);
-                          }}
-                          className="flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#061B36] transition hover:bg-[#FAF8F5] hover:text-[#B37517] dark:text-slate-200 dark:hover:bg-[#13294B] dark:hover:text-[#F0C27B] cursor-pointer"
-                        >
-                          <span className="truncate">{option}</span>
-                          <HiArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6952F]" />
-                        </button>
-                      ))}
+                      {liveSearchOptions
+                        .filter(
+                          (opt) =>
+                            !searchQuery.trim() ||
+                            opt.toLowerCase().includes(searchQuery.trim().toLowerCase()),
+                        )
+                        .map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery(option);
+                              setDebouncedSearch(option);
+                              setSearchDropdownOpen(false);
+                            }}
+                            className="flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-[#061B36] transition hover:bg-[#FAF8F5] hover:text-[#B37517] dark:text-slate-200 dark:hover:bg-[#13294B] dark:hover:text-[#F0C27B] cursor-pointer"
+                          >
+                            <span className="truncate">{option}</span>
+                            <HiArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D6952F]" />
+                          </button>
+                        ))}
                     </div>
                   </div>
                 )}
@@ -924,7 +936,8 @@ export default function LiveFreePreview({
               <div>
                 <h4 className="text-sm font-bold text-content">London &amp; UK Executive Roles</h4>
                 <p className="text-xs text-content-muted">
-                  Displaying approximately 10 verified opportunities across Canary Wharf, Mayfair, City of London, and Shoreditch.
+                  Displaying approximately 10 verified opportunities across Canary Wharf, Mayfair,
+                  City of London, and Shoreditch.
                 </p>
               </div>
             </div>
@@ -941,9 +954,12 @@ export default function LiveFreePreview({
                 <HiBuildingOffice2 className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <h4 className="text-sm font-bold text-content">UAE &amp; GCC Leadership Corridors</h4>
+                <h4 className="text-sm font-bold text-content">
+                  UAE &amp; GCC Leadership Corridors
+                </h4>
                 <p className="text-xs text-content-muted">
-                  Direct executive opportunities across Dubai DIFC, Abu Dhabi ADGM, and regional hubs with tax-free compensation.
+                  Direct executive opportunities across Dubai DIFC, Abu Dhabi ADGM, and regional
+                  hubs with tax-free compensation.
                 </p>
               </div>
             </div>
@@ -988,68 +1004,62 @@ export default function LiveFreePreview({
           </div>
         )}
 
-
         {/* Search All Opportunities CTA */}
-        <div className="text-center mt-[36px]">
-          <Link
-            href={searchAllHref}
-            className="inline-flex items-center justify-center gap-2 rounded-xl py-3 px-8 font-bold text-sm bg-[#061B36] hover:bg-[#10243E] text-white hover:shadow-[0_8px_24px_-6px_rgba(6,27,54,0.45)] transition-all cursor-pointer no-underline border border-[#D6952F]/40"
-          >
-            Search All Opportunities <HiArrowRight className="h-4 w-4 text-[#D6952F]" />
+        <SectionCtaFrame className="mt-[36px]">
+          <Link href={searchAllHref} className={PRIMARY_PILL_CTA_CLASS}>
+            <span>Search All Opportunities</span>
+            <HiArrowRight className={PRIMARY_PILL_ARROW_CLASS} />
           </Link>
-        </div>
+        </SectionCtaFrame>
         {/* Value-for-Money (ROI) Presentation Card */}
         <ScrollReveal direction="up" delay={80}>
-        <div className="mt-14 rounded-3xl border border-[#D6952F]/30 bg-gradient-to-br from-[#061B36] via-[#0A2244] to-[#041226] text-white p-6 sm:p-10 shadow-xl relative overflow-hidden">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-20 w-80 h-80 rounded-full bg-[#D6952F]/15 blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-blue-500/10 blur-3xl"
-          />
+          <div className="mt-14 rounded-3xl border border-[#D6952F]/30 bg-gradient-to-br from-[#061B36] via-[#0A2244] to-[#041226] text-white p-6 sm:p-10 shadow-xl relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-20 -top-20 w-80 h-80 rounded-full bg-[#D6952F]/15 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-blue-500/10 blur-3xl"
+            />
 
-          <div className="relative z-10 text-center max-w-2xl mx-auto mb-8">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-widest uppercase bg-[#D6952F]/20 text-[#F0C27B] border border-[#D6952F]/35 mb-3">
-              ✦ International Value Proposition
-            </span>
-            <h3 className="font-serif-heading text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Why Executives Choose Gravitas Edge Over Traditional Recruiters
-            </h3>
-            <p className="mt-2 text-sm text-[#C9D3EA]">
-              Direct pathways to hiring managers across London, UAE, and global markets — zero agency
-              commissions.
-            </p>
+            <div className="relative z-10 text-center max-w-2xl mx-auto mb-8">
+              <Eyebrow align="center" invert className="mb-3">
+                International Value Proposition
+              </Eyebrow>
+              <h3 className="font-serif-heading text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                Why Executives Choose Gravitas Edge Over Traditional Recruiters
+              </h3>
+              <p className="mt-2 text-sm text-[#C9D3EA]">
+                Direct pathways to hiring managers across London, UAE, and global markets — zero
+                agency commissions.
+              </p>
+            </div>
+
+            <MobileInfiniteCarousel
+              items={ROI_CARDS}
+              getKey={(card) => card.title}
+              durationSeconds={20}
+              className="relative z-10 md:hidden -mx-6 sm:-mx-10"
+              itemClassName="w-[286px] shrink-0 pr-4 flex"
+              edgeFadeClassName="from-[#061B36]"
+              ariaLabel="Executive value proposition highlights"
+              renderItem={(card) => <RoiCard3D card={card} skipReveal />}
+            />
+
+            <div className="relative z-10 hidden md:grid md:grid-cols-3 gap-5">
+              {ROI_CARDS.map((card, idx) => (
+                <RoiCard3D key={card.title} card={card} delay={idx * 90} />
+              ))}
+            </div>
+
+            <SectionCtaFrame className="relative z-10 mt-8 pt-6 border-t border-white/10">
+              <Link href="/vaults" className={PRIMARY_PILL_CTA_CLASS}>
+                <span>Explore Vault Plans</span>
+                <HiArrowRight className={PRIMARY_PILL_ARROW_CLASS} />
+              </Link>
+            </SectionCtaFrame>
           </div>
-
-          <MobileInfiniteCarousel
-            items={ROI_CARDS}
-            getKey={(card) => card.title}
-            durationSeconds={20}
-            className="relative z-10 md:hidden -mx-6 sm:-mx-10"
-            itemClassName="w-[286px] shrink-0 pr-4 flex"
-            edgeFadeClassName="from-[#061B36]"
-            ariaLabel="Executive value proposition highlights"
-            renderItem={(card) => <RoiCard3D card={card} skipReveal />}
-          />
-
-          <div className="relative z-10 hidden md:grid md:grid-cols-3 gap-5">
-            {ROI_CARDS.map((card, idx) => (
-              <RoiCard3D key={card.title} card={card} delay={idx * 90} />
-            ))}
-          </div>
-
-          <div className="relative z-10 mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/vaults"
-              className="inline-flex items-center gap-2 rounded-xl py-2.5 px-6 font-bold text-sm bg-gradient-to-r from-[#D6952F] to-[#C08124] hover:from-[#E0A23D] hover:to-[#CF8F30] text-[#061B36] shadow-md transition-all no-underline"
-            >
-              <span>Explore Vault Plans</span>
-              <span>→</span>
-            </Link>
-          </div>
-        </div>
         </ScrollReveal>
       </div>
 
@@ -1139,7 +1149,8 @@ export default function LiveFreePreview({
             </div>
 
             <p className="text-xs text-[#5B6479] dark:text-[#93A3BE] leading-relaxed">
-              Unlock the verified hiring contact or application link by accessing any of the relevant vaults above.
+              Unlock the verified hiring contact or application link by accessing any of the
+              relevant vaults above.
             </p>
           </div>
         </div>

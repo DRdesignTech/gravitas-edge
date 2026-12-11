@@ -2,6 +2,9 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { HiArrowRight } from 'react-icons/hi2';
+import Eyebrow from './Eyebrow';
+import { PRIMARY_PILL_ARROW_CLASS, PRIMARY_PILL_CTA_COMPACT_CLASS } from './SectionCta';
 import ScrollReveal from './ScrollReveal';
 
 export interface FaqItemData {
@@ -43,8 +46,7 @@ const REDESIGN_FAQS: FaqItemData[] = [
   },
   {
     question: 'Can I preview opportunities first?',
-    answer:
-      'Yes. Browse the Free Preview and country directory before subscribing.',
+    answer: 'Yes. Browse the Free Preview and country directory before subscribing.',
   },
   {
     question: 'Are there refunds?',
@@ -53,15 +55,7 @@ const REDESIGN_FAQS: FaqItemData[] = [
   },
 ];
 
-function FaqItem({
-  index,
-  question,
-  answer,
-}: {
-  index: number;
-  question: string;
-  answer: string;
-}) {
+function FaqItem({ index, question, answer }: { index: number; question: string; answer: string }) {
   const [open, setOpen] = useState(index === 0);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -126,21 +120,25 @@ export interface FaqSectionProps {
   items?: FaqItemData[];
   title?: string;
   eyebrow?: string;
+  subtitle?: string;
+  searchPlaceholder?: string;
+  ctaTitle?: string;
 }
 
 export default function FaqSection({
   items = REDESIGN_FAQS,
   title = 'Questions, answered',
   eyebrow = 'FAQs',
+  subtitle = 'Quick answers on vault access, international billing, bundles, and direct hiring outreach.',
+  searchPlaceholder = 'Search questions (e.g. bundle, billing, vaults)...',
+  ctaTitle = 'Our team can help you pick the right vault.',
 }: FaqSectionProps) {
   const [query, setQuery] = useState('');
 
   const filteredItems = items.filter((item) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
-    return (
-      item.question.toLowerCase().includes(q) || item.answer.toLowerCase().includes(q)
-    );
+    return item.question.toLowerCase().includes(q) || item.answer.toLowerCase().includes(q);
   });
 
   return (
@@ -150,15 +148,14 @@ export default function FaqSection({
           {/* Left Sticky Column: Intro + Quick Search + Contact Desk */}
           <div className="lg:col-span-5 lg:sticky lg:top-20">
             <ScrollReveal>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#D6952F]/35 bg-[#D6952F]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#9C6424] dark:text-[#F0C27B]">
+              <Eyebrow align="left" className="mb-3">
                 {eyebrow}
-              </span>
+              </Eyebrow>
               <h2 className="mt-3 text-3xl font-bold leading-[1.15] tracking-tight text-[#061B36] sm:text-4xl dark:text-white">
                 {title}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[#5B6479] dark:text-slate-300">
-                Quick answers on vault access, international billing, bundles, and direct hiring
-                outreach.
+                {subtitle}
               </p>
 
               {/* Quick FAQ Search */}
@@ -167,7 +164,7 @@ export default function FaqSection({
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search questions (e.g. bundle, billing, vaults)..."
+                  placeholder={searchPlaceholder}
                   className="w-full rounded-xl border border-[#E9E5DC] bg-white px-4 py-2.5 text-sm font-medium text-[#061B36] placeholder-[#8C9AC0] shadow-xs focus:border-[#D6952F] focus:outline-none focus:ring-2 focus:ring-[#D6952F]/20 dark:border-[#1E3557] dark:bg-[#0E2340] dark:text-white"
                 />
                 {query && (
@@ -186,15 +183,14 @@ export default function FaqSection({
                 <p className="text-xs font-bold uppercase tracking-wider text-[#F0C27B]">
                   Need Personal Guidance?
                 </p>
-                <p className="mt-1.5 text-sm font-semibold text-white">
-                  Our team can help you pick the right vault.
-                </p>
+                <p className="mt-1.5 text-sm font-semibold text-white">{ctaTitle}</p>
                 <div className="mt-4 flex flex-wrap gap-2.5">
                   <Link
                     href="/contact"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#D6952F] px-4 py-2 text-xs font-bold text-[#061B36] transition hover:bg-[#E3A944]"
+                    className={`${PRIMARY_PILL_CTA_COMPACT_CLASS} border-[#F0C27B]/75`}
                   >
-                    Contact Support →
+                    <span>Contact Support</span>
+                    <HiArrowRight className={PRIMARY_PILL_ARROW_CLASS} />
                   </Link>
                   <Link
                     href="/faq"
@@ -211,7 +207,8 @@ export default function FaqSection({
           <div className="lg:col-span-7">
             {filteredItems.length === 0 ? (
               <div className="rounded-2xl border border-[#E9E5DC] bg-white p-8 text-center text-sm text-[#5B6479] dark:border-[#1E3557] dark:bg-[#0E2340] dark:text-slate-300">
-                No FAQs match &ldquo;{query}&rdquo;. Try another keyword or reach out to our support desk.
+                No FAQs match &ldquo;{query}&rdquo;. Try another keyword or reach out to our support
+                desk.
               </div>
             ) : (
               filteredItems.map((item, idx) => (

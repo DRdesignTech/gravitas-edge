@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { HiArrowRight } from 'react-icons/hi2';
+import { PRIMARY_PILL_ARROW_CLASS, PRIMARY_PILL_CTA_CLASS } from './SectionCta';
 import ScrollReveal from './ScrollReveal';
 
 const WHATSAPP_CHANNEL_URL = 'https://whatsapp.com/channel/0029VbCb0FrAe5VxQRICTf2K';
@@ -69,15 +70,15 @@ export default function WhatsAppChannel({
               </div>
             </div>
 
-            {/* Right Gold CTA Pill */}
+            {/* Right Navy-Gold CTA Pill matching Explore Free Preview */}
             <a
               href={WHATSAPP_CHANNEL_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E6B24C] via-[#DCA136] to-[#D4952A] hover:brightness-105 px-6 py-3 sm:py-3.5 text-sm font-bold text-[#061B36] shadow-[0_10px_24px_-8px_rgba(212,149,42,0.65)] hover:-translate-y-0.5 transition-all no-underline cursor-pointer"
+              className={`shrink-0 ${PRIMARY_PILL_CTA_CLASS}`}
             >
               <span>{actionLabel}</span>
-              <HiArrowRight className="h-4 w-4" />
+              <HiArrowRight className={PRIMARY_PILL_ARROW_CLASS} />
             </a>
           </div>
         </div>

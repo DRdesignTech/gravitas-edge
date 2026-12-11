@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { PRIMARY_PILL_ARROW_CLASS, PRIMARY_PILL_CTA_CLASS } from './SectionCta';
 import {
   HiSparkles,
   HiMapPin,
@@ -484,10 +485,10 @@ export default function HeroCarousel({
                         window.history.replaceState(null, '', s.ctaPrimary.href);
                       }
                     }}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#E1AA3B] hover:bg-[#D6952F] px-6 py-3 text-sm sm:text-[0.95rem] font-bold text-[#061B36] shadow-[0_10px_22px_-8px_rgba(214,149,47,0.65)] hover:-translate-y-0.5 transition-all no-underline cursor-pointer"
+                    className={PRIMARY_PILL_CTA_CLASS}
                   >
                     <span>{s.ctaPrimary.label}</span>
-                    <HiArrowRight className="h-4 w-4" />
+                    <HiArrowRight className={PRIMARY_PILL_ARROW_CLASS} />
                   </Link>
                 </div>
               </div>
