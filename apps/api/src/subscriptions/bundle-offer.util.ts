@@ -63,12 +63,19 @@ export function computeBundlePrice(
         0,
       );
       const ratio = baseTotal > 0 ? Math.min(1, offer.bundlePrice / baseTotal) : 0.85;
-      finalPrice = Math.max(1, Math.round(individualTotal * ratio));
+      finalPrice = Number.isInteger(individualTotal)
+        ? Math.max(1, Math.round(individualTotal * ratio))
+        : Math.max(0.01, roundMoney(individualTotal * ratio));
     }
   } else if (offer.pricingMode === 'PERCENTAGE_DISCOUNT' && offer.discountValue != null) {
-    finalPrice = Math.max(1, Math.round(individualTotal * (1 - offer.discountValue / 100)));
+    finalPrice = Number.isInteger(individualTotal)
+      ? Math.max(1, Math.round(individualTotal * (1 - offer.discountValue / 100)))
+      : Math.max(0.01, roundMoney(individualTotal * (1 - offer.discountValue / 100)));
   } else if (offer.pricingMode === 'FIXED_DISCOUNT' && offer.discountValue != null) {
-    finalPrice = Math.max(1, roundMoney(individualTotal - offer.discountValue));
+    finalPrice = Math.max(
+      Number.isInteger(individualTotal) ? 1 : 0.01,
+      roundMoney(individualTotal - offer.discountValue),
+    );
   }
 
   const discountAmount = Math.max(0, roundMoney(individualTotal - finalPrice));
@@ -84,6 +91,59 @@ export function computeBundlePrice(
   };
 }
 
+export interface OfferCurrencyPricePoint {
+  currency: string;
+  bundlePrice: number | null;
+  discountValue: number | null;
+}
+
+export function resolveOfferPricingForCurrency(
+  offer: {
+    currency: string;
+    bundlePrice: unknown;
+    discountValue: unknown;
+    currencyPrices?: Array<{
+      currency: string;
+      bundlePrice: unknown;
+      discountValue: unknown;
+    }>;
+  },
+  requestedCurrency?: string,
+): OfferCurrencyPricePoint {
+  const target = (requestedCurrency || offer.currency || 'USD').trim().toUpperCase();
+  const baseCurrency = (offer.currency || 'USD').trim().toUpperCase();
+  const basePoint: OfferCurrencyPricePoint = {
+    currency: baseCurrency,
+    bundlePrice: offer.bundlePrice != null ? Number(offer.bundlePrice) : null,
+    discountValue: offer.discountValue != null ? Number(offer.discountValue) : null,
+  };
+
+  const rows = offer.currencyPrices ?? [];
+  const exact = rows.find((r) => r.currency.toUpperCase() === target);
+  if (exact) {
+    return {
+      currency: exact.currency.toUpperCase(),
+      bundlePrice: exact.bundlePrice != null ? Number(exact.bundlePrice) : null,
+      discountValue: exact.discountValue != null ? Number(exact.discountValue) : null,
+    };
+  }
+  if (baseCurrency === target) return basePoint;
+
+  if (requestedCurrency) {
+    const usdRow = rows.find((r) => r.currency.toUpperCase() === 'USD');
+    if (usdRow) {
+      return {
+        currency: 'USD',
+        bundlePrice: usdRow.bundlePrice != null ? Number(usdRow.bundlePrice) : null,
+        discountValue: usdRow.discountValue != null ? Number(usdRow.discountValue) : null,
+      };
+    }
+    if (baseCurrency === 'USD') return basePoint;
+  }
+
+  return basePoint;
+}
+
 export function serializeBundleOffer(
   offer: {
     id: string;
@@ -96,6 +156,12 @@ export function serializeBundleOffer(
     bundlePrice: unknown;
     discountValue: unknown;
     currency: string;
+    currencyPrices?: Array<{
+      id?: string;
+      currency: string;
+      bundlePrice: unknown;
+      discountValue: unknown;
+    }>;
     durationDays: number;
     minVaults: number;
     maxVaults: number | null;
@@ -123,6 +189,12 @@ export function serializeBundleOffer(
     bundlePrice: offer.bundlePrice != null ? Number(offer.bundlePrice) : null,
     discountValue: offer.discountValue != null ? Number(offer.discountValue) : null,
     currency: offer.currency,
+    currencyPrices: (offer.currencyPrices ?? []).map((cp) => ({
+      ...(cp.id ? { id: cp.id } : {}),
+      currency: cp.currency,
+      bundlePrice: cp.bundlePrice != null ? Number(cp.bundlePrice) : null,
+      discountValue: cp.discountValue != null ? Number(cp.discountValue) : null,
+    })),
     durationDays: offer.durationDays,
     minVaults: offer.minVaults,
     maxVaults: offer.maxVaults ?? null,

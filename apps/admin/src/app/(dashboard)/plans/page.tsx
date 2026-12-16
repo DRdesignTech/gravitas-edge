@@ -13,7 +13,7 @@ import {
   adminLinkPlanVault,
   adminUnlinkPlanVault,
 } from '@/lib/services';
-import { SubscriptionPlan, Vault, PaginatedResult } from '@/lib/types';
+import { PlanCurrencyPrice, SubscriptionPlan, Vault, PaginatedResult } from '@/lib/types';
 import {
   ActionMenu,
   Badge,
@@ -41,28 +41,110 @@ const DURATION_OPTIONS = [
   { value: '30', label: 'Monthly (30 days)' },
   { value: '90', label: '3 Months (90 days)' },
   { value: '180', label: '6 Months (180 days)' },
+  { value: '365', label: '12 Months (365 days)' },
 ];
+
+const VALID_DURATION_DAYS = [30, 90, 180, 365];
+
+const CURRENCY_OPTIONS = [
+  { value: 'INR', country: 'India', label: 'India (INR)' },
+  { value: 'USD', country: 'USA', label: 'USA (USD)' },
+  { value: 'GBP', country: 'United Kingdom', label: 'United Kingdom (GBP)' },
+  { value: 'AED', country: 'United Arab Emirates', label: 'United Arab Emirates (AED)' },
+  { value: 'CAD', country: 'Canada', label: 'Canada (CAD)' },
+  { value: 'EUR', country: 'Eurozone countries', label: 'Eurozone countries (EUR)' },
+  { value: 'SGD', country: 'Singapore', label: 'Singapore (SGD)' },
+  { value: 'AUD', country: 'Australia', label: 'Australia (AUD)' },
+  { value: 'SAR', country: 'Saudi Arabia', label: 'Saudi Arabia (SAR)' },
+] as const;
+
+const CURRENCY_META_MAP = new Map<string, (typeof CURRENCY_OPTIONS)[number]>(
+  CURRENCY_OPTIONS.map((c) => [c.value, c]),
+);
+
+function formatDurationLabel(durationDays: number): string {
+  const match = DURATION_OPTIONS.find((opt) => Number(opt.value) === durationDays);
+  return match ? match.label : `${durationDays} days`;
+}
+
+function getCurrencyCountry(code: string): string {
+  return CURRENCY_META_MAP.get(code.toUpperCase())?.country ?? code.toUpperCase();
+}
+
+function formatPlanMoney(amount: number | string, currency: string): string {
+  const num = Number(amount);
+  if (!Number.isFinite(num)) return formatMoney(0, currency);
+  const hasFraction = Math.abs(num - Math.round(num)) > 0.0001;
+  if (!hasFraction) return formatMoney(num, currency);
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(num);
+  } catch {
+    return `${currency} ${num.toFixed(2)}`;
+  }
+}
+
+function resolvePlanCurrencyRows(plan: SubscriptionPlan): PlanCurrencyPrice[] {
+  if (plan.currencyPrices && plan.currencyPrices.length > 0) {
+    return plan.currencyPrices.map((cp) => ({
+      id: cp.id,
+      currency: cp.currency,
+      price: Number(cp.price),
+      regularPrice: Number(cp.regularPrice),
+      discountPercentage: cp.discountPercentage,
+    }));
+  }
+  return [
+    {
+      currency: plan.currency,
+      price: Number(plan.price),
+      regularPrice: Number(plan.regularPrice ?? plan.price),
+      discountPercentage:
+        plan.discountPercentage ??
+        calculateDiscountPercentage(plan.regularPrice ?? plan.price, plan.price),
+    },
+  ];
+}
+
+interface CurrencyPriceDraft {
+  currency: string;
+  price: string;
+  regularPrice: string;
+  discountPercent: string;
+}
+
+function roundMoneyInput(value: number): string {
+  if (!Number.isFinite(value) || value < 0) return '';
+  return String(Math.round(value * 100) / 100);
+}
 
 interface FormState {
   name: string;
   description: string;
-  price: string;
-  regularPrice: string;
-  currency: string;
   durationDays: string;
   isActive: boolean;
   vaultId: string;
+  currencyPrices: PlanCurrencyPrice[];
 }
+
+const emptyDraft: CurrencyPriceDraft = {
+  currency: 'INR',
+  price: '',
+  regularPrice: '',
+  discountPercent: '',
+};
 
 const emptyForm: FormState = {
   name: '',
   description: '',
-  price: '',
-  regularPrice: '',
-  currency: 'INR',
   durationDays: '30',
   isActive: true,
   vaultId: '',
+  currencyPrices: [],
 };
 
 export default function PlansPage() {
@@ -78,12 +160,14 @@ export default function PlansPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<SubscriptionPlan | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
+  const [draft, setDraft] = useState<CurrencyPriceDraft>(emptyDraft);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<SubscriptionPlan | null>(null);
   const [permDeleting, setPermDeleting] = useState(false);
   const [permTarget, setPermTarget] = useState<SubscriptionPlan | null>(null);
   const [manageTarget, setManageTarget] = useState<SubscriptionPlan | null>(null);
+  const [detailTarget, setDetailTarget] = useState<SubscriptionPlan | null>(null);
   const [linkedIds, setLinkedIds] = useState<string[]>([]);
 
   const load = () => {
@@ -121,56 +205,199 @@ export default function PlansPage() {
   const openCreate = () => {
     setEditing(null);
     setForm(emptyForm);
+    setDraft(emptyDraft);
     setFormOpen(true);
   };
 
   const openEdit = (p: SubscriptionPlan) => {
+    const existingRows = resolvePlanCurrencyRows(p);
+    const usedCurrencies = new Set(existingRows.map((row) => row.currency.toUpperCase()));
+    const nextAvailableCurrency =
+      CURRENCY_OPTIONS.find((opt) => !usedCurrencies.has(opt.value))?.value ?? 'INR';
+
     setEditing(p);
     setForm({
       name: p.name,
       description: p.description ?? '',
-      price: String(p.price),
-      regularPrice: String(p.regularPrice ?? p.price),
-      currency: p.currency,
       durationDays: String(p.durationDays),
       isActive: p.isActive,
       vaultId: (p.vaults && p.vaults[0]?.id) || '',
+      currencyPrices: existingRows,
+    });
+    setDraft({
+      currency: nextAvailableCurrency,
+      price: '',
+      regularPrice: '',
+      discountPercent: '',
     });
     setFormOpen(true);
   };
 
-  // Discount is derived from the two prices on every keystroke - the admin never
-  // types it. Uses the same helper as the API so the badge shown here matches
-  // the "% OFF" badge shown on the website.
-  const discountPercentage = useMemo(
-    () => calculateDiscountPercentage(form.regularPrice, form.price),
-    [form.regularPrice, form.price],
-  );
+  // Derive the effective discount percentage for badges/savings using the same
+  // shared helper as the API so "% OFF" matches what the backend stores.
+  const discountPercentage = useMemo(() => {
+    if (draft.regularPrice.trim() !== '' && draft.price.trim() !== '') {
+      return calculateDiscountPercentage(draft.regularPrice, draft.price);
+    }
+    const typedPct = Number(draft.discountPercent);
+    if (draft.discountPercent.trim() !== '' && Number.isFinite(typedPct)) {
+      return Math.min(100, Math.max(0, Math.round(typedPct)));
+    }
+    return 0;
+  }, [draft.regularPrice, draft.price, draft.discountPercent]);
 
-  const currentPriceNum = Number(form.price);
-  const regularPriceNum = Number(form.regularPrice);
+  const handleDraftPriceChange = (nextPriceStr: string) => {
+    setDraft((d) => {
+      const nextPrice = Number(nextPriceStr);
+      const pct = Number(d.discountPercent);
+
+      // If Regular price is empty and user already typed a valid Discount %, calculate Regular price.
+      if (
+        d.regularPrice.trim() === '' &&
+        nextPriceStr.trim() !== '' &&
+        Number.isFinite(nextPrice) &&
+        nextPrice > 0 &&
+        d.discountPercent.trim() !== '' &&
+        Number.isFinite(pct) &&
+        pct > 0 &&
+        pct < 100
+      ) {
+        return {
+          ...d,
+          price: nextPriceStr,
+          regularPrice: roundMoneyInput(nextPrice / (1 - pct / 100)),
+        };
+      }
+
+      if (nextPriceStr.trim() !== '' && d.regularPrice.trim() !== '') {
+        const derived = calculateDiscountPercentage(d.regularPrice, nextPriceStr);
+        return {
+          ...d,
+          price: nextPriceStr,
+          discountPercent: String(derived),
+        };
+      }
+
+      return { ...d, price: nextPriceStr };
+    });
+  };
+
+  const handleDraftRegularPriceChange = (nextRegularStr: string) => {
+    setDraft((d) => {
+      if (nextRegularStr.trim() !== '' && d.price.trim() !== '') {
+        const derived = calculateDiscountPercentage(nextRegularStr, d.price);
+        return {
+          ...d,
+          regularPrice: nextRegularStr,
+          discountPercent: String(derived),
+        };
+      }
+
+      const nextRegular = Number(nextRegularStr);
+      const pct = Number(d.discountPercent);
+      if (
+        d.price.trim() === '' &&
+        nextRegularStr.trim() !== '' &&
+        Number.isFinite(nextRegular) &&
+        nextRegular >= 0 &&
+        d.discountPercent.trim() !== '' &&
+        Number.isFinite(pct) &&
+        pct >= 0 &&
+        pct <= 100
+      ) {
+        return {
+          ...d,
+          regularPrice: nextRegularStr,
+          price: roundMoneyInput(nextRegular * (1 - pct / 100)),
+        };
+      }
+
+      return { ...d, regularPrice: nextRegularStr };
+    });
+  };
+
+  const handleDraftDiscountChange = (nextDiscountStr: string) => {
+    setDraft((d) => {
+      const pct = Number(nextDiscountStr);
+      if (nextDiscountStr.trim() === '' || !Number.isFinite(pct)) {
+        return { ...d, discountPercent: nextDiscountStr };
+      }
+
+      const currentNum = Number(d.price);
+      const regularNum = Number(d.regularPrice);
+
+      // Primary requested behavior: when Current price is entered and user fills Discount %,
+      // calculate Regular price automatically: regular = current / (1 - discount / 100).
+      if (d.price.trim() !== '' && Number.isFinite(currentNum) && currentNum > 0) {
+        if (pct >= 0 && pct < 100) {
+          return {
+            ...d,
+            discountPercent: nextDiscountStr,
+            regularPrice: roundMoneyInput(currentNum / (1 - pct / 100)),
+          };
+        }
+        return { ...d, discountPercent: nextDiscountStr };
+      }
+
+      if (d.price.trim() !== '' && Number.isFinite(currentNum) && currentNum === 0 && pct === 0) {
+        return {
+          ...d,
+          discountPercent: nextDiscountStr,
+          regularPrice: '0',
+        };
+      }
+
+      // Secondary fallback: if Current price is empty but Regular price is already filled,
+      // derive Current price: current = regular * (1 - discount / 100).
+      if (
+        d.regularPrice.trim() !== '' &&
+        Number.isFinite(regularNum) &&
+        regularNum >= 0 &&
+        pct >= 0 &&
+        pct <= 100
+      ) {
+        return {
+          ...d,
+          discountPercent: nextDiscountStr,
+          price: roundMoneyInput(regularNum * (1 - pct / 100)),
+        };
+      }
+
+      return { ...d, discountPercent: nextDiscountStr };
+    });
+  };
+
+  const currentPriceNum = Number(draft.price);
+  const regularPriceNum = Number(draft.regularPrice);
+  const typedDiscountNum = Number(draft.discountPercent);
+  const discountOutOfRange =
+    draft.discountPercent.trim() !== '' &&
+    Number.isFinite(typedDiscountNum) &&
+    (typedDiscountNum < 0 ||
+      typedDiscountNum > 100 ||
+      (typedDiscountNum >= 100 && draft.price.trim() !== '' && currentPriceNum > 0));
   const pricesInvalid =
-    form.price.trim() !== '' &&
-    form.regularPrice.trim() !== '' &&
+    draft.price.trim() !== '' &&
+    draft.regularPrice.trim() !== '' &&
     Number.isFinite(currentPriceNum) &&
     Number.isFinite(regularPriceNum) &&
     currentPriceNum > regularPriceNum;
   const savings = Math.max(0, (regularPriceNum || 0) - (currentPriceNum || 0));
 
-  const save = async () => {
-    const price = Number(form.price);
-    const regularPrice = Number(form.regularPrice);
-    const durationDays = Number(form.durationDays);
+  const addCurrencyPrice = () => {
+    const currencyCode = draft.currency.trim().toUpperCase();
+    const price = Number(draft.price);
+    const regularPrice = draft.regularPrice.trim() === '' ? price : Number(draft.regularPrice);
 
-    if (!form.name.trim()) {
-      showToast('Name is required', 'error');
+    if (!currencyCode) {
+      showToast('Select a currency first', 'error');
       return;
     }
-    if (!(price >= 0)) {
+    if (draft.price.trim() === '' || !Number.isFinite(price) || price < 0) {
       showToast('Current price must be 0 or more', 'error');
       return;
     }
-    if (!(regularPrice >= 0)) {
+    if (!Number.isFinite(regularPrice) || regularPrice < 0) {
       showToast('Regular price must be 0 or more', 'error');
       return;
     }
@@ -178,8 +405,73 @@ export default function PlansPage() {
       showToast('Current price cannot exceed regular price', 'error');
       return;
     }
-    if (![30, 90, 180].includes(durationDays)) {
+    if (discountOutOfRange) {
+      showToast('Discount % must be between 0 and 99 when current price is above 0', 'error');
+      return;
+    }
+
+    const derivedDiscount = calculateDiscountPercentage(regularPrice, price);
+    const nextEntry: PlanCurrencyPrice = {
+      currency: currencyCode,
+      price,
+      regularPrice,
+      discountPercentage: derivedDiscount,
+    };
+
+    const existingIdx = form.currencyPrices.findIndex(
+      (item) => item.currency.toUpperCase() === currencyCode,
+    );
+    const updatedList =
+      existingIdx >= 0
+        ? form.currencyPrices.map((item, idx) => (idx === existingIdx ? nextEntry : item))
+        : [...form.currencyPrices, nextEntry];
+
+    const usedCurrencies = new Set(updatedList.map((item) => item.currency.toUpperCase()));
+    const nextCurrency =
+      CURRENCY_OPTIONS.find((opt) => !usedCurrencies.has(opt.value))?.value ?? currencyCode;
+
+    setForm((f) => ({ ...f, currencyPrices: updatedList }));
+    setDraft({
+      currency: nextCurrency,
+      price: '',
+      regularPrice: '',
+      discountPercent: '',
+    });
+  };
+
+  const editCurrencyPriceRow = (entry: PlanCurrencyPrice) => {
+    setDraft({
+      currency: entry.currency,
+      price: String(entry.price),
+      regularPrice: String(entry.regularPrice),
+      discountPercent: String(
+        entry.discountPercentage ?? calculateDiscountPercentage(entry.regularPrice, entry.price),
+      ),
+    });
+  };
+
+  const removeCurrencyPriceRow = (currencyCode: string) => {
+    setForm((f) => ({
+      ...f,
+      currencyPrices: f.currencyPrices.filter(
+        (item) => item.currency.toUpperCase() !== currencyCode.toUpperCase(),
+      ),
+    }));
+  };
+
+  const save = async () => {
+    const durationDays = Number(form.durationDays);
+
+    if (!form.name.trim()) {
+      showToast('Name is required', 'error');
+      return;
+    }
+    if (!VALID_DURATION_DAYS.includes(durationDays)) {
       showToast('Please choose a valid duration', 'error');
+      return;
+    }
+    if (form.currencyPrices.length === 0) {
+      showToast('Add at least one currency price using the + button', 'error');
       return;
     }
     if (!editing && !form.vaultId) {
@@ -187,14 +479,23 @@ export default function PlansPage() {
       return;
     }
 
+    const primaryEntry =
+      form.currencyPrices.find((item) => item.currency.toUpperCase() === 'INR') ??
+      form.currencyPrices[0];
+
     setSaving(true);
     try {
       const body = {
         name: form.name,
         description: form.description || undefined,
-        price,
-        regularPrice,
-        currency: form.currency,
+        price: primaryEntry.price,
+        regularPrice: primaryEntry.regularPrice,
+        currency: primaryEntry.currency,
+        currencyPrices: form.currencyPrices.map((item) => ({
+          currency: item.currency,
+          price: item.price,
+          regularPrice: item.regularPrice,
+        })),
         durationDays,
         isActive: form.isActive,
         ...(editing ? {} : { vaultId: form.vaultId }),
@@ -222,9 +523,7 @@ export default function PlansPage() {
       const res: any = await adminDeletePlan(deleteTarget.id);
       const refs = res?.references;
       showToast(
-        refs
-          ? `Plan archived (${refs.subscriptions} subscriptions preserved)`
-          : 'Plan archived',
+        refs ? `Plan archived (${refs.subscriptions} subscriptions preserved)` : 'Plan archived',
         'success',
       );
       setDeleteTarget(null);
@@ -290,7 +589,13 @@ export default function PlansPage() {
       label: 'Name',
       render: (p) => (
         <div>
-          <p className="font-medium text-content">{p.name}</p>
+          <button
+            type="button"
+            onClick={() => setDetailTarget(p)}
+            className="text-left font-medium text-content hover:text-brand-600 dark:hover:text-brand-300"
+          >
+            {p.name}
+          </button>
           {p.description && (
             <p className="text-sm text-content-muted line-clamp-1">{p.description}</p>
           )}
@@ -316,23 +621,40 @@ export default function PlansPage() {
     {
       key: 'duration',
       label: 'Duration',
-      render: (p) => <span className="text-content-muted">{p.durationDays} days</span>,
+      render: (p) => (
+        <span className="text-content-muted">{formatDurationLabel(p.durationDays)}</span>
+      ),
     },
     {
       key: 'regularPrice',
       label: 'Regular',
       render: (p) => (
         <span className="text-content-muted line-through">
-          {formatMoney(p.regularPrice, p.currency)}
+          {formatPlanMoney(p.regularPrice, p.currency)}
         </span>
       ),
     },
     {
       key: 'price',
-      label: 'Current',
-      render: (p) => (
-        <span className="font-semibold text-content">{formatMoney(p.price, p.currency)}</span>
-      ),
+      label: 'Current & Currencies',
+      render: (p) => {
+        const rows = resolvePlanCurrencyRows(p);
+        return (
+          <div className="space-y-1">
+            <span className="font-semibold text-content">
+              {formatPlanMoney(p.price, p.currency)}
+            </span>
+            {rows.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1">
+                <Badge variant="neutral">{rows.length} currencies</Badge>
+                <span className="text-xs text-content-muted">
+                  {rows.map((r) => r.currency).join(', ')}
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'discount',
@@ -363,6 +685,9 @@ export default function PlansPage() {
         p.status === 'ARCHIVED' ? (
           <>
             <div className="hidden items-center gap-2 sm:flex">
+              <Button maxWidth="max-w-md" variant="secondary" onClick={() => setDetailTarget(p)}>
+                Details
+              </Button>
               <Button maxWidth="max-w-md" variant="secondary" onClick={() => confirmRestore(p)}>
                 Restore
               </Button>
@@ -374,6 +699,7 @@ export default function PlansPage() {
               className="sm:hidden"
               label={`Actions for ${p.name}`}
               items={[
+                { label: 'Details', onClick: () => setDetailTarget(p) },
                 { label: 'Restore', onClick: () => confirmRestore(p) },
                 { label: 'Delete', danger: true, onClick: () => setPermTarget(p) },
               ]}
@@ -382,6 +708,9 @@ export default function PlansPage() {
         ) : (
           <>
             <div className="hidden items-center gap-2 sm:flex">
+              <Button maxWidth="max-w-md" variant="secondary" onClick={() => setDetailTarget(p)}>
+                Details
+              </Button>
               <Button maxWidth="max-w-md" variant="secondary" onClick={() => openManage(p)}>
                 Link vaults
               </Button>
@@ -399,6 +728,7 @@ export default function PlansPage() {
               className="sm:hidden"
               label={`Actions for ${p.name}`}
               items={[
+                { label: 'Details', onClick: () => setDetailTarget(p) },
                 { label: 'Link vaults', onClick: () => openManage(p) },
                 { label: 'Edit', onClick: () => openEdit(p) },
                 { label: 'Archive', danger: true, onClick: () => setDeleteTarget(p) },
@@ -479,16 +809,16 @@ export default function PlansPage() {
         isOpen={formOpen}
         onClose={() => setFormOpen(false)}
         title={editing ? 'Edit plan' : 'New plan'}
-        maxWidth="max-w-md"
+        maxWidth="max-w-2xl"
         footer={
-          <>
+          <div className="flex items-center justify-end gap-2">
             <Button variant="secondary" onClick={() => setFormOpen(false)}>
               Cancel
             </Button>
             <Button onClick={save} loading={saving}>
               Save
             </Button>
-          </>
+          </div>
         }
       >
         <div className="space-y-4">
@@ -503,74 +833,205 @@ export default function PlansPage() {
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
           />
-          <div className="grid grid-cols-3 gap-4">
-            <Input
-              label="Current price"
-              type="number"
-              min={0}
-              required
-              value={form.price}
-              onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
-            />
-            <Input
-              label="Regular price"
-              type="number"
-              min={0}
-              required
-              value={form.regularPrice}
-              onChange={(e) => setForm((f) => ({ ...f, regularPrice: e.target.value }))}
-            />
-            <Input
-              label="Discount %"
-              readOnly
-              tabIndex={-1}
-              title="Calculated automatically from regular and current price"
-              value={`${discountPercentage}%`}
-            />
-          </div>
-          <div className="flex min-h-6 items-center gap-2 text-xs text-content-muted">
-            {pricesInvalid ? (
-              <span className="text-red-600 dark:text-red-400">
-                Current price cannot exceed regular price
-              </span>
-            ) : discountPercentage > 0 ? (
-              <>
-                <Badge variant="success">{discountPercentage}% OFF</Badge>
-                <span>Customers save {formatMoney(savings, form.currency)} on this plan</span>
-              </>
-            ) : (
-              <span>
-                No discount yet — set a current price below the regular price to calculate one
-                automatically.
-              </span>
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-4">
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <Select
               label="Duration"
               value={form.durationDays}
               onChange={(e) => setForm((f) => ({ ...f, durationDays: e.target.value }))}
               options={DURATION_OPTIONS}
             />
-            <Input
-              label="Currency"
-              maxLength={3}
-              required
-              value={form.currency}
-              onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value.toUpperCase() }))}
-            />
+            {!editing && (
+              <Select
+                label="Vault"
+                placeholder="Select a vault"
+                value={form.vaultId}
+                onChange={(e) => setForm((f) => ({ ...f, vaultId: e.target.value }))}
+                options={allVaults
+                  .filter((v) => v.status === 'ACTIVE')
+                  .map((v) => ({ value: v.id, label: v.name }))}
+              />
+            )}
           </div>
-          {!editing && (
-            <Select
-              label="Vault"
-              placeholder="Select a vault"
-              value={form.vaultId}
-              onChange={(e) => setForm((f) => ({ ...f, vaultId: e.target.value }))}
-              options={allVaults
-                .filter((v) => v.status === 'ACTIVE')
-                .map((v) => ({ value: v.id, label: v.name }))}
-            />
-          )}
+
+          <div className="rounded-xl border border-line bg-surface-muted/40 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-content">Currency Pricing</p>
+                <p className="text-xs text-content-muted">
+                  Select a currency, enter prices for{' '}
+                  <span className="font-medium text-content">
+                    {formatDurationLabel(Number(form.durationDays))}
+                  </span>
+                  , and click + to add it below.
+                </p>
+              </div>
+              <Badge variant="info">
+                {form.currencyPrices.length}{' '}
+                {form.currencyPrices.length === 1 ? 'currency' : 'currencies'}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+              <div className="sm:col-span-4">
+                <Select
+                  label="Currency"
+                  value={draft.currency}
+                  onChange={(e) => setDraft((d) => ({ ...d, currency: e.target.value }))}
+                  options={CURRENCY_OPTIONS.map((c) => {
+                    const added = form.currencyPrices.some(
+                      (item) => item.currency.toUpperCase() === c.value,
+                    );
+                    return {
+                      value: c.value,
+                      label: added ? `${c.label} ✓` : c.label,
+                    };
+                  })}
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <Input
+                  label="Current price"
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={draft.price}
+                  onChange={(e) => handleDraftPriceChange(e.target.value)}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <Input
+                  label="Regular price"
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={draft.regularPrice}
+                  onChange={(e) => handleDraftRegularPriceChange(e.target.value)}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <Input
+                  label="Discount %"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="any"
+                  placeholder="0"
+                  title="Enter Discount % to auto-calculate Regular price (or leave auto-computed from Current & Regular price)"
+                  value={draft.discountPercent}
+                  onChange={(e) => handleDraftDiscountChange(e.target.value)}
+                />
+              </div>
+              <div className="sm:col-span-1">
+                <Button
+                  type="button"
+                  onClick={addCurrencyPrice}
+                  title="Add currency price"
+                  aria-label="Add currency price"
+                  className="w-full px-0 text-lg font-bold"
+                >
+                  +
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex min-h-6 items-center gap-2 text-xs text-content-muted">
+              {discountOutOfRange ? (
+                <span className="text-red-600 dark:text-red-400">
+                  Discount % must be between 0 and 99 when current price is above 0
+                </span>
+              ) : pricesInvalid ? (
+                <span className="text-red-600 dark:text-red-400">
+                  Current price cannot exceed regular price
+                </span>
+              ) : discountPercentage > 0 ? (
+                <>
+                  <Badge variant="success">{discountPercentage}% OFF</Badge>
+                  <span>
+                    Customers save {formatPlanMoney(savings, draft.currency)} in {draft.currency}
+                  </span>
+                </>
+              ) : (
+                <span>
+                  Enter Current &amp; Regular price, or enter Current price &amp; Discount % to
+                  auto-calculate Regular price.
+                </span>
+              )}
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+              <table className="min-w-full divide-y divide-line text-sm">
+                <thead className="bg-surface-muted/70 text-left text-xs font-semibold uppercase tracking-wide text-content-muted">
+                  <tr>
+                    <th className="px-3 py-2.5">Currency</th>
+                    <th className="px-3 py-2.5">Duration</th>
+                    <th className="px-3 py-2.5">Current</th>
+                    <th className="px-3 py-2.5">Regular</th>
+                    <th className="px-3 py-2.5">Discount</th>
+                    <th className="px-3 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {form.currencyPrices.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-3 py-4 text-center text-xs text-content-muted">
+                        No currency prices added yet. Choose a currency above, enter prices, and
+                        click +.
+                      </td>
+                    </tr>
+                  ) : (
+                    form.currencyPrices.map((entry) => (
+                      <tr key={entry.currency} className="hover:bg-surface-muted/40">
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="neutral">{entry.currency}</Badge>
+                            <span className="text-xs text-content-muted">
+                              {getCurrencyCountry(entry.currency)}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-xs text-content-muted">
+                          {formatDurationLabel(Number(form.durationDays))}
+                        </td>
+                        <td className="px-3 py-2.5 font-semibold text-content">
+                          {formatPlanMoney(entry.price, entry.currency)}
+                        </td>
+                        <td className="px-3 py-2.5 text-content-muted line-through">
+                          {formatPlanMoney(entry.regularPrice, entry.currency)}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {entry.discountPercentage > 0 ? (
+                            <Badge variant="success">{entry.discountPercentage}% OFF</Badge>
+                          ) : (
+                            <span className="text-content-faint">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => editCurrencyPriceRow(entry)}
+                              className="text-xs font-medium text-brand-600 hover:underline dark:text-brand-300"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeCurrencyPriceRow(entry.currency)}
+                              className="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           <label className="flex items-center gap-2 text-sm text-content">
             <input
               type="checkbox"
@@ -581,6 +1042,138 @@ export default function PlansPage() {
             Active
           </label>
         </div>
+      </Modal>
+
+      <Modal
+        isOpen={!!detailTarget}
+        onClose={() => setDetailTarget(null)}
+        title={detailTarget ? `Plan Details — ${detailTarget.name}` : 'Plan Details'}
+        maxWidth="max-w-2xl"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="secondary" onClick={() => setDetailTarget(null)}>
+              Close
+            </Button>
+            {detailTarget && detailTarget.status !== 'ARCHIVED' && (
+              <Button
+                onClick={() => {
+                  const target = detailTarget;
+                  setDetailTarget(null);
+                  openEdit(target);
+                }}
+              >
+                Edit Plan
+              </Button>
+            )}
+          </div>
+        }
+      >
+        {detailTarget && (
+          <div className="space-y-5">
+            {detailTarget.description && (
+              <p className="text-sm text-content-muted">{detailTarget.description}</p>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl border border-line bg-surface-muted/40 p-3">
+                <p className="text-xs text-content-muted">Duration</p>
+                <p className="mt-1 text-sm font-semibold text-content">
+                  {formatDurationLabel(detailTarget.durationDays)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-line bg-surface-muted/40 p-3">
+                <p className="text-xs text-content-muted">Status</p>
+                <div className="mt-1">
+                  {detailTarget.status ? (
+                    <StatusBadge status={detailTarget.status} />
+                  ) : (
+                    <Badge variant={detailTarget.isActive ? 'success' : 'danger'}>
+                      {detailTarget.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+              <div className="rounded-xl border border-line bg-surface-muted/40 p-3">
+                <p className="text-xs text-content-muted">Primary Currency</p>
+                <p className="mt-1 text-sm font-semibold text-content">
+                  {detailTarget.currency} ({getCurrencyCountry(detailTarget.currency)})
+                </p>
+              </div>
+              <div className="rounded-xl border border-line bg-surface-muted/40 p-3">
+                <p className="text-xs text-content-muted">Subscriptions</p>
+                <p className="mt-1 text-sm font-semibold text-content">
+                  {detailTarget._count?.subscriptions ?? 0}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-content-muted">
+                Linked Vaults
+              </p>
+              {(detailTarget.vaults || []).length === 0 ? (
+                <p className="text-sm text-content-muted">No vaults linked.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {(detailTarget.vaults || []).map((v) => (
+                    <Badge key={v.id} variant="info">
+                      {v.name}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wide text-content-muted">
+                  Currency Pricing Entries
+                </p>
+                <Badge variant="neutral">
+                  {resolvePlanCurrencyRows(detailTarget).length} configured
+                </Badge>
+              </div>
+              <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+                <table className="min-w-full divide-y divide-line text-sm">
+                  <thead className="bg-surface-muted/70 text-left text-xs font-semibold uppercase tracking-wide text-content-muted">
+                    <tr>
+                      <th className="px-3 py-2.5">Currency</th>
+                      <th className="px-3 py-2.5">Country / Region</th>
+                      <th className="px-3 py-2.5">Current</th>
+                      <th className="px-3 py-2.5">Regular</th>
+                      <th className="px-3 py-2.5">Discount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {resolvePlanCurrencyRows(detailTarget).map((entry) => (
+                      <tr key={entry.currency}>
+                        <td className="px-3 py-2.5">
+                          <Badge variant="neutral">{entry.currency}</Badge>
+                        </td>
+                        <td className="px-3 py-2.5 text-xs text-content-muted">
+                          {getCurrencyCountry(entry.currency)}
+                        </td>
+                        <td className="px-3 py-2.5 font-semibold text-content">
+                          {formatPlanMoney(entry.price, entry.currency)}
+                        </td>
+                        <td className="px-3 py-2.5 text-content-muted line-through">
+                          {formatPlanMoney(entry.regularPrice, entry.currency)}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {entry.discountPercentage > 0 ? (
+                            <Badge variant="success">{entry.discountPercentage}% OFF</Badge>
+                          ) : (
+                            <span className="text-content-faint">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
       </Modal>
 
       <Modal

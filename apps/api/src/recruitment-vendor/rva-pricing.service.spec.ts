@@ -199,6 +199,46 @@ describe('RvaPricingService', () => {
         coupon: { code: 'RVA20' },
       });
     });
+
+    it('charges the matching backend currencyPrice when currency is requested, falling back to USD', async () => {
+      const multiPlan = {
+        ...plan,
+        currencyPrices: [
+          { currency: 'INR', price: 4999, regularPrice: 5999, discountPercentage: 17 },
+          { currency: 'USD', price: 59, regularPrice: 79, discountPercentage: 25 },
+          { currency: 'GBP', price: 49, regularPrice: 65, discountPercentage: 25 },
+        ],
+      };
+      prisma.recruitmentVendorPlan.findFirst.mockResolvedValue(multiPlan);
+      prisma.payment.create.mockResolvedValue({
+        id: 'pay-gbp',
+        razorpayOrderId: 'order_rva_gbp',
+        amount: 49,
+        currency: 'GBP',
+        status: 'CREATED',
+      });
+
+      const gbpResult = await service.purchase('user-1', 'rva-plan-1', undefined, false, 'GBP');
+      expect(razorpay.createOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 49, currency: 'GBP' }),
+      );
+      expect(gbpResult.currency).toBe('GBP');
+      expect(gbpResult.amount).toBe(49);
+
+      prisma.payment.create.mockResolvedValue({
+        id: 'pay-usd',
+        razorpayOrderId: 'order_rva_usd',
+        amount: 59,
+        currency: 'USD',
+        status: 'CREATED',
+      });
+      const fallbackResult = await service.purchase('user-1', 'rva-plan-1', undefined, false, 'AUD');
+      expect(razorpay.createOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 59, currency: 'USD' }),
+      );
+      expect(fallbackResult.currency).toBe('USD');
+      expect(fallbackResult.amount).toBe(59);
+    });
   });
 
   describe('confirmPurchase', () => {

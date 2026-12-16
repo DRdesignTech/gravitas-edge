@@ -242,11 +242,27 @@ export function adminGetPlan(id: string) {
   return api.get<SubscriptionPlan>(`/admin/subscription-plans/${id}`);
 }
 
-export function adminCreatePlan(body: Partial<SubscriptionPlan>) {
+export interface UpsertPlanPayload {
+  name?: string;
+  description?: string;
+  price?: number;
+  regularPrice?: number;
+  currency?: string;
+  currencyPrices?: Array<{
+    currency: string;
+    price: number;
+    regularPrice?: number;
+  }>;
+  durationDays?: number;
+  isActive?: boolean;
+  vaultId?: string;
+}
+
+export function adminCreatePlan(body: UpsertPlanPayload) {
   return api.post<SubscriptionPlan>('/admin/subscription-plans', body);
 }
 
-export function adminUpdatePlan(id: string, body: Partial<SubscriptionPlan>) {
+export function adminUpdatePlan(id: string, body: UpsertPlanPayload) {
   return api.patch<SubscriptionPlan>(`/admin/subscription-plans/${id}`, body);
 }
 
@@ -531,11 +547,7 @@ export function adminDeleteRvaOpportunityPermanent(id: string) {
   return api.del(`/admin/recruitment-vendor/opportunities/${id}/permanent`);
 }
 
-export function adminImportRvaOpportunities(
-  file: File,
-  category?: string,
-  defaultStatus?: string,
-) {
+export function adminImportRvaOpportunities(file: File, category?: string, defaultStatus?: string) {
   return uploadFile<{
     imported: number;
     failed: number;

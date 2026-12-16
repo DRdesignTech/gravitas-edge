@@ -151,31 +151,29 @@ describe('OffersService', () => {
     });
 
     it('creates fixed bundle order at authoritative fixed price and snapshots redemption', async () => {
-      prisma.bundleOffer.findFirst
-        .mockResolvedValueOnce({ id: 'offer-1' })
-        .mockResolvedValueOnce({
-          id: 'offer-1',
-          title: 'A + B Duo',
-          code: 'AB4599',
-          type: OfferType.FIXED_BUNDLE,
-          pricingMode: OfferPricingMode.FIXED_PRICE,
-          bundlePrice: 4599,
-          discountValue: null,
-          currency: 'INR',
-          durationDays: 30,
-          minVaults: 2,
-          maxVaults: 2,
-          validFrom: null,
-          validUntil: null,
-          usageLimit: null,
-          perUserUsageLimit: 1,
-          allowCouponStacking: false,
-          isActive: true,
-          vaults: [
-            { vaultId: 'vault-a', vault: vaultA },
-            { vaultId: 'vault-b', vault: vaultB },
-          ],
-        });
+      prisma.bundleOffer.findFirst.mockResolvedValueOnce({ id: 'offer-1' }).mockResolvedValueOnce({
+        id: 'offer-1',
+        title: 'A + B Duo',
+        code: 'AB4599',
+        type: OfferType.FIXED_BUNDLE,
+        pricingMode: OfferPricingMode.FIXED_PRICE,
+        bundlePrice: 4599,
+        discountValue: null,
+        currency: 'INR',
+        durationDays: 30,
+        minVaults: 2,
+        maxVaults: 2,
+        validFrom: null,
+        validUntil: null,
+        usageLimit: null,
+        perUserUsageLimit: 1,
+        allowCouponStacking: false,
+        isActive: true,
+        vaults: [
+          { vaultId: 'vault-a', vault: vaultA },
+          { vaultId: 'vault-b', vault: vaultB },
+        ],
+      });
       prisma.bundleOfferRedemption.count.mockResolvedValue(0);
       prisma.payment.create.mockImplementation(async ({ data }: any) => ({
         id: 'pay-bundle-1',
@@ -263,34 +261,30 @@ describe('OffersService', () => {
     });
 
     it('rejects when perUserUsageLimit is reached', async () => {
-      prisma.bundleOffer.findFirst
-        .mockResolvedValueOnce({ id: 'offer-1' })
-        .mockResolvedValueOnce({
-          id: 'offer-1',
-          title: 'Limited Duo',
-          code: 'LIM',
-          type: OfferType.FIXED_BUNDLE,
-          pricingMode: OfferPricingMode.FIXED_PRICE,
-          bundlePrice: 4599,
-          discountValue: null,
-          currency: 'INR',
-          durationDays: 30,
-          minVaults: 2,
-          maxVaults: 2,
-          validFrom: null,
-          validUntil: null,
-          usageLimit: 100,
-          perUserUsageLimit: 1,
-          allowCouponStacking: false,
-          isActive: true,
-          vaults: [
-            { vaultId: 'vault-a', vault: vaultA },
-            { vaultId: 'vault-b', vault: vaultB },
-          ],
-        });
-      prisma.bundleOfferRedemption.count
-        .mockResolvedValueOnce(5)
-        .mockResolvedValueOnce(1);
+      prisma.bundleOffer.findFirst.mockResolvedValueOnce({ id: 'offer-1' }).mockResolvedValueOnce({
+        id: 'offer-1',
+        title: 'Limited Duo',
+        code: 'LIM',
+        type: OfferType.FIXED_BUNDLE,
+        pricingMode: OfferPricingMode.FIXED_PRICE,
+        bundlePrice: 4599,
+        discountValue: null,
+        currency: 'INR',
+        durationDays: 30,
+        minVaults: 2,
+        maxVaults: 2,
+        validFrom: null,
+        validUntil: null,
+        usageLimit: 100,
+        perUserUsageLimit: 1,
+        allowCouponStacking: false,
+        isActive: true,
+        vaults: [
+          { vaultId: 'vault-a', vault: vaultA },
+          { vaultId: 'vault-b', vault: vaultB },
+        ],
+      });
+      prisma.bundleOfferRedemption.count.mockResolvedValueOnce(5).mockResolvedValueOnce(1);
 
       await expect(service.purchaseBundle('user-1', { offerId: 'offer-1' })).rejects.toThrow(
         ConflictException,
@@ -298,31 +292,29 @@ describe('OffersService', () => {
     });
 
     it('closes superseded CREATED sessions and allows retrying when prior attempts never succeeded', async () => {
-      prisma.bundleOffer.findFirst
-        .mockResolvedValueOnce({ id: 'offer-1' })
-        .mockResolvedValueOnce({
-          id: 'offer-1',
-          title: 'Retryable Duo',
-          code: 'RETRY',
-          type: OfferType.FIXED_BUNDLE,
-          pricingMode: OfferPricingMode.FIXED_PRICE,
-          bundlePrice: 4599,
-          discountValue: null,
-          currency: 'INR',
-          durationDays: 30,
-          minVaults: 2,
-          maxVaults: 2,
-          validFrom: null,
-          validUntil: null,
-          usageLimit: 100,
-          perUserUsageLimit: 1,
-          allowCouponStacking: false,
-          isActive: true,
-          vaults: [
-            { vaultId: 'vault-a', vault: vaultA },
-            { vaultId: 'vault-b', vault: vaultB },
-          ],
-        });
+      prisma.bundleOffer.findFirst.mockResolvedValueOnce({ id: 'offer-1' }).mockResolvedValueOnce({
+        id: 'offer-1',
+        title: 'Retryable Duo',
+        code: 'RETRY',
+        type: OfferType.FIXED_BUNDLE,
+        pricingMode: OfferPricingMode.FIXED_PRICE,
+        bundlePrice: 4599,
+        discountValue: null,
+        currency: 'INR',
+        durationDays: 30,
+        minVaults: 2,
+        maxVaults: 2,
+        validFrom: null,
+        validUntil: null,
+        usageLimit: 100,
+        perUserUsageLimit: 1,
+        allowCouponStacking: false,
+        isActive: true,
+        vaults: [
+          { vaultId: 'vault-a', vault: vaultA },
+          { vaultId: 'vault-b', vault: vaultB },
+        ],
+      });
       // Simulate 0 SUCCESS redemptions even if prior CREATED/FAILED sessions existed
       prisma.bundleOfferRedemption.count.mockResolvedValue(0);
       prisma.payment.create.mockImplementation(async ({ data }: any) => ({
@@ -337,8 +329,190 @@ describe('OffersService', () => {
       expect(result.paymentId).toBe('pay-retry-2');
       expect(prisma.payment.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ userId: 'user-1', offerId: 'offer-1', status: 'CREATED' }),
+          where: expect.objectContaining({
+            userId: 'user-1',
+            offerId: 'offer-1',
+            status: 'CREATED',
+          }),
           data: expect.objectContaining({ status: 'FAILED', webhookEvent: 'checkout.superseded' }),
+        }),
+      );
+    });
+
+    it('resolves currency-specific bundle price and vault plan prices when currency is requested', async () => {
+      prisma.bundleOffer.findFirst.mockResolvedValueOnce({ id: 'offer-fx' }).mockResolvedValueOnce({
+        id: 'offer-fx',
+        title: 'Multi-Currency Duo',
+        code: 'DUO-FX',
+        type: OfferType.FIXED_BUNDLE,
+        pricingMode: OfferPricingMode.FIXED_PRICE,
+        bundlePrice: 4599,
+        discountValue: null,
+        currency: 'INR',
+        currencyPrices: [
+          { currency: 'INR', bundlePrice: 4599, discountValue: null },
+          { currency: 'USD', bundlePrice: 55, discountValue: null },
+        ],
+        durationDays: 30,
+        minVaults: 2,
+        maxVaults: 2,
+        validFrom: null,
+        validUntil: null,
+        usageLimit: null,
+        perUserUsageLimit: 1,
+        allowCouponStacking: false,
+        isActive: true,
+        vaults: [
+          {
+            vaultId: 'vault-a',
+            vault: {
+              id: 'vault-a',
+              name: 'Vault A',
+              plans: [
+                {
+                  plan: {
+                    id: 'p-a-30',
+                    price: 1999,
+                    currency: 'INR',
+                    durationDays: 30,
+                    currencyPrices: [{ currency: 'USD', price: 25 }],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            vaultId: 'vault-b',
+            vault: {
+              id: 'vault-b',
+              name: 'Vault B',
+              plans: [
+                {
+                  plan: {
+                    id: 'p-b-30',
+                    price: 2900,
+                    currency: 'INR',
+                    durationDays: 30,
+                    currencyPrices: [{ currency: 'USD', price: 39 }],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      });
+      prisma.bundleOfferRedemption.count.mockResolvedValue(0);
+      prisma.payment.create.mockImplementation(async ({ data }: any) => ({
+        id: 'pay-usd-1',
+        amount: data.amount,
+        currency: data.currency,
+        status: data.status,
+      }));
+      prisma.bundleOfferRedemption.create.mockResolvedValue({ id: 'red-usd-1' });
+
+      const result = await service.purchaseBundle('user-1', {
+        offerId: 'offer-fx',
+        currency: 'USD',
+      });
+
+      expect(result.currency).toBe('USD');
+      expect(result.originalAmount).toBe(64);
+      expect(result.amount).toBe(55);
+      expect(result.discountAmount).toBe(9);
+      expect(razorpay.createOrder).toHaveBeenCalledWith(
+        expect.objectContaining({
+          amount: 55,
+          currency: 'USD',
+        }),
+      );
+    });
+
+    it('resolves currency-specific bundle price and vault plan prices when currency is requested', async () => {
+      prisma.bundleOffer.findFirst
+        .mockResolvedValueOnce({ id: 'offer-fx' })
+        .mockResolvedValueOnce({
+          id: 'offer-fx',
+          title: 'Multi-Currency Duo',
+          code: 'DUO-FX',
+          type: OfferType.FIXED_BUNDLE,
+          pricingMode: OfferPricingMode.FIXED_PRICE,
+          bundlePrice: 4599,
+          discountValue: null,
+          currency: 'INR',
+          currencyPrices: [
+            { currency: 'INR', bundlePrice: 4599, discountValue: null },
+            { currency: 'USD', bundlePrice: 55, discountValue: null },
+          ],
+          durationDays: 30,
+          minVaults: 2,
+          maxVaults: 2,
+          validFrom: null,
+          validUntil: null,
+          usageLimit: null,
+          perUserUsageLimit: 1,
+          allowCouponStacking: false,
+          isActive: true,
+          vaults: [
+            {
+              vaultId: 'vault-a',
+              vault: {
+                id: 'vault-a',
+                name: 'Vault A',
+                plans: [
+                  {
+                    plan: {
+                      id: 'p-a-30',
+                      price: 1999,
+                      currency: 'INR',
+                      durationDays: 30,
+                      currencyPrices: [{ currency: 'USD', price: 25 }],
+                    },
+                  },
+                ],
+              },
+            },
+            {
+              vaultId: 'vault-b',
+              vault: {
+                id: 'vault-b',
+                name: 'Vault B',
+                plans: [
+                  {
+                    plan: {
+                      id: 'p-b-30',
+                      price: 2900,
+                      currency: 'INR',
+                      durationDays: 30,
+                      currencyPrices: [{ currency: 'USD', price: 39 }],
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        });
+      prisma.bundleOfferRedemption.count.mockResolvedValue(0);
+      prisma.payment.create.mockImplementation(async ({ data }: any) => ({
+        id: 'pay-usd-1',
+        amount: data.amount,
+        currency: data.currency,
+        status: data.status,
+      }));
+      prisma.bundleOfferRedemption.create.mockResolvedValue({ id: 'red-usd-1' });
+
+      const result = await service.purchaseBundle('user-1', {
+        offerId: 'offer-fx',
+        currency: 'USD',
+      });
+
+      expect(result.currency).toBe('USD');
+      expect(result.originalAmount).toBe(64);
+      expect(result.amount).toBe(55);
+      expect(result.discountAmount).toBe(9);
+      expect(razorpay.createOrder).toHaveBeenCalledWith(
+        expect.objectContaining({
+          amount: 55,
+          currency: 'USD',
         }),
       );
     });

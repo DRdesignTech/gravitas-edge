@@ -17,13 +17,18 @@ import {
   OFFER_COUNTED_PAYMENT_STATUSES,
   serializeBundleOffer,
 } from '../../subscriptions/bundle-offer.util';
-import { CreateOfferDto } from './dto/create-offer.dto';
+import { CreateOfferDto, OfferCurrencyPriceDto } from './dto/create-offer.dto';
 import { UpdateOfferDto } from './dto/update-offer.dto';
 import { QueryOffersDto } from './dto/query-offers.dto';
+
+const CURRENCY_REGEX = /^[A-Z]{3}$/;
 
 const OFFER_INCLUDE = {
   vaults: {
     select: { vaultId: true },
+  },
+  currencyPrices: {
+    orderBy: { currency: 'asc' as const },
   },
 } as const;
 
@@ -89,11 +94,43 @@ export class AdminOffersService {
     const maxVaults =
       dto.type === OfferType.FIXED_BUNDLE ? vaultIds.length : (dto.maxVaults ?? null);
 
+    let primaryCurrency = (dto.currency || 'INR').toUpperCase();
+    let primaryBundlePrice: number | null =
+      dto.pricingMode === OfferPricingMode.FIXED_PRICE ? Number(dto.bundlePrice) : null;
+    let primaryDiscountValue: number | null =
+      dto.pricingMode !== OfferPricingMode.FIXED_PRICE ? Number(dto.discountValue) : null;
+    let resolvedEntries: Array<{
+      currency: string;
+      bundlePrice: number | null;
+      discountValue: number | null;
+    }>;
+
+    if (dto.currencyPrices && dto.currencyPrices.length > 0) {
+      const resolved = this.resolveCurrencyPricesInput(
+        dto.pricingMode,
+        dto.currencyPrices,
+        dto.currency,
+      );
+      primaryCurrency = resolved.primary.currency;
+      primaryBundlePrice = resolved.primary.bundlePrice;
+      primaryDiscountValue = resolved.primary.discountValue;
+      resolvedEntries = resolved.entries;
+    } else {
+      this.assertCurrency(primaryCurrency);
+      resolvedEntries = [
+        {
+          currency: primaryCurrency,
+          bundlePrice: primaryBundlePrice,
+          discountValue: primaryDiscountValue,
+        },
+      ];
+    }
+
     this.validateOfferRules({
       type: dto.type,
       pricingMode: dto.pricingMode,
-      bundlePrice: dto.bundlePrice ?? null,
-      discountValue: dto.discountValue ?? null,
+      bundlePrice: primaryBundlePrice,
+      discountValue: primaryDiscountValue,
       minVaults,
       maxVaults,
       vaultIds,
@@ -117,11 +154,9 @@ export class AdminOffersService {
           badgeText: dto.badgeText?.trim() || null,
           type: dto.type,
           pricingMode: dto.pricingMode,
-          bundlePrice:
-            dto.pricingMode === OfferPricingMode.FIXED_PRICE ? Number(dto.bundlePrice) : null,
-          discountValue:
-            dto.pricingMode !== OfferPricingMode.FIXED_PRICE ? Number(dto.discountValue) : null,
-          currency: (dto.currency || 'INR').toUpperCase(),
+          bundlePrice: primaryBundlePrice,
+          discountValue: primaryDiscountValue,
+          currency: primaryCurrency,
           durationDays: dto.durationDays ?? 30,
           minVaults,
           maxVaults,
@@ -138,6 +173,18 @@ export class AdminOffersService {
       if (vaultIds.length > 0) {
         await tx.bundleOfferVault.createMany({
           data: vaultIds.map((vaultId) => ({ offerId: offer.id, vaultId })),
+        });
+      }
+
+      const priceRepo = (tx as any).bundleOfferPrice;
+      if (priceRepo && resolvedEntries.length > 0) {
+        await priceRepo.createMany({
+          data: resolvedEntries.map((entry) => ({
+            offerId: offer.id,
+            currency: entry.currency,
+            bundlePrice: entry.bundlePrice,
+            discountValue: entry.discountValue,
+          })),
         });
       }
 
@@ -159,6 +206,7 @@ export class AdminOffersService {
         type: created.type,
         pricingMode: created.pricingMode,
         vaultCount: vaultIds.length,
+        currencyCount: resolvedEntries.length,
       },
     });
 
@@ -186,7 +234,8 @@ export class AdminOffersService {
           ? dto.maxVaults
           : current.maxVaults;
 
-    const nextBundlePrice =
+    let nextCurrency = dto.currency ? dto.currency.toUpperCase() : current.currency;
+    let nextBundlePrice: number | null =
       nextPricingMode === OfferPricingMode.FIXED_PRICE
         ? dto.bundlePrice !== undefined
           ? dto.bundlePrice
@@ -195,7 +244,7 @@ export class AdminOffersService {
             : null
         : null;
 
-    const nextDiscountValue =
+    let nextDiscountValue: number | null =
       nextPricingMode !== OfferPricingMode.FIXED_PRICE
         ? dto.discountValue !== undefined
           ? dto.discountValue
@@ -203,6 +252,24 @@ export class AdminOffersService {
             ? Number(current.discountValue)
             : null
         : null;
+
+    let currencyPricesToSync: Array<{
+      currency: string;
+      bundlePrice: number | null;
+      discountValue: number | null;
+    }> | null = null;
+
+    if (dto.currencyPrices !== undefined) {
+      const resolved = this.resolveCurrencyPricesInput(
+        nextPricingMode,
+        dto.currencyPrices,
+        dto.currency ?? current.currency,
+      );
+      nextCurrency = resolved.primary.currency;
+      nextBundlePrice = resolved.primary.bundlePrice;
+      nextDiscountValue = resolved.primary.discountValue;
+      currencyPricesToSync = resolved.entries;
+    }
 
     const nextValidFrom =
       dto.validFrom !== undefined
@@ -233,8 +300,7 @@ export class AdminOffersService {
       await this.assertActiveVaultsExist(nextVaultIds);
     }
 
-    const nextCode =
-      dto.code !== undefined ? normalizeOfferCode(dto.code) : current.code;
+    const nextCode = dto.code !== undefined ? normalizeOfferCode(dto.code) : current.code;
 
     const updated = await this.prisma.$transaction(async (tx) => {
       if (nextCode && nextCode !== current.code) {
@@ -252,7 +318,7 @@ export class AdminOffersService {
           pricingMode: dto.pricingMode,
           bundlePrice: nextBundlePrice,
           discountValue: nextDiscountValue,
-          currency: dto.currency ? dto.currency.toUpperCase() : undefined,
+          currency: currencyPricesToSync || dto.currency ? nextCurrency : undefined,
           durationDays: dto.durationDays,
           minVaults: nextMinVaults,
           maxVaults: nextMaxVaults,
@@ -270,9 +336,7 @@ export class AdminOffersService {
               : undefined,
           usageLimit: dto.usageLimit !== undefined ? dto.usageLimit : undefined,
           perUserUsageLimit:
-            dto.perUserUsageLimit !== undefined
-              ? Math.max(1, dto.perUserUsageLimit)
-              : undefined,
+            dto.perUserUsageLimit !== undefined ? Math.max(1, dto.perUserUsageLimit) : undefined,
           allowCouponStacking: dto.allowCouponStacking,
           isFeatured: dto.isFeatured,
           isActive: dto.isActive,
@@ -285,6 +349,23 @@ export class AdminOffersService {
           await tx.bundleOfferVault.createMany({
             data: nextVaultIds.map((vaultId) => ({ offerId: id, vaultId })),
           });
+        }
+      }
+
+      if (currencyPricesToSync) {
+        const priceRepo = (tx as any).bundleOfferPrice;
+        if (priceRepo) {
+          await priceRepo.deleteMany({ where: { offerId: id } });
+          if (currencyPricesToSync.length > 0) {
+            await priceRepo.createMany({
+              data: currencyPricesToSync.map((entry) => ({
+                offerId: id,
+                currency: entry.currency,
+                bundlePrice: entry.bundlePrice,
+                discountValue: entry.discountValue,
+              })),
+            });
+          }
         }
       }
 
@@ -351,6 +432,57 @@ export class AdminOffersService {
     }
   }
 
+  private assertCurrency(currency: string) {
+    if (!CURRENCY_REGEX.test(currency)) {
+      throw new BadRequestException('Currency must be a 3-letter ISO code (e.g. INR)');
+    }
+  }
+
+  private resolveCurrencyPricesInput(
+    pricingMode: OfferPricingMode,
+    entries: OfferCurrencyPriceDto[],
+    preferredCurrency?: string,
+  ) {
+    if (!Array.isArray(entries) || entries.length === 0) {
+      throw new BadRequestException('At least one currency pricing entry is required');
+    }
+
+    const seen = new Set<string>();
+    const normalized = entries.map((entry) => {
+      const currency = (entry.currency || '').trim().toUpperCase();
+      this.assertCurrency(currency);
+      if (seen.has(currency)) {
+        throw new BadRequestException(`Duplicate currency pricing entry for ${currency}`);
+      }
+      seen.add(currency);
+
+      if (pricingMode === OfferPricingMode.FIXED_PRICE) {
+        const bp = Number(entry.bundlePrice);
+        if (!Number.isFinite(bp) || bp < 1) {
+          throw new BadRequestException(`Enter a valid bundle price for ${currency}`);
+        }
+        return { currency, bundlePrice: bp, discountValue: null };
+      }
+
+      const dv = Number(entry.discountValue);
+      if (!Number.isFinite(dv) || dv <= 0) {
+        throw new BadRequestException(`Enter a valid discount value for ${currency}`);
+      }
+      if (pricingMode === OfferPricingMode.PERCENTAGE_DISCOUNT && dv > 95) {
+        throw new BadRequestException(`Percentage discount cannot exceed 95% for ${currency}`);
+      }
+      return { currency, bundlePrice: null, discountValue: dv };
+    });
+
+    const preferred = preferredCurrency?.trim().toUpperCase();
+    const primary =
+      (preferred && normalized.find((item) => item.currency === preferred)) ||
+      normalized.find((item) => item.currency === 'INR') ||
+      normalized[0];
+
+    return { entries: normalized, primary };
+  }
+
   private validateOfferRules(input: {
     type: OfferType;
     pricingMode: OfferPricingMode;
@@ -384,7 +516,11 @@ export class AdminOffersService {
     }
 
     if (input.pricingMode === OfferPricingMode.FIXED_PRICE) {
-      if (input.bundlePrice == null || !Number.isFinite(input.bundlePrice) || input.bundlePrice < 1) {
+      if (
+        input.bundlePrice == null ||
+        !Number.isFinite(input.bundlePrice) ||
+        input.bundlePrice < 1
+      ) {
         throw new BadRequestException('Enter a valid bundle price');
       }
     } else {
@@ -395,10 +531,7 @@ export class AdminOffersService {
       ) {
         throw new BadRequestException('Enter a valid discount value');
       }
-      if (
-        input.pricingMode === OfferPricingMode.PERCENTAGE_DISCOUNT &&
-        input.discountValue > 95
-      ) {
+      if (input.pricingMode === OfferPricingMode.PERCENTAGE_DISCOUNT && input.discountValue > 95) {
         throw new BadRequestException('Percentage discount cannot exceed 95%');
       }
     }

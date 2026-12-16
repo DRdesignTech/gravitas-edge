@@ -124,12 +124,22 @@ export interface Opportunity {
   };
 }
 
+export interface PlanCurrencyPrice {
+  currency: string;
+  price: number;
+  regularPrice: number;
+  discountPercentage: number;
+}
+
 export interface SubscriptionPlan {
   id: string;
   name: string;
   description?: string | null;
   price: number;
+  regularPrice?: number;
+  discountPercentage?: number;
   currency: string;
+  currencyPrices?: PlanCurrencyPrice[];
   durationDays: number;
   isActive: boolean;
   vaults?: Vault[];
@@ -143,6 +153,7 @@ export interface PricingPlan {
   discountedPrice: number;
   discountPercentage: number;
   currency: string;
+  currencyPrices?: PlanCurrencyPrice[];
   durationDays: number;
   durationLabel: string;
 }
@@ -557,6 +568,7 @@ export interface RvaPlan {
   discountedPrice: number;
   discountPercentage: number;
   currency: string;
+  currencyPrices?: PlanCurrencyPrice[];
   durationDays: number;
   durationLabel: string;
   vault: string;
@@ -580,6 +592,7 @@ export interface RvaSubscriptionPlan {
   discountedPrice: number;
   discountPercentage: number;
   currency: string;
+  currencyPrices?: PlanCurrencyPrice[];
   durationDays: number;
   durationLabel: string;
 }
@@ -788,6 +801,12 @@ export interface NewsletterUnsubscribeResponse {
 export type OfferType = 'FIXED_BUNDLE' | 'PICK_N_BUNDLE' | 'PROMO_DISCOUNT';
 export type OfferPricingMode = 'FIXED_PRICE' | 'PERCENTAGE_DISCOUNT' | 'FIXED_DISCOUNT';
 
+export interface OfferCurrencyPrice {
+  currency: string;
+  bundlePrice: number | null;
+  discountValue: number | null;
+}
+
 export interface BundleOfferRecord {
   id: string;
   title: string;
@@ -799,6 +818,7 @@ export interface BundleOfferRecord {
   bundlePrice: number | null;
   discountValue: number | null;
   currency: string;
+  currencyPrices?: OfferCurrencyPrice[];
   durationDays: number;
   minVaults: number;
   maxVaults: number | null;
@@ -819,4 +839,3 @@ export interface PublicActivityToastItem {
   href: string;
   timestamp: string | null;
 }
-

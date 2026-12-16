@@ -72,7 +72,7 @@ export class RvaPublicController {
   @Post('purchase')
   @ApiOperation({ summary: 'Start an RVA plan purchase (server-authoritative price)' })
   purchase(@CurrentUser() user: AuthenticatedUser, @Body() dto: RvaPurchasePlanDto) {
-    return this.pricing.purchase(user.id, dto.planId, dto.couponCode, dto.recurring);
+    return this.pricing.purchase(user.id, dto.planId, dto.couponCode, dto.recurring, dto.currency);
   }
 
   @Post('purchase/verify')

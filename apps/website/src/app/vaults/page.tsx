@@ -177,8 +177,20 @@ function getVaultIcon(name: string): React.ReactNode {
 
 type VaultFilterCategory = 'ALL' | 'INDIA' | 'GLOBAL' | 'EXECUTIVE';
 
+function getDurationMonths(durationDays: number): number {
+  if (durationDays >= 360 && durationDays <= 370) return 12;
+  if (durationDays >= 175 && durationDays <= 185) return 6;
+  if (durationDays >= 85 && durationDays <= 95) return 3;
+  if (durationDays >= 28 && durationDays <= 31) return 1;
+  return Math.max(1, Math.round(durationDays / 30));
+}
+
+function isAnnualDuration(durationDays: number): boolean {
+  return durationDays >= 360;
+}
+
 export default function VaultsPage() {
-  const { formatPrice } = useCurrency();
+  const { formatPrice, resolveVaultPlans } = useCurrency();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [pricing, setPricing] = useState<PricingGroup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -615,9 +627,9 @@ export default function VaultsPage() {
           )}
 
           {/* Cards Grid */}
-          <div className="mt-8 sm:mt-10">
+          <div className="mt-6 sm:mt-8">
             {loading ? (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <Skeleton key={i} className="h-[420px] rounded-3xl" />
                 ))}
@@ -635,7 +647,7 @@ export default function VaultsPage() {
                 />
               </Card>
             ) : filteredVaults.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#DFD1B4] bg-white p-12 text-center dark:border-[#1E3557] dark:bg-[#0D2038]">
+              <div className="rounded-2xl border border-dashed border-[#DFD1B4] bg-white p-10 text-center dark:border-[#1E3557] dark:bg-[#0D2038]">
                 <p className="text-sm font-semibold text-[#5B6479] dark:text-slate-300">
                   No vaults match this category.
                 </p>
@@ -648,40 +660,39 @@ export default function VaultsPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid gap-6 lg:gap-7 md:grid-cols-2 lg:grid-cols-3 items-stretch">
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 items-stretch">
                 {filteredVaults.map((v, idx) => {
-                  const vPlans = pricing.find((g) => g.vault.id === v.id)?.plans ?? [];
+                  const vPlans = resolveVaultPlans(
+                    pricing.find((g) => g.vault.id === v.id)?.plans ?? [],
+                  )
+                    .slice()
+                    .sort((a, b) => a.durationDays - b.durationDays);
                   const maxDiscount = vPlans.reduce(
                     (m, p) => Math.max(m, p.discountPercentage ?? 0),
                     0,
                   );
+                  const hasAnnualPlan = vPlans.some((p) => isAnnualDuration(p.durationDays));
                   const target = v.locked
                     ? `/vaults/${v.id}`
                     : `/opportunities?vaultId=${encodeURIComponent(v.id)}`;
                   const vaultIcon = getVaultIcon(v.name);
-                  const planCols =
-                    vPlans.length <= 1
-                      ? 'grid-cols-1'
-                      : vPlans.length === 2
-                        ? 'grid-cols-2'
-                        : 'grid-cols-3';
 
                   return (
-                    <ScrollReveal key={v.id} delay={(idx % 3) * 80} className="h-full">
-                      <div className="group h-full rounded-[24px] bg-gradient-to-br from-[#F0DEB2] via-[#D8B268] to-[#EBE1CE] p-[1px] shadow-[0_14px_34px_-16px_rgba(6,27,54,0.14),0_6px_18px_-8px_rgba(200,148,62,0.2)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_22px_46px_-16px_rgba(200,148,62,0.34)] dark:from-[#D6952F]/55 dark:via-[#243E63] dark:to-[#C8943E]/40">
-                        <article className="relative flex h-full flex-col justify-between overflow-hidden rounded-[23px] bg-gradient-to-b from-[#FFFFFF] via-[#FFFDF9] to-[#FAF6EC] p-5 sm:p-6 dark:from-[#0E2240] dark:via-[#0C1E38] dark:to-[#08162B]">
+                    <ScrollReveal key={v.id} delay={(idx % 3) * 60} className="h-full">
+                      <div className="group h-full rounded-[22px] bg-gradient-to-br from-[#F0DEB2] via-[#D8B268] to-[#EBE1CE] p-[1px] shadow-[0_14px_30px_-16px_rgba(6,27,54,0.14),0_6px_16px_-8px_rgba(200,148,62,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-16px_rgba(200,148,62,0.3)] dark:from-[#D6952F]/55 dark:via-[#243E63] dark:to-[#C8943E]/40">
+                        <article className="relative flex h-full flex-col justify-between overflow-hidden rounded-[21px] bg-gradient-to-b from-[#FFFFFF] via-[#FFFDF9] to-[#FAF6EC] p-4 sm:p-5 dark:from-[#0E2240] dark:via-[#0C1E38] dark:to-[#08162B]">
                           <div>
-                            {/* Top Row: Midnight-Navy Icon Crest + Type & Title + Discount/Lock Pill */}
-                            <div className="flex items-start justify-between gap-2.5">
-                              <div className="flex items-start gap-3 min-w-0">
-                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-[#DFB356]/50 bg-gradient-to-b from-[#0A2547] to-[#041226] text-[#E8B858] shadow-sm">
+                            {/* Compact Vault Card Header */}
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DFB356]/50 bg-gradient-to-b from-[#0A2547] to-[#041226] text-[#E8B858] shadow-sm">
                                   {vaultIcon}
                                 </div>
                                 <div className="min-w-0">
-                                  <span className="block text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#C8943E] dark:text-[#F0C27B]">
+                                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#C8943E] dark:text-[#F0C27B]">
                                     {typeLabel(v.type)}
                                   </span>
-                                  <h3 className="mt-0.5 font-serif-heading text-[1.1rem] font-bold leading-snug text-[#061B36] transition-colors group-hover:text-[#9A6719] dark:text-white dark:group-hover:text-[#F0C27B]">
+                                  <h3 className="mt-0.5 font-serif-heading text-base sm:text-[1.05rem] font-bold leading-snug text-[#061B36] dark:text-white">
                                     {v.name}
                                   </h3>
                                 </div>
@@ -689,40 +700,44 @@ export default function VaultsPage() {
 
                               <div className="shrink-0">
                                 {vPlans.length > 0 && maxDiscount > 0 ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F7EE] px-2.5 py-1 text-[10.5px] font-bold text-[#14834B] ring-1 ring-[#14834B]/20 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                    <HiTag className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F7EE] px-2 py-0.5 text-[10px] font-bold text-[#14834B] ring-1 ring-[#14834B]/20 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                    <HiTag className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                                     <span>Up to {maxDiscount}% OFF</span>
                                   </span>
                                 ) : v.locked ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF0DA] px-2.5 py-1 text-[10.5px] font-semibold text-[#6F5219] ring-1 ring-[#C8943E]/35 dark:bg-amber-500/15 dark:text-amber-300">
-                                    <HiLockClosed className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF0DA] px-2 py-0.5 text-[10px] font-semibold text-[#6F5219] ring-1 ring-[#C8943E]/35 dark:bg-amber-500/15 dark:text-amber-300">
+                                    <HiLockClosed
+                                      className="h-2.5 w-2.5 shrink-0"
+                                      aria-hidden="true"
+                                    />
                                     <span>Locked</span>
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F7EE] px-2.5 py-1 text-[10.5px] font-semibold text-[#14834B] ring-1 ring-[#14834B]/20 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                    <HiLockOpen className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F7EE] px-2 py-0.5 text-[10px] font-semibold text-[#14834B] ring-1 ring-[#14834B]/20 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                    <HiLockOpen
+                                      className="h-2.5 w-2.5 shrink-0"
+                                      aria-hidden="true"
+                                    />
                                     <span>Unlocked</span>
                                   </span>
                                 )}
                               </div>
                             </div>
 
-                            {/* Description */}
-                            <p className="mt-3.5 text-[13px] leading-relaxed text-[#475569] dark:text-[#AEB9D6] min-h-[42px]">
+                            <p className="mt-2.5 line-clamp-2 text-[12.5px] leading-relaxed text-[#475569] dark:text-[#AEB9D6]">
                               {v.description ||
                                 'Curated opportunities and direct hiring routes for verified leadership professionals.'}
                             </p>
 
-                            {/* 3 Floating Gold Checkmark Highlights */}
-                            <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-2 text-[12px] font-medium text-[#1E293B] dark:text-[#E2E8F0]">
-                              {['Direct Contacts', 'Verified Opportunities', 'Daily Updates'].map(
+                            <div className="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[11px] font-medium text-[#1E293B] dark:text-[#E2E8F0]">
+                              {['Direct Contacts', 'Verified Roles', 'Daily Updates'].map(
                                 (feat) => (
-                                  <span key={feat} className="inline-flex items-center gap-1.5">
+                                  <span key={feat} className="inline-flex items-center gap-1">
                                     <span
                                       aria-hidden="true"
-                                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#DFAD49] to-[#B78024] text-white shadow-2xs"
+                                      className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#DFAD49] to-[#B78024] text-white"
                                     >
-                                      <HiCheck className="h-2.5 w-2.5 stroke-[2.8]" />
+                                      <HiCheck className="h-2 w-2 stroke-[2.8]" />
                                     </span>
                                     <span>{feat}</span>
                                   </span>
@@ -731,85 +746,161 @@ export default function VaultsPage() {
                             </div>
                           </div>
 
-                          {/* Bottom Compact Horizontal Pricing Tray + Pill CTA */}
-                          <div className="mt-4">
+                          {/* Compact Pricing Tray (All 4 Durations in 2x2 Matrix) */}
+                          <div className="mt-3.5">
+                            {hasAnnualPlan && (
+                              <div className="mb-2 flex items-center gap-1.5 rounded-lg border border-[#DFB356]/45 bg-[#061B36] px-2.5 py-1.5 text-[10.5px] font-semibold text-[#F6D58A]">
+                                <HiStar
+                                  className="h-3 w-3 shrink-0 text-[#F0C27B]"
+                                  aria-hidden="true"
+                                />
+                                <span>12 Months of Access for Approximately the Price of 6</span>
+                              </div>
+                            )}
+
                             {vPlans.length > 0 ? (
-                              <div className="rounded-[18px] border border-[#E5D6B6] bg-white p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] dark:border-[#C8943E]/35 dark:bg-[#08172E]">
-                                <div className="mb-2.5 flex items-center justify-between gap-2">
-                                  <span className="text-[11.5px] font-bold text-[#061B36] dark:text-white">
-                                    Subscription Plan
-                                  </span>
-                                  {maxDiscount > 0 && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF0DA] px-2.5 py-0.5 text-[10px] font-bold text-[#6F5219] dark:bg-[#D6952F]/20 dark:text-[#F0C27B]">
-                                      <HiStar
-                                        className="h-3 w-3 text-[#C8943E]"
-                                        aria-hidden="true"
-                                      />
-                                      <span>Best Value</span>
-                                    </span>
-                                  )}
-                                </div>
+                              <div className="space-y-2">
+                                {vPlans.map((p) => {
+                                  const isAnnual = isAnnualDuration(p.durationDays);
+                                  const totalDiscounted = Number(p.discountedPrice ?? p.price) || 0;
+                                  const originalTotal =
+                                    p.regularPrice && p.regularPrice > totalDiscounted
+                                      ? Number(p.regularPrice)
+                                      : totalDiscounted;
+                                  const hasDiscount = originalTotal > totalDiscounted;
+                                  const savingsPct =
+                                    (p.discountPercentage ?? 0) > 0
+                                      ? Math.round(p.discountPercentage)
+                                      : hasDiscount && originalTotal > 0
+                                        ? Math.round(
+                                            ((originalTotal - totalDiscounted) / originalTotal) *
+                                              100,
+                                          )
+                                        : 0;
+                                  const months = getDurationMonths(p.durationDays);
+                                  const effectiveMonthly =
+                                    Math.round((totalDiscounted / months) * 100) / 100;
 
-                                <div
-                                  className={`grid ${planCols} divide-x divide-[#EFE6D2] dark:divide-white/10`}
-                                >
-                                  {vPlans.map((p) => {
-                                    const currentPrice = formatPrice(
-                                      p.discountedPrice ?? p.price,
-                                      p.currency,
-                                    );
-                                    const regular =
-                                      p.regularPrice &&
-                                      p.regularPrice !== (p.discountedPrice ?? p.price)
-                                        ? formatPrice(p.regularPrice, p.currency)
-                                        : null;
+                                  const currentPriceText = formatPrice(totalDiscounted, p.currency);
+                                  const regularPriceText = hasDiscount
+                                    ? formatPrice(originalTotal, p.currency)
+                                    : null;
+                                  const effectiveMonthlyText = formatPrice(
+                                    effectiveMonthly,
+                                    p.currency,
+                                  );
+                                  const subscribeHref = v.locked
+                                    ? `${target}?plan=${p.id}`
+                                    : target;
 
-                                    return (
-                                      <Link
-                                        key={p.id}
-                                        href={v.locked ? `${target}?plan=${p.id}` : target}
-                                        className="group/tile flex flex-col items-center justify-start rounded-lg px-1.5 py-1 text-center transition-colors hover:bg-[#FCF8EE] dark:hover:bg-white/5"
-                                      >
-                                        <span className="inline-flex flex-wrap items-center justify-center gap-1 text-[11px] font-semibold text-[#475569] dark:text-[#9FB0CC]">
-                                          <span>{p.durationLabel}</span>
-                                        </span>
-
-                                        <span className="mt-1.5 flex flex-wrap items-baseline justify-center gap-1">
-                                          <span className="text-[15px] sm:text-[16px] font-extrabold tracking-tight text-[#061B36] transition-colors group-hover/tile:text-[#B8842B] dark:text-white dark:group-hover/tile:text-[#F0C27B]">
-                                            {currentPrice}
+                                  return (
+                                    <div
+                                      key={p.id}
+                                      className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 transition-all ${
+                                        isAnnual
+                                          ? 'border-[1.5px] border-[#DFB356] bg-gradient-to-r from-[#092347] via-[#061B36] to-[#041226] text-white shadow-sm'
+                                          : 'border border-[#E5D6B6] bg-white text-[#061B36] hover:border-[#C8943E] dark:border-[#243E63] dark:bg-[#08172E] dark:text-white'
+                                      }`}
+                                    >
+                                      {/* Left: Duration + BEST VALUE / Savings + Effective Monthly */}
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <span
+                                            className={`text-xs font-extrabold leading-tight ${
+                                              isAnnual
+                                                ? 'text-white'
+                                                : 'text-[#061B36] dark:text-white'
+                                            }`}
+                                          >
+                                            {p.durationLabel}
                                           </span>
-                                          {regular && (
-                                            <span className="text-[10.5px] text-[#8A95A5] line-through dark:text-slate-400">
-                                              {regular}
+
+                                          {isAnnual && (
+                                            <span className="inline-flex shrink-0 items-center rounded-full bg-gradient-to-r from-[#F0C27B] to-[#C8943E] px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide text-[#061B36]">
+                                              Best Value
                                             </span>
                                           )}
-                                        </span>
-                                      </Link>
-                                    );
-                                  })}
-                                </div>
+
+                                          {savingsPct > 0 && (
+                                            <span
+                                              className={`inline-flex shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                                                isAnnual
+                                                  ? 'bg-emerald-400/20 text-emerald-300'
+                                                  : 'bg-[#E8F7EE] text-[#14834B] dark:bg-emerald-950/60 dark:text-emerald-300'
+                                              }`}
+                                            >
+                                              {isAnnual ? `Save ${savingsPct}%` : `-${savingsPct}%`}
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        <p
+                                          className={`mt-0.5 text-[10px] font-medium ${
+                                            isAnnual
+                                              ? 'text-[#F0C27B]'
+                                              : 'text-[#64748B] dark:text-slate-400'
+                                          }`}
+                                        >
+                                          Eff. {effectiveMonthlyText}/mo
+                                        </p>
+                                      </div>
+
+                                      {/* Right: Total Payable + Original/Current Price + Subscribe Button */}
+                                      <div className="flex shrink-0 items-center gap-2.5">
+                                        <div className="text-right">
+                                          <span
+                                            className={`block text-[8.5px] font-bold uppercase tracking-wider ${
+                                              isAnnual
+                                                ? 'text-[#F0C27B]'
+                                                : 'text-[#64748B] dark:text-[#9FB0CC]'
+                                            }`}
+                                          >
+                                            Total Payable
+                                          </span>
+                                          <div className="mt-0.5 flex items-baseline justify-end gap-1">
+                                            {regularPriceText && (
+                                              <span
+                                                className={`text-[10px] line-through ${
+                                                  isAnnual
+                                                    ? 'text-slate-300/80'
+                                                    : 'text-[#8A95A5] dark:text-slate-400'
+                                                }`}
+                                              >
+                                                {regularPriceText}
+                                              </span>
+                                            )}
+                                            <span className="text-sm font-extrabold leading-none tracking-tight">
+                                              {currentPriceText}
+                                            </span>
+                                          </div>
+                                        </div>
+
+                                        <Link
+                                          href={subscribeHref}
+                                          className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-[10.5px] font-bold transition-all no-underline ${
+                                            isAnnual
+                                              ? 'bg-gradient-to-r from-[#F0C27B] via-[#DFB356] to-[#C8943E] text-[#061B36] hover:brightness-105'
+                                              : 'border border-[#DFB356] bg-gradient-to-b from-[#0A2547] to-[#041226] text-white hover:border-[#F0C27B] dark:from-[#D6952F] dark:to-[#B87D22] dark:text-[#061B36]'
+                                          }`}
+                                        >
+                                          <span>{v.locked ? 'Subscribe' : 'Open'}</span>
+                                          <HiOutlineArrowRight
+                                            className="h-3 w-3 shrink-0"
+                                            aria-hidden="true"
+                                          />
+                                        </Link>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
                               </div>
                             ) : (
-                              <div className="rounded-[18px] border border-dashed border-[#DFD1B4] bg-white/80 p-4 text-center dark:border-[#1E3557] dark:bg-[#08172E]">
+                              <div className="rounded-xl border border-dashed border-[#DFD1B4] bg-white/80 p-4 text-center dark:border-[#1E3557] dark:bg-[#08172E]">
                                 <p className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
                                   Custom enterprise plans available upon request.
                                 </p>
                               </div>
                             )}
-
-                            {/* Full-Width Dark-Navy Gold-Trimmed Pill CTA */}
-                            <div className="mt-4">
-                              <Link
-                                href={v.locked ? `/vaults/${v.id}` : target}
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[#DFB356] bg-gradient-to-b from-[#0A2547] to-[#041226] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_22px_-10px_rgba(6,27,54,0.45)] transition-all hover:-translate-y-0.5 hover:border-[#F0C27B] hover:shadow-[0_12px_26px_-8px_rgba(200,148,62,0.42)] dark:from-[#D6952F] dark:to-[#B87D22] dark:text-[#061B36]"
-                              >
-                                <span>{v.locked ? 'View & Subscribe' : 'View Opportunities'}</span>
-                                <HiOutlineArrowRight
-                                  className="h-4 w-4 shrink-0"
-                                  aria-hidden="true"
-                                />
-                              </Link>
-                            </div>
                           </div>
                         </article>
                       </div>

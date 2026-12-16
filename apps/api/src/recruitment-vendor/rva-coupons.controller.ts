@@ -25,10 +25,14 @@ export class RvaCouponsController {
     summary:
       'List RVA coupons the current user can apply to an RVA plan, with the calculated discount',
   })
-  listAvailable(@CurrentUser() user: AuthenticatedUser, @Query('planId') planId?: string) {
+  listAvailable(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('planId') planId?: string,
+    @Query('currency') currency?: string,
+  ) {
     if (!planId) {
       throw new BadRequestException('planId is required');
     }
-    return this.coupons.listAvailableForUser(user.id, planId);
+    return this.coupons.listAvailableForUser(user.id, planId, currency);
   }
 }

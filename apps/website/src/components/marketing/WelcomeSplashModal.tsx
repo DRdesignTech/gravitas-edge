@@ -12,7 +12,7 @@ import { resolveBundleOffers, ResolvedBundleOffer } from '@/lib/offers';
 export default function WelcomeSplashModal() {
   const pathname = usePathname();
   const router = useRouter();
-  const { formatPrice } = useCurrency();
+  const { currency: displayCurrency, formatPrice } = useCurrency();
   const [open, setOpen] = useState(false);
   const [groups, setGroups] = useState<PricingGroup[]>([]);
   const [offers, setOffers] = useState<BundleOfferRecord[]>([]);
@@ -65,7 +65,7 @@ export default function WelcomeSplashModal() {
 
   const highlightedOffers = useMemo<ResolvedBundleOffer[]>(() => {
     if (groups.length < 1 || offers.length === 0) return [];
-    const all = resolveBundleOffers(offers, groups);
+    const all = resolveBundleOffers(offers, groups, displayCurrency);
     const fixed = all.find((o) => o.type === 'FIXED_BUNDLE');
     const pickN = all.find((o) => o.type === 'PICK_N_BUNDLE');
     const list: ResolvedBundleOffer[] = [];
@@ -76,7 +76,7 @@ export default function WelcomeSplashModal() {
       if (!list.some((x) => x.id === item.id)) list.push(item);
     }
     return list;
-  }, [offers, groups]);
+  }, [offers, groups, displayCurrency]);
 
   const maxSavingsPct = useMemo(() => {
     if (highlightedOffers.length === 0) return 0;
@@ -127,20 +127,25 @@ export default function WelcomeSplashModal() {
           {maxSavingsPct > 0 && (
             <div className="absolute -right-[18px] -top-[18px] w-24 h-24 rounded-full bg-gradient-to-br from-[#F0C27B] to-[#C8842D] text-[#061B36] flex flex-col items-center justify-center font-extrabold text-[1.25rem] leading-none rotate-12 shadow-[0_10px_20px_-8px_rgba(0,0,0,0.5)] select-none pointer-events-none">
               <div>
-                {maxSavingsPct}%<small className="block text-[0.58rem] tracking-[0.1em] font-bold">OFF</small>
+                {maxSavingsPct}%
+                <small className="block text-[0.58rem] tracking-[0.1em] font-bold">OFF</small>
               </div>
             </div>
           )}
           <span className="inline-block bg-[#D6952F] text-[#061B36] font-extrabold text-[0.7rem] tracking-[0.12em] px-3 py-1 rounded-full mb-3 uppercase">
             BUNDLE OFFER
           </span>
-          <h3 id="splashTitle" className="text-white font-bold text-[1.45rem] sm:text-[1.55rem] leading-[1.2] font-sans">
+          <h3
+            id="splashTitle"
+            className="text-white font-bold text-[1.45rem] sm:text-[1.55rem] leading-[1.2] font-sans"
+          >
             Multi-Vault Bundles &amp;
             <br />
             <span className="text-[#F0C27B]">Pick-Any-N Vault Savings</span>
           </h3>
           <p className="text-[#C9D3EA] text-[0.86rem] mt-2 font-normal">
-            Combine 2+ Opportunity Vaults in one checkout — every included vault unlocks together instantly.
+            Combine 2+ Opportunity Vaults in one checkout — every included vault unlocks together
+            instantly.
           </p>
         </div>
 
@@ -168,18 +173,20 @@ export default function WelcomeSplashModal() {
                   <small className="text-[#5B6479] dark:text-[#AEB9D6] text-[0.75rem] block mt-0.5 truncate">
                     {offer.type === 'PICK_N_BUNDLE'
                       ? `Choose any ${offer.minVaults} eligible vaults · Save ${offer.savingsPercentage}%`
-                      : offer.vaultItems.map((v) => v.vaultName.replace(/\s*Vault$/i, '')).join(' + ')}
+                      : offer.vaultItems
+                          .map((v) => v.vaultName.replace(/\s*Vault$/i, ''))
+                          .join(' + ')}
                   </small>
                 </div>
                 <div className="text-right whitespace-nowrap shrink-0">
                   {offer.individualTotal > offer.finalPrice && (
-                      <s className="text-[#5B6479] dark:text-slate-400 text-[0.75rem] block line-through">
-                        {formatPrice(offer.individualTotal, offer.currency)}
-                      </s>
-                    )}
-                    <strong className="text-[#15803D] dark:text-[#4ADE80] text-[1rem] font-bold">
-                      {formatPrice(offer.finalPrice, offer.currency)}
-                    </strong>
+                    <s className="text-[#5B6479] dark:text-slate-400 text-[0.75rem] block line-through">
+                      {formatPrice(offer.individualTotal, offer.currency)}
+                    </s>
+                  )}
+                  <strong className="text-[#15803D] dark:text-[#4ADE80] text-[1rem] font-bold">
+                    {formatPrice(offer.finalPrice, offer.currency)}
+                  </strong>
                   <small className="text-[#5B6479] dark:text-slate-400 text-[0.75rem]">
                     {offer.durationDays === 30 ? '/mo' : `/${offer.durationDays}d`}
                   </small>
@@ -188,7 +195,8 @@ export default function WelcomeSplashModal() {
             ))
           ) : (
             <div className="rounded-[12px] border border-[#E9E5DC] dark:border-[#1E3557] p-3.5 text-center text-xs text-[#5B6479] dark:text-[#AEB9D6]">
-              Explore curated vault duo bundles or pick any 2+ vaults together to unlock instant multi-vault savings.
+              Explore curated vault duo bundles or pick any 2+ vaults together to unlock instant
+              multi-vault savings.
             </div>
           )}
 

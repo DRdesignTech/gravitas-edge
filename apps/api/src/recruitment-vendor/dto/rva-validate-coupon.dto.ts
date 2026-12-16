@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsUUID, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 export class RvaValidateCouponDto {
   @ApiProperty({
@@ -16,4 +16,13 @@ export class RvaValidateCouponDto {
   })
   @IsUUID()
   planId: string;
+
+  @ApiPropertyOptional({
+    example: 'USD',
+    description: 'Optional checkout currency resolved against the plan currencyPrices matrix.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  currency?: string;
 }

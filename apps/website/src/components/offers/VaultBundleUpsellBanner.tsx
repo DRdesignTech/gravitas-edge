@@ -32,7 +32,7 @@ export default function VaultBundleUpsellBanner({
   const router = useRouter();
   const { user } = useAuth();
   const { showToast } = useToast();
-  const { formatPrice } = useCurrency();
+  const { currency: displayCurrency, formatPrice } = useCurrency();
   const [loadedOffers, setLoadedOffers] = useState<BundleOfferRecord[]>([]);
   const [previewOffer, setPreviewOffer] = useState<ResolvedBundleOffer | null>(null);
   const [startingCheckout, setStartingCheckout] = useState(false);
@@ -47,14 +47,14 @@ export default function VaultBundleUpsellBanner({
   const effectiveOffers = offersProp ?? loadedOffers;
 
   const matchingOffers = useMemo(() => {
-    const all = resolveBundleOffers(effectiveOffers, pricing);
+    const all = resolveBundleOffers(effectiveOffers, pricing, displayCurrency);
     return all.filter(
       (o) =>
         o.type !== 'PICK_N_BUNDLE' &&
         o.vaultItems.some((vi) => vi.vaultId === vaultId) &&
         o.savings > 0,
     );
-  }, [effectiveOffers, pricing, vaultId]);
+  }, [effectiveOffers, pricing, vaultId, displayCurrency]);
 
   const primaryOffer = matchingOffers[0] ?? null;
   if (!primaryOffer) return null;
@@ -73,6 +73,7 @@ export default function VaultBundleUpsellBanner({
         offerId: previewOffer.id,
         selectedVaultIds: previewOffer.vaultItems.map((vi) => vi.vaultId),
         durationDays: previewOffer.durationDays,
+        currency: previewOffer.currency,
       });
       setPreviewOffer(null);
       router.push(
@@ -158,92 +159,96 @@ export default function VaultBundleUpsellBanner({
             }}
           >
             <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl border border-[#D6952F]/40 bg-white text-[#061B36] shadow-2xl dark:bg-[#0B1E38] dark:text-white">
-            <div className="flex items-start justify-between gap-3 bg-[#061B36] px-5 py-4 text-white">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#F0C27B]">
-                  {previewOffer.badgeText || 'Bundle Offer'}
-                </span>
-                <h4 className="mt-0.5 text-base font-extrabold">{previewOffer.title}</h4>
+              <div className="flex items-start justify-between gap-3 bg-[#061B36] px-5 py-4 text-white">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#F0C27B]">
+                    {previewOffer.badgeText || 'Bundle Offer'}
+                  </span>
+                  <h4 className="mt-0.5 text-base font-extrabold">{previewOffer.title}</h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewOffer(null)}
+                  aria-label="Close"
+                  className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                  <HiXMark className="h-5 w-5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewOffer(null)}
-                aria-label="Close"
-                className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
-              >
-                <HiXMark className="h-5 w-5" />
-              </button>
-            </div>
 
-            <div className="p-5 space-y-4">
-              <div className="space-y-2">
-                {previewOffer.vaultItems.map((vi) => (
-                  <div
-                    key={vi.vaultId}
-                    className="flex items-center justify-between rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-2 text-xs dark:border-[#1E3557] dark:bg-[#08172E]"
-                  >
-                    <span className="flex items-center gap-2 font-bold">
-                      <HiCheckCircle className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      <span>{vi.vaultName}</span>
-                    </span>
+              <div className="p-5 space-y-4">
+                <div className="space-y-2">
+                  {previewOffer.vaultItems.map((vi) => (
+                    <div
+                      key={vi.vaultId}
+                      className="flex items-center justify-between rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-3 py-2 text-xs dark:border-[#1E3557] dark:bg-[#08172E]"
+                    >
+                      <span className="flex items-center gap-2 font-bold">
+                        <HiCheckCircle className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        <span>{vi.vaultName}</span>
+                      </span>
+                      <span className="text-[#5B6479] dark:text-slate-400">
+                        {formatPrice(vi.unitPrice, vi.currency)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-3.5 text-xs space-y-1.5 dark:border-[#1E3557] dark:bg-[#08172E]">
+                  <div className="flex justify-between">
                     <span className="text-[#5B6479] dark:text-slate-400">
-                      {formatPrice(vi.unitPrice, vi.currency)}
+                      Regular Combined Total
+                    </span>
+                    <span className="line-through text-[#8A95A5]">
+                      {formatPrice(previewOffer.individualTotal, previewOffer.currency)}
                     </span>
                   </div>
-                ))}
-              </div>
+                  <div className="flex justify-between">
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                      Bundle Savings ({previewOffer.savingsPercentage}%)
+                    </span>
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                      -{formatPrice(previewOffer.savings, previewOffer.currency)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-[#E9E5DC] pt-2 text-sm dark:border-[#1E3557]">
+                    <span className="font-extrabold">
+                      Bundle Total ({previewOffer.totalAccessDays}d)
+                    </span>
+                    <span className="text-lg font-extrabold text-[#D6952F] dark:text-[#F0C27B]">
+                      {formatPrice(previewOffer.finalPrice, previewOffer.currency)}
+                    </span>
+                  </div>
+                </div>
 
-              <div className="rounded-2xl border border-[#E9E5DC] bg-[#FAF8F5] p-3.5 text-xs space-y-1.5 dark:border-[#1E3557] dark:bg-[#08172E]">
-                <div className="flex justify-between">
-                  <span className="text-[#5B6479] dark:text-slate-400">Regular Combined Total</span>
-                  <span className="line-through text-[#8A95A5]">
-                    {formatPrice(previewOffer.individualTotal, previewOffer.currency)}
-                  </span>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={startingCheckout}
+                    onClick={() => setPreviewOffer(null)}
+                    className="rounded-xl border border-[#E9E5DC] px-4 py-2 text-xs font-bold text-[#5B6479] hover:bg-slate-50 dark:border-[#1E3557] dark:text-slate-300 cursor-pointer disabled:opacity-50"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    disabled={startingCheckout}
+                    onClick={handleUnlockBundle}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#B37E28] px-4 py-2 text-xs font-bold text-white shadow-sm hover:brightness-105 cursor-pointer disabled:opacity-50"
+                  >
+                    <HiLockOpen className="h-3.5 w-3.5" />
+                    <span>
+                      {startingCheckout
+                        ? 'Connecting...'
+                        : `Unlock ${previewOffer.vaultItems.length === 2 ? 'Both' : 'All'} Vaults`}
+                    </span>
+                  </button>
                 </div>
-                <div className="flex justify-between">
-                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                    Bundle Savings ({previewOffer.savingsPercentage}%)
-                  </span>
-                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                    -{formatPrice(previewOffer.savings, previewOffer.currency)}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t border-[#E9E5DC] pt-2 text-sm dark:border-[#1E3557]">
-                  <span className="font-extrabold">Bundle Total ({previewOffer.totalAccessDays}d)</span>
-                  <span className="text-lg font-extrabold text-[#D6952F] dark:text-[#F0C27B]">
-                    {formatPrice(previewOffer.finalPrice, previewOffer.currency)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  disabled={startingCheckout}
-                  onClick={() => setPreviewOffer(null)}
-                  className="rounded-xl border border-[#E9E5DC] px-4 py-2 text-xs font-bold text-[#5B6479] hover:bg-slate-50 dark:border-[#1E3557] dark:text-slate-300 cursor-pointer disabled:opacity-50"
-                >
-                  Close
-                </button>
-                <button
-                  type="button"
-                  disabled={startingCheckout}
-                  onClick={handleUnlockBundle}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D6952F] to-[#B37E28] px-4 py-2 text-xs font-bold text-white shadow-sm hover:brightness-105 cursor-pointer disabled:opacity-50"
-                >
-                  <HiLockOpen className="h-3.5 w-3.5" />
-                  <span>
-                    {startingCheckout
-                      ? 'Connecting...'
-                      : `Unlock ${previewOffer.vaultItems.length === 2 ? 'Both' : 'All'} Vaults`}
-                  </span>
-                </button>
               </div>
             </div>
-          </div>
-        </div>,
-        document.body,
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

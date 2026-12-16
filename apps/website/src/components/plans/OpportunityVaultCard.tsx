@@ -33,7 +33,8 @@ function lowestMonthlySummary(plans: PricingPlan[]): {
   if (valid.length === 0) return null;
 
   let bestPlan = valid[0];
-  let bestDiscounted = ((bestPlan.discountedPrice ?? bestPlan.price) * DAYS_PER_MONTH) / bestPlan.durationDays;
+  let bestDiscounted =
+    ((bestPlan.discountedPrice ?? bestPlan.price) * DAYS_PER_MONTH) / bestPlan.durationDays;
 
   for (let i = 1; i < valid.length; i++) {
     const p = valid[i];
@@ -68,11 +69,12 @@ export default function OpportunityVaultCard({
   defaultExpanded?: boolean;
   formatPrice?: (amount: number, currency: string) => string;
 }) {
-  const { formatPrice: globalFormatPrice } = useCurrency();
+  const { formatPrice: globalFormatPrice, resolveVaultPlans } = useCurrency();
   const formatPrice = formatPriceProp ?? globalFormatPrice;
-  const { vault, plans } = group;
+  const { vault } = group;
+  const plans = resolveVaultPlans(group.plans);
   const tags = vaultTags(vault.name);
-  const currency = plans[0]?.currency ?? 'INR';
+  const currency = plans[0]?.currency ?? 'USD';
   const priceSummary = lowestMonthlySummary(plans);
 
   return (
@@ -119,7 +121,9 @@ export default function OpportunityVaultCard({
                 <span className="text-lg sm:text-xl font-extrabold leading-none text-[#061B36] dark:text-white">
                   {formatPrice(priceSummary.discountedMonthly, currency)}
                 </span>
-                <span className="text-xs font-semibold text-[#7E889E] dark:text-slate-400">/mo</span>
+                <span className="text-xs font-semibold text-[#7E889E] dark:text-slate-400">
+                  /mo
+                </span>
               </div>
 
               {/* Line 2: Offer badge & tier count */}

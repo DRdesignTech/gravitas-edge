@@ -48,7 +48,7 @@ export default function BundleOffersSection({
   const router = useRouter();
   const { user } = useAuth();
   const { showToast } = useToast();
-  const { formatPrice } = useCurrency();
+  const { currency: displayCurrency, formatPrice } = useCurrency();
   const [activeTab, setActiveTab] = useState<OfferTab>('all');
   const [selectedPickOfferId, setSelectedPickOfferId] = useState<string>('');
   const [customVaultIds, setCustomVaultIds] = useState<string[]>([]);
@@ -56,7 +56,10 @@ export default function BundleOffersSection({
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [startingCheckout, setStartingCheckout] = useState(false);
 
-  const resolvedOffers = useMemo(() => resolveBundleOffers(offers, groups), [offers, groups]);
+  const resolvedOffers = useMemo(
+    () => resolveBundleOffers(offers, groups, displayCurrency),
+    [offers, groups, displayCurrency],
+  );
 
   const pickNOffers = useMemo(
     () => resolvedOffers.filter((o) => o.type === 'PICK_N_BUNDLE'),
@@ -109,8 +112,8 @@ export default function BundleOffersSection({
 
   const customComputed = useMemo(() => {
     if (!activePickNOffer || !groups || groups.length < 2) return null;
-    return computeResolvedOffer(activePickNOffer, groups, customVaultIds);
-  }, [groups, activePickNOffer, customVaultIds]);
+    return computeResolvedOffer(activePickNOffer, groups, customVaultIds, displayCurrency);
+  }, [groups, activePickNOffer, customVaultIds, displayCurrency]);
 
   const maxSavingsPct = useMemo(
     () => resolvedOffers.reduce((max, o) => Math.max(max, o.savingsPercentage ?? 0), 0),
@@ -195,6 +198,7 @@ export default function BundleOffersSection({
         offerId: checkoutOffer.id,
         selectedVaultIds: checkoutOffer.vaultItems.map((v) => v.vaultId),
         durationDays: checkoutOffer.durationDays,
+        currency: checkoutOffer.currency,
       });
       setCheckoutOffer(null);
       router.push(
@@ -609,6 +613,7 @@ export default function BundleOffersSection({
                         const { price, currency } = getUnitPriceForDuration(
                           g,
                           activePickNOffer.durationDays,
+                          activePickNOffer.currency,
                         );
                         return (
                           <button

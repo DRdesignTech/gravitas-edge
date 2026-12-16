@@ -1,7 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsBoolean,
   IsInt,
+  IsNumber,
   IsOptional,
   IsPositive,
   IsString,
@@ -9,7 +12,37 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
+
+export class PlanCurrencyPriceDto {
+  @ApiProperty({ example: 'USD', description: 'ISO 4217 currency code' })
+  @IsString()
+  @MaxLength(3)
+  currency: string;
+
+  @ApiProperty({ example: 19, description: 'Discounted/current price (>= 0)' })
+  @IsNumber()
+  @Min(0)
+  price: number;
+
+  @ApiPropertyOptional({ example: 25, description: 'Regular/original price (>= 0)' })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  regularPrice?: number;
+
+  @ApiPropertyOptional({
+    example: 24,
+    description: 'Accepted for backwards compatibility; always derived server-side.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  discountPercentage?: number;
+}
 
 export class CreatePlanDto {
   @ApiProperty({ example: 'India Access Plan' })
@@ -23,12 +56,14 @@ export class CreatePlanDto {
   @MaxLength(1000)
   description?: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 1499,
-    description: 'Discounted price (>= 0). This is the actual amount charged.',
+    description:
+      'Discounted price (>= 0). This is the actual amount charged. Optional when currencyPrices are supplied.',
   })
+  @ValidateIf((o) => !o.currencyPrices || o.currencyPrices.length === 0)
   @Min(0)
-  price: number;
+  price?: number;
 
   @ApiPropertyOptional({
     example: 1999,
@@ -51,10 +86,21 @@ export class CreatePlanDto {
   @Max(100)
   discountPercentage?: number;
 
-  @ApiProperty({ example: 'INR', description: 'ISO 4217 currency code' })
+  @ApiPropertyOptional({ example: 'INR', description: 'ISO 4217 currency code' })
+  @ValidateIf((o) => !o.currencyPrices || o.currencyPrices.length === 0)
   @IsString()
   @MaxLength(3)
-  currency: string;
+  currency?: string;
+
+  @ApiPropertyOptional({
+    type: [PlanCurrencyPriceDto],
+    description: 'Per-currency pricing entries for this plan duration.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => PlanCurrencyPriceDto)
+  currencyPrices?: PlanCurrencyPriceDto[];
 
   @ApiProperty({ example: 30, description: 'Subscription duration in days (> 0)' })
   @IsInt()

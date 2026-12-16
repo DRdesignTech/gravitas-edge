@@ -75,7 +75,11 @@ export class RvaAccessService {
     if (active.length === 0) return null;
     const withPlan = await this.prisma.recruitmentVendorSubscription.findFirst({
       where: { id: active[active.length - 1].id },
-      include: { plan: true },
+      include: {
+        plan: {
+          include: { currencyPrices: { orderBy: { currency: 'asc' } } },
+        },
+      },
     });
     return withPlan;
   }

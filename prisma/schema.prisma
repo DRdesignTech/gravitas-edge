@@ -324,6 +324,7 @@ model SubscriptionPlan {
   deletedAt       DateTime?
 
   vaults              PlanVault[]
+  currencyPrices      SubscriptionPlanPrice[]
   subscriptions       Subscription[]
   couponPlans         CouponPlan[]
   couponUsages        CouponUsage[]
@@ -331,6 +332,23 @@ model SubscriptionPlan {
   @@index([isActive])
   @@index([deletedAt])
   @@index([razorpayPlanId])
+}
+
+model SubscriptionPlanPrice {
+  id                 String   @id @default(uuid())
+  planId             String
+  currency           String
+  price              Decimal  @db.Decimal(10, 2)
+  regularPrice       Decimal  @default(0) @db.Decimal(10, 2)
+  discountPercentage Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  plan SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, currency])
+  @@index([planId])
+  @@index([currency])
 }
 
 model PlanVault {
@@ -909,14 +927,32 @@ model RecruitmentVendorPlan {
   updatedAt           DateTime  @updatedAt
   deletedAt           DateTime?
 
-  subscriptions RecruitmentVendorSubscription[]
-  couponPlans   RecruitmentVendorCouponPlan[]
-  couponUsages  RecruitmentVendorCouponUsage[]
+  subscriptions  RecruitmentVendorSubscription[]
+  currencyPrices RecruitmentVendorPlanPrice[]
+  couponPlans    RecruitmentVendorCouponPlan[]
+  couponUsages   RecruitmentVendorCouponUsage[]
 
   @@index([isActive])
   @@index([deletedAt])
   @@index([durationDays])
   @@index([razorpayPlanId])
+}
+
+model RecruitmentVendorPlanPrice {
+  id                 String   @id @default(uuid())
+  planId             String
+  currency           String
+  price              Decimal  @db.Decimal(10, 2)
+  regularPrice       Decimal  @default(0) @db.Decimal(10, 2)
+  discountPercentage Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  plan RecruitmentVendorPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, currency])
+  @@index([planId])
+  @@index([currency])
 }
 
 model RecruitmentVendorSubscription {
@@ -1158,15 +1194,32 @@ model BundleOffer {
   updatedAt           DateTime         @updatedAt
   deletedAt           DateTime?
 
-  vaults        BundleOfferVault[]
-  subscriptions Subscription[]
-  payments      Payment[]
-  redemptions   BundleOfferRedemption[]
+  vaults         BundleOfferVault[]
+  currencyPrices BundleOfferPrice[]
+  subscriptions  Subscription[]
+  payments       Payment[]
+  redemptions    BundleOfferRedemption[]
 
   @@index([isActive])
   @@index([type])
   @@index([deletedAt])
   @@index([validFrom, validUntil])
+}
+
+model BundleOfferPrice {
+  id            String   @id @default(uuid())
+  offerId       String
+  currency      String
+  bundlePrice   Decimal? @db.Decimal(10, 2)
+  discountValue Decimal? @db.Decimal(10, 2)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  offer BundleOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@unique([offerId, currency])
+  @@index([offerId])
+  @@index([currency])
 }
 
 model BundleOfferVault {

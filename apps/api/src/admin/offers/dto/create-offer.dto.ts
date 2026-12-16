@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -16,9 +16,32 @@ import {
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { OfferPricingMode, OfferType } from '@prisma/client';
 import { normalizeOfferCode, OFFER_CODE_REGEX } from '../../../subscriptions/bundle-offer.util';
+
+export class OfferCurrencyPriceDto {
+  @ApiProperty({ example: 'USD', description: 'ISO 4217 currency code' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @Matches(/^[A-Z]{3}$/, { message: 'Currency must be a 3-letter ISO code (e.g. INR)' })
+  currency: string;
+
+  @ApiPropertyOptional({ example: 59, nullable: true })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
+  @IsNumber()
+  @Min(1)
+  bundlePrice?: number | null;
+
+  @ApiPropertyOptional({ example: 15, nullable: true })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
+  @IsNumber()
+  @Min(0.01)
+  discountValue?: number | null;
+}
 
 export class CreateOfferDto {
   @ApiProperty({ example: 'Executive + Global Access Duo' })
@@ -33,7 +56,8 @@ export class CreateOfferDto {
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsString()
   @Matches(OFFER_CODE_REGEX, {
-    message: 'Offer code must be 3-40 characters using only letters, numbers, dashes or underscores',
+    message:
+      'Offer code must be 3-40 characters using only letters, numbers, dashes or underscores',
   })
   code?: string | null;
 
@@ -77,6 +101,16 @@ export class CreateOfferDto {
   @IsString()
   @Matches(/^[A-Z]{3}$/, { message: 'Currency must be a 3-letter ISO code (e.g. INR)' })
   currency?: string;
+
+  @ApiPropertyOptional({
+    type: [OfferCurrencyPriceDto],
+    description: 'Per-currency pricing entries applied for this bundle offer.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => OfferCurrencyPriceDto)
+  currencyPrices?: OfferCurrencyPriceDto[];
 
   @ApiPropertyOptional({ example: 30, default: 30 })
   @IsInt()

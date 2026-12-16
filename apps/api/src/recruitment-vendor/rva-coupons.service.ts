@@ -11,6 +11,7 @@ import {
   normalizeCouponCode,
   serializeCouponSummary,
 } from '../coupons/coupon.util';
+import { resolveRvaPlanPricing } from './rva-plan-pricing.util';
 
 export interface RvaAvailableCoupon extends CouponAmounts {
   coupon: CouponSummary;
@@ -68,12 +69,29 @@ export class RvaCouponsService {
   ): Promise<RvaCouponValidationResult> {
     const plan = await this.prisma.recruitmentVendorPlan.findFirst({
       where: { id: dto.planId, deletedAt: null, isActive: true },
-      select: { id: true, name: true, price: true, currency: true },
+      select: {
+        id: true,
+        name: true,
+        price: true,
+        regularPrice: true,
+        discountPercentage: true,
+        currency: true,
+        currencyPrices: {
+          orderBy: { currency: 'asc' },
+          select: {
+            currency: true,
+            price: true,
+            regularPrice: true,
+            discountPercentage: true,
+          },
+        },
+      },
     });
     if (!plan) {
       throw new NotFoundException('Plan is not available for purchase');
     }
 
+    const resolvedPricing = resolveRvaPlanPricing(plan, dto.currency);
     const coupon = await this.resolve(this.prisma, dto.couponCode);
     this.assertEligible(coupon, userId, plan.id, new Date());
     await this.assertLimits(this.prisma, coupon, userId);
@@ -81,14 +99,14 @@ export class RvaCouponsService {
     const amounts = computeCouponAmounts(
       coupon.discountType,
       Number(coupon.discountValue),
-      Number(plan.price),
+      resolvedPricing.price,
     );
 
     return {
       coupon: serializeCouponSummary(coupon),
       planId: plan.id,
       planName: plan.name,
-      currency: plan.currency,
+      currency: resolvedPricing.currency,
       ...amounts,
     };
   }
@@ -98,15 +116,35 @@ export class RvaCouponsService {
    * plan, with the server-calculated discount for that plan. Applies the exact
    * same eligibility + limit rules used by validation and the purchase flow.
    */
-  async listAvailableForUser(userId: string, planId: string): Promise<RvaAvailableCouponsResult> {
+  async listAvailableForUser(
+    userId: string,
+    planId: string,
+    currency?: string,
+  ): Promise<RvaAvailableCouponsResult> {
     const plan = await this.prisma.recruitmentVendorPlan.findFirst({
       where: { id: planId, deletedAt: null, isActive: true },
-      select: { id: true, price: true, currency: true },
+      select: {
+        id: true,
+        price: true,
+        regularPrice: true,
+        discountPercentage: true,
+        currency: true,
+        currencyPrices: {
+          orderBy: { currency: 'asc' },
+          select: {
+            currency: true,
+            price: true,
+            regularPrice: true,
+            discountPercentage: true,
+          },
+        },
+      },
     });
     if (!plan) {
       throw new NotFoundException('Plan is not available for purchase');
     }
 
+    const resolvedPricing = resolveRvaPlanPricing(plan, currency);
     const now = new Date();
     const candidates = await this.prisma.recruitmentVendorCoupon.findMany({
       where: {
@@ -131,15 +169,15 @@ export class RvaCouponsService {
       const amounts = computeCouponAmounts(
         coupon.discountType,
         Number(coupon.discountValue),
-        Number(plan.price),
+        resolvedPricing.price,
       );
       coupons.push({ coupon: serializeCouponSummary(coupon), ...amounts });
     }
 
     return {
       planId: plan.id,
-      currency: plan.currency,
-      originalAmount: Number(plan.price),
+      currency: resolvedPricing.currency,
+      originalAmount: resolvedPricing.price,
       coupons,
     };
   }

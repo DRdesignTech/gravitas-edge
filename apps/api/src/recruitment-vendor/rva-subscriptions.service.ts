@@ -3,6 +3,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RvaAccessService } from './rva-access.service';
 import { durationLabel } from '../subscriptions/pricing-catalog';
+import { normalizeRvaCurrencyPrices } from './rva-plan-pricing.util';
 
 /**
  * Read models for a user's own Recruitment Vendor Access subscriptions and
@@ -20,7 +21,11 @@ export class RvaSubscriptionsService {
   async listMine(userId: string) {
     const subs = await this.prisma.recruitmentVendorSubscription.findMany({
       where: { userId },
-      include: { plan: true },
+      include: {
+        plan: {
+          include: { currencyPrices: { orderBy: { currency: 'asc' } } },
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
     return subs.map((s) => this.serialize(s));
@@ -31,7 +36,11 @@ export class RvaSubscriptionsService {
     if (active.length === 0) return [];
     const subs = await this.prisma.recruitmentVendorSubscription.findMany({
       where: { id: { in: active.map((s) => s.id) } },
-      include: { plan: true },
+      include: {
+        plan: {
+          include: { currencyPrices: { orderBy: { currency: 'asc' } } },
+        },
+      },
       orderBy: { endDate: 'asc' },
     });
     return subs.map((s) => this.serialize(s));
@@ -40,7 +49,11 @@ export class RvaSubscriptionsService {
   async findMine(userId: string, id: string) {
     const sub = await this.prisma.recruitmentVendorSubscription.findFirst({
       where: { id, userId },
-      include: { plan: true },
+      include: {
+        plan: {
+          include: { currencyPrices: { orderBy: { currency: 'asc' } } },
+        },
+      },
     });
     if (!sub) {
       throw new NotFoundException('Subscription not found');
@@ -104,6 +117,9 @@ export class RvaSubscriptionsService {
             discountedPrice: Number(s.plan.price),
             discountPercentage: s.plan.discountPercentage,
             currency: s.plan.currency,
+            ...(s.plan.currencyPrices?.length > 0
+              ? { currencyPrices: normalizeRvaCurrencyPrices(s.plan.currencyPrices) }
+              : {}),
             durationDays: s.plan.durationDays,
             durationLabel: durationLabel(s.plan.durationDays),
           }

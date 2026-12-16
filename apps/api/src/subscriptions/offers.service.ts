@@ -13,6 +13,7 @@ import {
   computeBundlePrice,
   OFFER_COUNTED_PAYMENT_STATUSES,
   OfferVaultPricePoint,
+  resolveOfferPricingForCurrency,
   serializeBundleOffer,
 } from './bundle-offer.util';
 
@@ -43,6 +44,9 @@ export class OffersService {
         vaults: {
           where: { vault: { deletedAt: null, status: 'ACTIVE' } },
           select: { vaultId: true },
+        },
+        currencyPrices: {
+          orderBy: { currency: 'asc' },
         },
       },
     });
@@ -96,6 +100,9 @@ export class OffersService {
       const offer = await tx.bundleOffer.findFirst({
         where: { id: found.id, deletedAt: null },
         include: {
+          currencyPrices: {
+            orderBy: { currency: 'asc' },
+          },
           vaults: {
             where: { vault: { deletedAt: null, status: 'ACTIVE' } },
             include: {
@@ -105,7 +112,13 @@ export class OffersService {
                   name: true,
                   plans: {
                     where: { plan: { deletedAt: null, isActive: true } },
-                    include: { plan: true },
+                    include: {
+                      plan: {
+                        include: {
+                          currencyPrices: { orderBy: { currency: 'asc' } },
+                        },
+                      },
+                    },
                   },
                 },
               },
@@ -179,7 +192,9 @@ export class OffersService {
         }
         for (const vid of requested) {
           if (!eligibleVaultMap.has(vid)) {
-            throw new BadRequestException('One or more selected vaults are not eligible for this offer');
+            throw new BadRequestException(
+              'One or more selected vaults are not eligible for this offer',
+            );
           }
         }
         targetVaultIds = requested;
@@ -205,9 +220,27 @@ export class OffersService {
       }
       const requestedDurationDays = offer.durationDays;
 
+      const resolvedOfferCurrency = resolveOfferPricingForCurrency(offer, dto.currency);
+      const targetCurrency = resolvedOfferCurrency.currency;
+
+      const resolvePlanAmountForCurrency = (plan: any): number => {
+        const cp = (plan.currencyPrices ?? []).find(
+          (row: any) => row.currency.toUpperCase() === targetCurrency,
+        );
+        if (cp) return Number(cp.price);
+        if ((plan.currency || '').toUpperCase() === targetCurrency) return Number(plan.price);
+        const usdCp = (plan.currencyPrices ?? []).find(
+          (row: any) => row.currency.toUpperCase() === 'USD',
+        );
+        if (usdCp) return Number(usdCp.price);
+        return Number(plan.price);
+      };
+
       const vaultPricePoints: OfferVaultPricePoint[] = targetVaultIds.map((vid) => {
         const vault = eligibleVaultMap.get(vid)!;
-        const activePlans = vault.plans.map((pv) => pv.plan).sort((a, b) => a.durationDays - b.durationDays);
+        const activePlans = vault.plans
+          .map((pv) => pv.plan)
+          .sort((a, b) => a.durationDays - b.durationDays);
         if (activePlans.length === 0) {
           throw new BadRequestException(`No active pricing plan found for vault "${vault.name}"`);
         }
@@ -219,19 +252,19 @@ export class OffersService {
         return {
           vaultId: vault.id,
           vaultName: vault.name,
-          unitPrice: Number(exactPlan.price),
-          baseDurationUnitPrice: Number(basePlan.price),
-          currency: exactPlan.currency || offer.currency || 'INR',
+          unitPrice: resolvePlanAmountForCurrency(exactPlan),
+          baseDurationUnitPrice: resolvePlanAmountForCurrency(basePlan),
+          currency: targetCurrency,
         };
       });
 
       const computed = computeBundlePrice(
         {
           pricingMode: offer.pricingMode,
-          bundlePrice: offer.bundlePrice != null ? Number(offer.bundlePrice) : null,
-          discountValue: offer.discountValue != null ? Number(offer.discountValue) : null,
+          bundlePrice: resolvedOfferCurrency.bundlePrice,
+          discountValue: resolvedOfferCurrency.discountValue,
           durationDays: offer.durationDays,
-          currency: offer.currency,
+          currency: targetCurrency,
         },
         vaultPricePoints,
         requestedDurationDays,

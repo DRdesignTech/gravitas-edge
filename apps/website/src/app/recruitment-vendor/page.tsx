@@ -39,6 +39,7 @@ import {
   VendorEnquirySection,
 } from '@/components/marketing/VendorSections';
 import { formatDate } from '@/lib/format';
+import CurrencyExchangeBar from '@/components/currency/CurrencyExchangeBar';
 import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { getErrorMessage } from '@/lib/errors';
 import { useAuth } from '@/lib/auth';
@@ -165,6 +166,7 @@ export default function RecruitmentVendorPage() {
   const router = useRouter();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { resolvePlanPrice } = useCurrency();
   const [overview, setOverview] = useState<RvaOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -293,7 +295,8 @@ export default function RecruitmentVendorPage() {
     if (buyingPlanId) return;
     setBuyingPlanId(plan.id);
     try {
-      const started = await purchaseRvaPlan(plan.id, undefined, true);
+      const resolved = resolvePlanPrice(plan);
+      const started = await purchaseRvaPlan(plan.id, undefined, false, resolved.currency);
       router.push(`/recruitment-vendor/checkout/${started.paymentId}`);
     } catch (e) {
       setBuyingPlanId(null);
@@ -304,9 +307,7 @@ export default function RecruitmentVendorPage() {
   const categories = (overview?.categories ?? []).filter((c) =>
     PRIMARY_CATEGORIES.includes(c.value),
   );
-  const plans = (overview?.plans ?? []).filter(
-    (plan): plan is RvaPlan & { autoPayAmount: number } => plan.autoPayAmount != null,
-  );
+  const plans = overview?.plans ?? [];
   const faqs = overview?.faqs ?? [];
   const publishedCount = overview?.publishedOpportunityCount ?? 0;
   const hasSearch = searchQuery.trim().length > 0;
@@ -899,7 +900,7 @@ export default function RecruitmentVendorPage() {
       {/* ══════════════════════════════════════════════════════════════ */}
       {!error && (
         <section id="plans" className="section-glow-navy relative border-t border-line bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
+          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
             <ScrollReveal className="mx-auto mb-6 max-w-2xl text-center sm:mb-8">
               <Eyebrow align="center" className="mb-3">
                 ACCESS THE FULL VAULT
@@ -912,6 +913,11 @@ export default function RecruitmentVendorPage() {
               </p>
             </ScrollReveal>
 
+            <CurrencyExchangeBar
+              baseCurrency={(plans[0]?.currency ?? 'INR').toUpperCase()}
+              className="mb-6"
+            />
+
             {loading ? (
               <div className="grid gap-5 sm:gap-6 lg:grid-cols-3">
                 {Array.from({ length: 3 }).map((_, i) => (
@@ -923,7 +929,11 @@ export default function RecruitmentVendorPage() {
                 <p className="text-sm text-content-muted">No plans are available right now.</p>
               </div>
             ) : (
-              <div className="grid items-stretch gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div
+                className={`grid items-stretch gap-5 sm:gap-6 sm:grid-cols-2 ${
+                  plans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+                }`}
+              >
                 {plans.map((plan, idx) => (
                   <ScrollReveal key={plan.id} delay={idx * 90} className="h-full">
                     <PlanCard
@@ -1151,20 +1161,23 @@ function PreviewRow({
   );
 }
 
-function getRvaPlanMeta(plan: RvaPlan & { autoPayAmount: number }, popular: boolean) {
+function getRvaPlanMeta(plan: RvaPlan, popular: boolean) {
   const days = plan.durationDays || 30;
   const labelLower = (plan.durationLabel || '').toLowerCase();
 
   if (
     days <= 45 ||
-    (labelLower.includes('month') && !labelLower.includes('3') && !labelLower.includes('6'))
+    (labelLower.includes('month') &&
+      !labelLower.includes('3') &&
+      !labelLower.includes('6') &&
+      !labelLower.includes('12'))
   ) {
     return {
       image: '/images/rva_plan_monthly.jpg',
       badge: `${days} Days · Quick Start`,
       subtitle: 'Agile monthly corporate mandate access',
       cycleLabel: '/mo',
-      tags: ['Instant Access', 'AutoPay'],
+      tags: ['Instant Access', 'Direct RFPs'],
     };
   }
 
@@ -1178,13 +1191,23 @@ function getRvaPlanMeta(plan: RvaPlan & { autoPayAmount: number }, popular: bool
     };
   }
 
+  if (days >= 360 || labelLower.includes('12') || labelLower.includes('year')) {
+    return {
+      image: '/images/rva_plan_semiannual.jpg',
+      badge: `${days} Days · Annual Track`,
+      subtitle: 'Full-year strategic procurement & mandates',
+      cycleLabel: '/yr',
+      tags: ['Best Value', 'Full Coverage'],
+    };
+  }
+
   const months = Math.max(1, Math.round(days / 30));
   return {
     image: '/images/rva_plan_semiannual.jpg',
     badge: `${days} Days · Enterprise Track`,
     subtitle: 'Long-term procurement & agency retainers',
     cycleLabel: `/${months} mo`,
-    tags: ['Best Value', 'AutoPay'],
+    tags: ['Pro Retainer', 'Full Coverage'],
   };
 }
 
@@ -1195,15 +1218,18 @@ function PlanCard({
   disabled,
   onChoose,
 }: {
-  plan: RvaPlan & { autoPayAmount: number };
+  plan: RvaPlan;
   popular: boolean;
   loading: boolean;
   disabled: boolean;
   onChoose: () => void;
 }) {
-  const { formatPrice } = useCurrency();
+  const { formatPrice, resolvePlanPrice } = useCurrency();
   const [mobileFlipped, setMobileFlipped] = useState(false);
   const meta = getRvaPlanMeta(plan, popular);
+  const resolved = resolvePlanPrice(plan);
+  const hasDiscount = resolved.discountPercentage > 0 && resolved.regularPrice > resolved.price;
+  const isAnnual = (plan.durationDays || 0) >= 360;
   const fallbackDesc =
     'Full access to Recruitment Vendor Access opportunities, direct contacts & RFP details.';
   const description = plan.description || fallbackDesc;
@@ -1211,7 +1237,7 @@ function PlanCard({
   return (
     <div
       className={`group relative flex h-full min-h-[340px] flex-col justify-between overflow-hidden rounded-[20px] bg-white transition-all duration-300 ease-out active:scale-[0.985] [@media(hover:hover)]:lg:active:scale-100 [@media(hover:hover)]:lg:hover:-translate-y-1.5 dark:bg-[#0C1E38] ${
-        popular
+        popular || isAnnual
           ? 'border-2 border-[#D6952F] shadow-[0_16px_36px_-12px_rgba(214,149,47,0.35)] ring-2 ring-[#D6952F]/20 [@media(hover:hover)]:lg:hover:shadow-[0_20px_42px_-12px_rgba(214,149,47,0.45)]'
           : 'border border-[#E9E5DC] dark:border-white/10 [@media(hover:hover)]:lg:hover:border-[#D6952F] [@media(hover:hover)]:lg:hover:shadow-[0_16px_36px_-12px_rgba(6,27,54,0.12)] dark:[@media(hover:hover)]:lg:hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.5)]'
       } ${disabled ? 'opacity-65' : ''}`}
@@ -1223,15 +1249,15 @@ function PlanCard({
         onClick={() => {
           if (!disabled) onChoose();
         }}
-        aria-label={`Choose ${plan.durationLabel} plan (${formatPrice(plan.autoPayAmount, plan.currency)} AutoPay)`}
+        aria-label={`Choose ${plan.durationLabel} plan (${formatPrice(resolved.price, resolved.currency)})`}
         className={`absolute inset-0 z-30 rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D6952F] ${
           disabled ? 'cursor-not-allowed' : 'cursor-pointer'
         }`}
       />
 
-      {popular && (
+      {(popular || isAnnual) && (
         <span className="pointer-events-none absolute left-4 top-3 z-30 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#D6952F] via-[#E2A746] to-[#B37E28] px-3 py-1 text-[10px] font-extrabold text-white shadow-md uppercase tracking-wider ring-2 ring-white/80 dark:ring-[#0C1E38]">
-          Most Popular
+          {isAnnual ? 'Best Value' : 'Most Popular'}
         </span>
       )}
 
@@ -1270,9 +1296,15 @@ function PlanCard({
             <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#F0C27B] drop-shadow-sm">
               {meta.badge}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200 backdrop-blur-sm">
-              AutoPay
-            </span>
+            {hasDiscount ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200 backdrop-blur-sm">
+                Save {resolved.discountPercentage}%
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#F0C27B]/35 bg-[#061B36]/60 px-2.5 py-0.5 text-[10px] font-bold text-[#F0C27B] backdrop-blur-sm">
+                {resolved.currency}
+              </span>
+            )}
           </div>
         </div>
 
@@ -1313,9 +1345,14 @@ function PlanCard({
           mobileFlipped ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
-        <div className="flex items-baseline gap-1.5">
+        <div className="flex flex-wrap items-baseline gap-1.5">
+          {hasDiscount && (
+            <span className="text-xs font-medium text-[#8D9CB0] line-through">
+              {formatPrice(resolved.regularPrice, resolved.currency)}
+            </span>
+          )}
           <span className="text-lg font-extrabold text-[#061B36] dark:text-white">
-            {formatPrice(plan.autoPayAmount, plan.currency)}
+            {formatPrice(resolved.price, resolved.currency)}
           </span>
           <span className="text-xs font-medium text-[#7A8A9E] dark:text-[#8D9CB0]">
             {meta.cycleLabel}
@@ -1363,7 +1400,7 @@ function PlanCard({
       <div
         className={`pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-5 text-white transition-all duration-300 ease-out [@media(hover:hover)]:lg:group-hover:opacity-100 ${
           mobileFlipped ? 'opacity-100' : 'opacity-0'
-        } ${popular ? 'pt-12' : 'pt-12 [@media(hover:hover)]:lg:pt-5'}`}
+        } ${popular || isAnnual ? 'pt-12' : 'pt-12 [@media(hover:hover)]:lg:pt-5'}`}
       >
         <div>
           <div className="flex items-start justify-between gap-3">
@@ -1386,15 +1423,25 @@ function PlanCard({
 
           <div className="mt-4 rounded-2xl border border-white/15 bg-[#061B36]/70 p-3.5 backdrop-blur-md">
             <div className="flex flex-wrap items-baseline gap-1.5">
+              {hasDiscount && (
+                <span className="text-xs font-medium text-slate-400 line-through">
+                  {formatPrice(resolved.regularPrice, resolved.currency)}
+                </span>
+              )}
               <span className="text-2xl font-extrabold leading-none text-white">
-                {formatPrice(plan.autoPayAmount, plan.currency)}
+                {formatPrice(resolved.price, resolved.currency)}
               </span>
               <span className="text-xs font-semibold text-slate-300">{meta.cycleLabel}</span>
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-2">
+              {hasDiscount && (
+                <span className="rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-300">
+                  {resolved.discountPercentage}% OFF
+                </span>
+              )}
               <span className="rounded-full border border-[#D6952F]/50 bg-[#D6952F]/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#F0C27B]">
-                AutoPay Active
+                {resolved.currency} Pricing
               </span>
               <span className="text-xs font-semibold text-emerald-400">Full Vendor Portal</span>
             </div>

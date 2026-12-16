@@ -27,12 +27,19 @@ function durationLabel(days: number | null): string {
   if (days === 30) return 'Monthly';
   if (days === 90) return '3 Months';
   if (days === 180) return '6 Months';
+  if (days === 365) return '12 Months';
   return days ? `${days} Days` : '';
 }
 
 function CheckIcon({ className = 'h-5 w-5' }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" strokeWidth={2.5} stroke="currentColor">
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      strokeWidth={2.5}
+      stroke="currentColor"
+    >
       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
     </svg>
   );
@@ -40,7 +47,13 @@ function CheckIcon({ className = 'h-5 w-5' }: { className?: string }) {
 
 function CrossIcon({ className = 'h-5 w-5' }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" strokeWidth={2.5} stroke="currentColor">
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      strokeWidth={2.5}
+      stroke="currentColor"
+    >
       <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
     </svg>
   );
@@ -67,7 +80,13 @@ function ShieldIcon({ className = 'h-4 w-4' }: { className?: string }) {
 
 function ArrowLeftIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      strokeWidth={2}
+      stroke="currentColor"
+    >
       <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
     </svg>
   );
@@ -194,13 +213,13 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
     }
   }, [session?.paymentId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Load the RVA coupons this user can apply to the session's plan.
+  // Load the RVA coupons this user can apply to the session's plan & currency.
   useEffect(() => {
     const planId = session?.planId;
     if (!planId || recurring) return;
     let cancelled = false;
     setCouponsLoading(true);
-    fetchAvailableRvaCoupons(planId)
+    fetchAvailableRvaCoupons(planId, session?.currency)
       .then((res) => {
         if (!cancelled) setAvailableCoupons(res.coupons);
       })
@@ -213,7 +232,7 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [session?.planId, recurring]);
+  }, [session?.planId, session?.currency, recurring]);
 
   const applyCoupon = async (raw?: string) => {
     const planId = session?.planId;
@@ -223,7 +242,7 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
     setCouponStatus('applying');
     setCouponError('');
     try {
-      const res = await validateRvaCoupon(code, planId);
+      const res = await validateRvaCoupon(code, planId, session?.currency);
       setCoupon({
         code: res.coupon.code,
         originalAmount: res.originalAmount,
@@ -282,7 +301,12 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
       // coupon on this page, start a new server-side RVA session so the order is
       // always priced by the backend.
       if (!recurring && desiredCode !== currentCode && session.planId) {
-        const next = await purchaseRvaPlan(session.planId, desiredCode || undefined);
+        const next = await purchaseRvaPlan(
+          session.planId,
+          desiredCode || undefined,
+          false,
+          session.currency,
+        );
         failRvaPayment(session.paymentId).catch(() => {});
         orderId = next.orderId;
         keyId = next.keyId;
@@ -379,6 +403,7 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
         session.planId ?? '',
         session.couponCode ?? undefined,
         recurring,
+        session.currency,
       );
       router.replace(`/recruitment-vendor/checkout/${next.paymentId}`);
     } catch (err) {
@@ -481,7 +506,11 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
               >
                 Browse RVA opportunities
               </Button>
-              <Button variant="outline" className="w-full" onClick={() => router.push('/dashboard')}>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => router.push('/dashboard')}
+              >
                 Go to my dashboard
               </Button>
             </div>
@@ -516,7 +545,11 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
               <Button className="w-full !py-3.5 !text-base" onClick={startOver} loading={retrying}>
                 Try again
               </Button>
-              <Button variant="outline" className="w-full" onClick={() => goBackInApp(router, '/recruitment-vendor')}>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => goBackInApp(router, '/recruitment-vendor')}
+              >
                 {hasPrevPage ? 'Back' : 'Back to plans'}
               </Button>
             </div>
@@ -567,7 +600,8 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
         }}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-content-muted transition-colors hover:text-content"
       >
-        <ArrowLeftIcon className="h-4 w-4" /> {hasPrevPage ? 'Back' : 'Back to Recruitment Vendor Access'}
+        <ArrowLeftIcon className="h-4 w-4" />{' '}
+        {hasPrevPage ? 'Back' : 'Back to Recruitment Vendor Access'}
       </Link>
 
       <div className="mt-4 overflow-hidden rounded-3xl border border-line bg-surface shadow-card dark:bg-surface-elevated">
@@ -803,8 +837,8 @@ function RvaCheckout({ paymentId }: { paymentId: string }) {
           <div className="mt-6 flex items-start gap-3 rounded-2xl border border-line bg-surface-muted px-4 py-3.5 dark:bg-surface">
             <ShieldIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand-500 dark:text-brand-400" />
             <p className="text-xs leading-relaxed text-content-muted">
-              Your payment details go directly to Razorpay&rsquo;s secure checkout — they never touch
-              our servers. Access is activated only after our server verifies the payment.
+              Your payment details go directly to Razorpay&rsquo;s secure checkout — they never
+              touch our servers. Access is activated only after our server verifies the payment.
             </p>
           </div>
         </div>

@@ -4,13 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Opportunity, PricingGroup, PricingPlan, Vault } from '@/lib/types';
 import { Badge, LockIcon, UnlockIcon } from '@/components/ui';
-import {
-  HiSparkles,
-  HiLockClosed,
-  HiLockOpen,
-  HiArrowRight,
-  HiShieldCheck,
-} from 'react-icons/hi2';
+import { HiSparkles, HiLockClosed, HiLockOpen, HiArrowRight, HiShieldCheck } from 'react-icons/hi2';
 import {
   titleCase,
   formatDate,
@@ -192,7 +186,9 @@ export function PremiumAccessPanel({
           <p className="hidden sm:block text-[10px] font-bold uppercase tracking-[0.18em] text-brand-500 dark:text-brand-300">
             Premium Access
           </p>
-          <p className="text-[11px] sm:text-[13px] font-bold leading-snug text-content">Unlock full details</p>
+          <p className="text-[11px] sm:text-[13px] font-bold leading-snug text-content">
+            Unlock full details
+          </p>
         </div>
         <span
           aria-hidden="true"
@@ -317,11 +313,7 @@ export function OpportunityCard({
         </div>
 
         <div className="mt-1.5 sm:mt-2 flex flex-nowrap sm:flex-wrap items-center gap-1 sm:gap-1.5 overflow-hidden">
-          {o.salary && (
-            <MetaChip>
-              {o.salary}
-            </MetaChip>
-          )}
+          {o.salary && <MetaChip>{o.salary}</MetaChip>}
           {o.jobId && (
             <MetaChip icon={<IdIcon className="h-3.5 w-3.5" />}>
               {OPPORTUNITY_FIELD_LABELS.jobId}: {o.jobId}
@@ -727,14 +719,14 @@ export function VaultCard({
   const actionText = v.locked
     ? 'Browse free preview · Full unlock via subscription'
     : 'Open opportunities included with your plan';
+  const { formatPrice, resolveVaultPlans } = useCurrency();
   const meta = getVaultMeta(v.name);
-  const plans = pricingGroup?.plans ?? [];
+  const plans = resolveVaultPlans(pricingGroup?.plans ?? []);
   const priceSummary = plans.length > 0 ? getLowestMonthlySummary(plans) : null;
-  const currency = plans[0]?.currency ?? 'INR';
+  const currency = plans[0]?.currency ?? 'USD';
   const pricingTags = getVaultPricingTags(v.name);
   const hasHoverPricing = Boolean(pricingGroup);
   const [mobileFlipped, setMobileFlipped] = useState(false);
-  const { formatPrice } = useCurrency();
 
   return (
     <div
@@ -811,9 +803,7 @@ export function VaultCard({
               <h3 className="font-['Poppins',system-ui,sans-serif] text-[1.08rem] font-bold leading-snug text-[#061B36] transition-colors [@media(hover:hover)]:lg:group-hover:text-[#D6952F] dark:text-white">
                 {v.name}
               </h3>
-              <p className="mt-0.5 text-xs text-content-faint">
-                {meta.region}
-              </p>
+              <p className="mt-0.5 text-xs text-content-faint">{meta.region}</p>
             </div>
           </div>
 
@@ -882,9 +872,7 @@ export function VaultCard({
           <div
             className={`pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-5 text-white transition-all duration-300 ease-out [@media(hover:hover)]:lg:group-hover:opacity-100 ${
               mobileFlipped ? 'opacity-100' : 'opacity-0'
-            } ${
-              recommended ? 'pt-12' : 'pt-12 [@media(hover:hover)]:lg:pt-5'
-            }`}
+            } ${recommended ? 'pt-12' : 'pt-12 [@media(hover:hover)]:lg:pt-5'}`}
           >
             <div>
               <div className="flex items-start justify-between gap-3">
@@ -1170,7 +1158,14 @@ export function ContactIcon({ className = 'h-4 w-4' }: { className?: string }) {
 
 export function ArrowLeftIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true">
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      strokeWidth={2}
+      stroke="currentColor"
+      aria-hidden="true"
+    >
       <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
     </svg>
   );
@@ -1178,17 +1173,39 @@ export function ArrowLeftIcon({ className = 'h-4 w-4' }: { className?: string })
 
 export function CopyIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden="true">
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      strokeWidth={1.8}
+      stroke="currentColor"
+      aria-hidden="true"
+    >
       <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"
+      />
     </svg>
   );
 }
 
 export function ExternalLinkIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      strokeWidth={1.8}
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"
+      />
       <polyline points="15 3 21 3 21 9" />
       <line x1="10" y1="14" x2="21" y2="3" />
     </svg>

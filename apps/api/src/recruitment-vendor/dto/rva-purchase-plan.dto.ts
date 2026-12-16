@@ -24,4 +24,13 @@ export class RvaPurchasePlanDto {
   @IsOptional()
   @IsBoolean()
   recurring?: boolean;
+
+  @ApiPropertyOptional({
+    example: 'USD',
+    description: 'Requested checkout currency resolved against the plan currencyPrices matrix.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  currency?: string;
 }

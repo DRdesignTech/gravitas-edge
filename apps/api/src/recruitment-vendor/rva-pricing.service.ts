@@ -13,6 +13,7 @@ import { AUTOPAY_TERM_MONTHS, RazorpayService } from '../payments/razorpay.servi
 import { durationLabel } from '../subscriptions/pricing-catalog';
 import { RvaCouponsService } from './rva-coupons.service';
 import { couponError, normalizeCouponCode, serializeCouponSummary } from '../coupons/coupon.util';
+import { resolveRvaPlanPricing } from './rva-plan-pricing.util';
 import { Prisma } from '@prisma/client';
 
 export const RVA_PAYMENT_METADATA_KIND = 'RECRUITMENT_VENDOR_ACCESS';
@@ -38,34 +39,59 @@ export class RvaPricingService {
     private readonly coupons: RvaCouponsService,
   ) {}
 
-  async purchase(userId: string, planId: string, couponCode?: string, recurring?: boolean) {
+  async purchase(
+    userId: string,
+    planId: string,
+    couponCode?: string,
+    recurring?: boolean,
+    currency?: string,
+  ) {
     if (recurring) {
       if (couponCode?.trim())
         throw new BadRequestException('Coupons apply to one-time purchases only');
       return this.purchaseRecurring(userId, planId);
     }
-    return this.purchaseOneTime(userId, planId, couponCode);
+    return this.purchaseOneTime(userId, planId, couponCode, currency);
   }
 
   /**
-   * One-time purchase (existing behavior): creates a Razorpay Order.
+   * One-time purchase (existing behavior): creates a Razorpay Order using the
+   * backend currency price matching the requested currency (with USD/base fallback).
    */
-  private async purchaseOneTime(userId: string, planId: string, couponCode?: string) {
+  private async purchaseOneTime(
+    userId: string,
+    planId: string,
+    couponCode?: string,
+    currency?: string,
+  ) {
     const plan = await this.prisma.recruitmentVendorPlan.findFirst({
       where: { id: planId, deletedAt: null, isActive: true },
+      include: {
+        currencyPrices: {
+          orderBy: { currency: 'asc' },
+        },
+      },
     });
     if (!plan) {
       throw new NotFoundException('Plan is not available for purchase');
     }
 
+    const resolvedPricing = resolveRvaPlanPricing(plan, currency);
+
     // An empty/whitespace-only coupon code simply means "no coupon".
     if (couponCode !== undefined && normalizeCouponCode(couponCode) !== '') {
-      return this.purchaseWithCoupon(userId, couponCode, plan);
+      return this.purchaseWithCoupon(userId, couponCode, {
+        id: plan.id,
+        name: plan.name,
+        price: resolvedPricing.price,
+        currency: resolvedPricing.currency,
+        durationDays: plan.durationDays,
+      });
     }
 
     const order = await this.razorpayService.createOrder({
-      amount: Number(plan.price),
-      currency: plan.currency,
+      amount: resolvedPricing.price,
+      currency: resolvedPricing.currency,
       receipt: `rva_${randomUUID().replace(/-/g, '')}`,
       notes: {
         kind: RVA_PAYMENT_METADATA_KIND,
@@ -77,8 +103,8 @@ export class RvaPricingService {
     const payment = await this.prisma.payment.create({
       data: {
         userId,
-        amount: plan.price,
-        currency: plan.currency,
+        amount: resolvedPricing.price,
+        currency: resolvedPricing.currency,
         status: 'CREATED',
         razorpayOrderId: order.id,
         metadata: {

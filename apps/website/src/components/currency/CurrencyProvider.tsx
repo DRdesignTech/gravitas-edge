@@ -2,35 +2,33 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  convertCurrencyAmount,
-  fetchFrankfurterRates,
-  formatConvertedMoney,
+  DEFAULT_FALLBACK_CURRENCY,
+  PlanPricingSource,
+  ResolvedPlanPricing,
   SUPPORTED_CURRENCIES,
+  formatCurrencyAmount,
+  resolvePlanPricing,
+  resolveVaultPlansForCurrency,
 } from '@/lib/currency-exchange';
-import { formatMoney } from '@/lib/format';
+import { PricingPlan } from '@/lib/types';
 
-export const DEFAULT_DISPLAY_CURRENCY = 'USD';
+export const DEFAULT_DISPLAY_CURRENCY = DEFAULT_FALLBACK_CURRENCY;
 export const CURRENCY_STORAGE_KEY = 'ge_display_currency';
 
 export type SupportedCurrencyItem = (typeof SUPPORTED_CURRENCIES)[number];
-type RateSnapshot = Awaited<ReturnType<typeof fetchFrankfurterRates>>;
 
 export interface CurrencyContextValue {
   currency: string;
   baseCurrency: string;
   activeCurrencyMeta: SupportedCurrencyItem;
-  rates: Record<string, number>;
-  rateDate: string;
-  ratesBase: string;
-  loading: boolean;
-  error: string | null;
   setCurrency: (code: string) => void;
-  refreshRates: () => Promise<void>;
   formatPrice: (amount: number, sourceCurrency?: string) => string;
   convertPrice: (
     amount: number,
     sourceCurrency?: string,
-  ) => ReturnType<typeof convertCurrencyAmount>;
+  ) => { amount: number; currency: string; converted: boolean };
+  resolvePlanPrice: (plan: PlanPricingSource) => ResolvedPlanPricing;
+  resolveVaultPlans: (plans: PricingPlan[]) => PricingPlan[];
 }
 
 const DEFAULT_CURRENCY_META: SupportedCurrencyItem =
@@ -46,35 +44,31 @@ const FALLBACK_CONTEXT: CurrencyContextValue = {
   currency: DEFAULT_DISPLAY_CURRENCY,
   baseCurrency: DEFAULT_DISPLAY_CURRENCY,
   activeCurrencyMeta: DEFAULT_CURRENCY_META,
-  rates: { USD: 1 },
-  rateDate: '',
-  ratesBase: DEFAULT_DISPLAY_CURRENCY,
-  loading: false,
-  error: null,
   setCurrency: () => {},
-  refreshRates: async () => {},
   formatPrice: (amount: number, sourceCurrency = DEFAULT_DISPLAY_CURRENCY) =>
-    formatMoney(amount, sourceCurrency || DEFAULT_DISPLAY_CURRENCY),
+    formatCurrencyAmount(amount, sourceCurrency),
   convertPrice: (amount: number, sourceCurrency = DEFAULT_DISPLAY_CURRENCY) => ({
     amount,
-    currency: sourceCurrency || DEFAULT_DISPLAY_CURRENCY,
+    currency: (sourceCurrency || DEFAULT_DISPLAY_CURRENCY).toUpperCase(),
     converted: false,
   }),
+  resolvePlanPrice: (plan: PlanPricingSource) => resolvePlanPricing(plan, DEFAULT_DISPLAY_CURRENCY),
+  resolveVaultPlans: (plans: PricingPlan[]) =>
+    resolveVaultPlansForCurrency(plans, DEFAULT_DISPLAY_CURRENCY),
 };
 
 const CurrencyContext = createContext<CurrencyContextValue>(FALLBACK_CONTEXT);
 
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [currency, setCurrencyState] = useState<string>(DEFAULT_DISPLAY_CURRENCY);
-  const [snapshot, setSnapshot] = useState<RateSnapshot | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
       if (isSupportedCurrency(saved)) {
         setCurrencyState(saved.trim().toUpperCase());
+      } else if (saved) {
+        window.localStorage.setItem(CURRENCY_STORAGE_KEY, DEFAULT_DISPLAY_CURRENCY);
       }
     } catch {
       // Ignore storage access errors in restricted browser contexts.
@@ -89,42 +83,16 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const loadRates = useCallback(async (forceRefresh = false) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const next = await fetchFrankfurterRates(DEFAULT_DISPLAY_CURRENCY, forceRefresh);
-      setSnapshot(next);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to fetch live exchange rates';
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadRates(false);
-  }, [loadRates]);
-
   const setCurrency = useCallback((code: string) => {
     const normalized = code.trim().toUpperCase();
-    if (!isSupportedCurrency(normalized)) return;
-    setCurrencyState(normalized);
+    const next = isSupportedCurrency(normalized) ? normalized : DEFAULT_DISPLAY_CURRENCY;
+    setCurrencyState(next);
     try {
-      window.localStorage.setItem(CURRENCY_STORAGE_KEY, normalized);
+      window.localStorage.setItem(CURRENCY_STORAGE_KEY, next);
     } catch {
       // Ignore storage errors.
     }
   }, []);
-
-  const refreshRates = useCallback(async () => {
-    await loadRates(true);
-  }, [loadRates]);
-
-  const rates = useMemo(() => snapshot?.rates ?? { USD: 1 }, [snapshot]);
-  const ratesBase = snapshot?.base ?? DEFAULT_DISPLAY_CURRENCY;
-  const rateDate = snapshot?.date ?? '';
 
   const activeCurrencyMeta = useMemo(
     () => SUPPORTED_CURRENCIES.find((c) => c.code === currency) ?? DEFAULT_CURRENCY_META,
@@ -132,19 +100,27 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   );
 
   const convertPrice = useCallback(
-    (amount: number, sourceCurrency = DEFAULT_DISPLAY_CURRENCY) => {
-      const normalizedSource = (sourceCurrency || DEFAULT_DISPLAY_CURRENCY).trim().toUpperCase();
-      return convertCurrencyAmount(amount, normalizedSource, currency, rates, ratesBase);
-    },
-    [currency, rates, ratesBase],
+    (amount: number, sourceCurrency = DEFAULT_DISPLAY_CURRENCY) => ({
+      amount,
+      currency: (sourceCurrency || DEFAULT_DISPLAY_CURRENCY).trim().toUpperCase(),
+      converted: false,
+    }),
+    [],
   );
 
-  const formatPrice = useCallback(
-    (amount: number, sourceCurrency = DEFAULT_DISPLAY_CURRENCY) => {
-      const normalizedSource = (sourceCurrency || DEFAULT_DISPLAY_CURRENCY).trim().toUpperCase();
-      return formatConvertedMoney(amount, normalizedSource, currency, rates, ratesBase);
-    },
-    [currency, rates, ratesBase],
+  const formatPrice = useCallback((amount: number, sourceCurrency = DEFAULT_DISPLAY_CURRENCY) => {
+    const normalizedSource = (sourceCurrency || DEFAULT_DISPLAY_CURRENCY).trim().toUpperCase();
+    return formatCurrencyAmount(amount, normalizedSource);
+  }, []);
+
+  const resolvePlanPrice = useCallback(
+    (plan: PlanPricingSource) => resolvePlanPricing(plan, currency),
+    [currency],
+  );
+
+  const resolveVaultPlans = useCallback(
+    (plans: PricingPlan[]) => resolveVaultPlansForCurrency(plans, currency),
+    [currency],
   );
 
   const value = useMemo<CurrencyContextValue>(
@@ -152,28 +128,20 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       currency,
       baseCurrency: DEFAULT_DISPLAY_CURRENCY,
       activeCurrencyMeta,
-      rates,
-      rateDate,
-      ratesBase,
-      loading,
-      error,
       setCurrency,
-      refreshRates,
       formatPrice,
       convertPrice,
+      resolvePlanPrice,
+      resolveVaultPlans,
     }),
     [
       currency,
       activeCurrencyMeta,
-      rates,
-      rateDate,
-      ratesBase,
-      loading,
-      error,
       setCurrency,
-      refreshRates,
       formatPrice,
       convertPrice,
+      resolvePlanPrice,
+      resolveVaultPlans,
     ],
   );
 

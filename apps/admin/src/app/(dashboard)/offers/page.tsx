@@ -11,6 +11,7 @@ import {
 } from '@/lib/services';
 import {
   AdminBundleOffer,
+  OfferCurrencyPrice,
   OfferPricingMode,
   OfferType,
   SubscriptionPlan,
@@ -46,13 +47,79 @@ const DURATION_OPTIONS = [
   { value: '30', label: 'Monthly (30 days)' },
   { value: '90', label: '3 Months (90 days)' },
   { value: '180', label: '6 Months (180 days)' },
+  { value: '365', label: '12 Months (365 days)' },
 ];
 
+const CURRENCY_OPTIONS = [
+  { value: 'INR', country: 'India', label: 'India (INR)' },
+  { value: 'USD', country: 'USA', label: 'USA (USD)' },
+  { value: 'GBP', country: 'United Kingdom', label: 'United Kingdom (GBP)' },
+  { value: 'AED', country: 'United Arab Emirates', label: 'United Arab Emirates (AED)' },
+  { value: 'CAD', country: 'Canada', label: 'Canada (CAD)' },
+  { value: 'EUR', country: 'Eurozone countries', label: 'Eurozone countries (EUR)' },
+  { value: 'SGD', country: 'Singapore', label: 'Singapore (SGD)' },
+  { value: 'AUD', country: 'Australia', label: 'Australia (AUD)' },
+  { value: 'SAR', country: 'Saudi Arabia', label: 'Saudi Arabia (SAR)' },
+] as const;
+
+const CURRENCY_META_MAP = new Map<string, (typeof CURRENCY_OPTIONS)[number]>(
+  CURRENCY_OPTIONS.map((c) => [c.value, c]),
+);
+
+function getCurrencyCountry(code: string): string {
+  return CURRENCY_META_MAP.get(code.toUpperCase())?.country ?? code.toUpperCase();
+}
+
+function formatOfferMoney(amount: number | string, currency: string): string {
+  const num = Number(amount);
+  if (!Number.isFinite(num)) return formatMoney(0, currency);
+  const hasFraction = Math.abs(num - Math.round(num)) > 0.0001;
+  if (!hasFraction) return formatMoney(num, currency);
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(num);
+  } catch {
+    return `${currency} ${num.toFixed(2)}`;
+  }
+}
+
+function resolveOfferCurrencyRows(offer: AdminBundleOffer): OfferCurrencyPrice[] {
+  if (offer.currencyPrices && offer.currencyPrices.length > 0) {
+    return offer.currencyPrices.map((cp) => ({
+      id: cp.id,
+      currency: cp.currency.toUpperCase(),
+      bundlePrice: cp.bundlePrice != null ? Number(cp.bundlePrice) : null,
+      discountValue: cp.discountValue != null ? Number(cp.discountValue) : null,
+    }));
+  }
+  return [
+    {
+      currency: (offer.currency || 'INR').toUpperCase(),
+      bundlePrice: offer.bundlePrice != null ? Number(offer.bundlePrice) : null,
+      discountValue: offer.discountValue != null ? Number(offer.discountValue) : null,
+    },
+  ];
+}
+
 const PRICING_MODE_OPTIONS = [
-  { value: 'FIXED_PRICE', label: 'Fixed Bundle Price (e.g. ₹4,599)' },
+  { value: 'FIXED_PRICE', label: 'Fixed Bundle Price (e.g. ₹4,599 / $59)' },
   { value: 'PERCENTAGE_DISCOUNT', label: 'Percentage Off Combined Sum (e.g. 15%)' },
-  { value: 'FIXED_DISCOUNT', label: 'Flat Amount Off Combined Sum (e.g. ₹400)' },
+  { value: 'FIXED_DISCOUNT', label: 'Flat Amount Off Combined Sum (e.g. ₹400 / $5)' },
 ];
+
+interface OfferCurrencyDraft {
+  currency: string;
+  value: string;
+}
+
+const emptyDraft: OfferCurrencyDraft = {
+  currency: 'INR',
+  value: '',
+};
 
 interface FormState {
   title: string;
@@ -61,9 +128,7 @@ interface FormState {
   badgeText: string;
   type: OfferType;
   pricingMode: OfferPricingMode;
-  bundlePrice: string;
-  discountValue: string;
-  currency: string;
+  currencyPrices: OfferCurrencyPrice[];
   durationDays: string;
   minVaults: string;
   maxVaults: string;
@@ -84,9 +149,7 @@ const emptyForm: FormState = {
   badgeText: 'Best Value',
   type: 'FIXED_BUNDLE',
   pricingMode: 'FIXED_PRICE',
-  bundlePrice: '',
-  discountValue: '',
-  currency: 'INR',
+  currencyPrices: [],
   durationDays: '30',
   minVaults: '2',
   maxVaults: '2',
@@ -122,6 +185,7 @@ export default function AdminOffersPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AdminBundleOffer | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
+  const [draft, setDraft] = useState<OfferCurrencyDraft>(emptyDraft);
   const [viewTarget, setViewTarget] = useState<AdminBundleOffer | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminBundleOffer | null>(null);
 
@@ -152,64 +216,146 @@ export default function AdminOffersPage() {
     loadData();
   }, [loadData]);
 
-  // Helper: look up a vault's individual plan price for a chosen durationDays
-  const getVaultPriceForDuration = (vaultId: string, durationDays: number) => {
+  // Helper: look up a vault's individual plan price for a chosen durationDays & currency
+  const getVaultPriceForDuration = (
+    vaultId: string,
+    durationDays: number,
+    currencyCode = 'INR',
+  ) => {
+    const target = currencyCode.trim().toUpperCase();
+    const resolvePlanPrice = (p: SubscriptionPlan) => {
+      const cp = p.currencyPrices?.find((row) => row.currency.toUpperCase() === target);
+      if (cp) return Number(cp.price);
+      if (p.currency.toUpperCase() === target) return Number(p.price);
+      const usdCp = p.currencyPrices?.find((row) => row.currency.toUpperCase() === 'USD');
+      if (usdCp) return Number(usdCp.price);
+      return Number(p.price);
+    };
+
     const match = plans.find(
       (p) =>
         p.isActive &&
         p.durationDays === durationDays &&
         (p.vaults?.some((v) => v.id === vaultId) ?? false),
     );
-    if (match) return Number(match.price);
-    const anyPlan = plans.find((p) => p.isActive && (p.vaults?.some((v) => v.id === vaultId) ?? false));
-    return anyPlan ? Number(anyPlan.price) : 0;
+    if (match) return resolvePlanPrice(match);
+    const anyPlan = plans.find(
+      (p) => p.isActive && (p.vaults?.some((v) => v.id === vaultId) ?? false),
+    );
+    return anyPlan ? resolvePlanPrice(anyPlan) : 0;
   };
 
-  const computeOfferSummary = (offer: {
-    type: OfferType;
-    pricingMode: OfferPricingMode;
-    bundlePrice: number | null;
-    discountValue: number | null;
-    durationDays: number;
-    minVaults: number;
-    vaultIds: string[];
-  }) => {
+  const computeOfferSummary = (
+    offer: {
+      type: OfferType;
+      pricingMode: OfferPricingMode;
+      bundlePrice: number | null;
+      discountValue: number | null;
+      currency?: string;
+      currencyPrices?: OfferCurrencyPrice[];
+      durationDays: number;
+      minVaults: number;
+      vaultIds: string[];
+    },
+    requestedCurrency?: string,
+  ) => {
+    const targetCurrency = (requestedCurrency || offer.currency || 'INR').trim().toUpperCase();
+    const matchedEntry = offer.currencyPrices?.find(
+      (row) => row.currency.toUpperCase() === targetCurrency,
+    );
+    const effectiveCurrency = matchedEntry ? matchedEntry.currency.toUpperCase() : targetCurrency;
+    const effectiveBundlePrice =
+      matchedEntry !== undefined ? matchedEntry.bundlePrice : offer.bundlePrice;
+    const effectiveDiscountValue =
+      matchedEntry !== undefined ? matchedEntry.discountValue : offer.discountValue;
+
     const sampleIds =
       offer.type === 'PICK_N_BUNDLE'
         ? offer.vaultIds.slice(0, Math.max(2, offer.minVaults || 2))
         : offer.vaultIds;
     const individualSum = sampleIds.reduce(
-      (sum, id) => sum + getVaultPriceForDuration(id, offer.durationDays),
+      (sum, id) => sum + getVaultPriceForDuration(id, offer.durationDays, effectiveCurrency),
       0,
     );
 
     let finalPrice = individualSum;
-    if (offer.pricingMode === 'FIXED_PRICE' && offer.bundlePrice != null) {
-      finalPrice = offer.bundlePrice;
-    } else if (offer.pricingMode === 'PERCENTAGE_DISCOUNT' && offer.discountValue != null) {
-      finalPrice = Math.max(0, Math.round(individualSum * (1 - offer.discountValue / 100)));
-    } else if (offer.pricingMode === 'FIXED_DISCOUNT' && offer.discountValue != null) {
-      finalPrice = Math.max(0, individualSum - offer.discountValue);
+    if (offer.pricingMode === 'FIXED_PRICE' && effectiveBundlePrice != null) {
+      finalPrice = effectiveBundlePrice;
+    } else if (offer.pricingMode === 'PERCENTAGE_DISCOUNT' && effectiveDiscountValue != null) {
+      const raw = individualSum * (1 - effectiveDiscountValue / 100);
+      finalPrice = Number.isInteger(individualSum)
+        ? Math.max(0, Math.round(raw))
+        : Math.max(0, Math.round(raw * 100) / 100);
+    } else if (offer.pricingMode === 'FIXED_DISCOUNT' && effectiveDiscountValue != null) {
+      finalPrice = Math.max(0, Math.round((individualSum - effectiveDiscountValue) * 100) / 100);
     }
 
-    const savings = Math.max(0, individualSum - finalPrice);
+    const savings = Math.max(0, Math.round((individualSum - finalPrice) * 100) / 100);
     const savingsPct = individualSum > 0 ? Math.round((savings / individualSum) * 100) : 0;
 
-    return { individualSum, finalPrice, savings, savingsPct };
+    return { currency: effectiveCurrency, individualSum, finalPrice, savings, savingsPct };
   };
 
-  const modalPreview = useMemo(() => {
-    return computeOfferSummary({
-      type: form.type,
-      pricingMode: form.pricingMode,
-      bundlePrice: form.bundlePrice ? Number(form.bundlePrice) : null,
-      discountValue: form.discountValue ? Number(form.discountValue) : null,
-      durationDays: Number(form.durationDays) || 30,
-      minVaults: Number(form.minVaults) || 2,
-      vaultIds: form.vaultIds,
-    });
+  const activePreviewEntry = useMemo(() => {
+    const draftCode = draft.currency.trim().toUpperCase();
+    const hasDraftValue = draft.value.trim() !== '' && Number(draft.value) > 0;
+    if (hasDraftValue) {
+      const val = Number(draft.value);
+      return {
+        currency: draftCode,
+        bundlePrice: form.pricingMode === 'FIXED_PRICE' ? val : null,
+        discountValue: form.pricingMode !== 'FIXED_PRICE' ? val : null,
+      };
+    }
+    const existingForDraft = form.currencyPrices.find(
+      (item) => item.currency.toUpperCase() === draftCode,
+    );
+    if (existingForDraft) return existingForDraft;
+    const primary =
+      form.currencyPrices.find((item) => item.currency.toUpperCase() === 'INR') ??
+      form.currencyPrices[0];
+    if (primary) return primary;
+    return {
+      currency: draftCode || 'INR',
+      bundlePrice: null,
+      discountValue: null,
+    };
+  }, [draft, form.pricingMode, form.currencyPrices]);
+
+  const draftPreview = useMemo(() => {
+    const draftVal = draft.value.trim() !== '' ? Number(draft.value) : null;
+    return computeOfferSummary(
+      {
+        type: form.type,
+        pricingMode: form.pricingMode,
+        bundlePrice: form.pricingMode === 'FIXED_PRICE' ? draftVal : null,
+        discountValue: form.pricingMode !== 'FIXED_PRICE' ? draftVal : null,
+        currency: draft.currency,
+        durationDays: Number(form.durationDays) || 30,
+        minVaults: Number(form.minVaults) || 2,
+        vaultIds: form.vaultIds,
+      },
+      draft.currency,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, plans]);
+  }, [draft, form.type, form.pricingMode, form.durationDays, form.minVaults, form.vaultIds, plans]);
+
+  const modalPreview = useMemo(() => {
+    return computeOfferSummary(
+      {
+        type: form.type,
+        pricingMode: form.pricingMode,
+        bundlePrice: activePreviewEntry.bundlePrice,
+        discountValue: activePreviewEntry.discountValue,
+        currency: activePreviewEntry.currency,
+        durationDays: Number(form.durationDays) || 30,
+        minVaults: Number(form.minVaults) || 2,
+        vaultIds: form.vaultIds,
+      },
+      activePreviewEntry.currency,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, activePreviewEntry, plans]);
 
   const filteredOffers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -240,17 +386,30 @@ export default function AdminOffersPage() {
   }, [offers, plans]);
 
   const openCreateModal = () => {
-    const activeIds = vaults.filter((v) => v.status === 'ACTIVE').slice(0, 2).map((v) => v.id);
+    const activeIds = vaults
+      .filter((v) => v.status === 'ACTIVE')
+      .slice(0, 2)
+      .map((v) => v.id);
     setEditing(null);
     setForm({
       ...emptyForm,
-      currency: plans[0]?.currency || 'INR',
       vaultIds: activeIds,
+    });
+    setDraft({
+      currency: plans[0]?.currency || 'INR',
+      value: '',
     });
     setFormOpen(true);
   };
 
   const openEditModal = (offer: AdminBundleOffer) => {
+    const existingRows = resolveOfferCurrencyRows(offer);
+    const usedCurrencies = new Set(existingRows.map((row) => row.currency.toUpperCase()));
+    const nextCurrency =
+      CURRENCY_OPTIONS.find((opt) => !usedCurrencies.has(opt.value))?.value ??
+      existingRows[0]?.currency ??
+      'INR';
+
     setEditing(offer);
     setForm({
       title: offer.title,
@@ -259,9 +418,7 @@ export default function AdminOffersPage() {
       badgeText: offer.badgeText,
       type: offer.type,
       pricingMode: offer.pricingMode,
-      bundlePrice: offer.bundlePrice != null ? String(offer.bundlePrice) : '',
-      discountValue: offer.discountValue != null ? String(offer.discountValue) : '',
-      currency: offer.currency,
+      currencyPrices: existingRows,
       durationDays: String(offer.durationDays),
       minVaults: String(offer.minVaults || 2),
       maxVaults: offer.maxVaults != null ? String(offer.maxVaults) : '',
@@ -274,7 +431,74 @@ export default function AdminOffersPage() {
       isFeatured: offer.isFeatured,
       isActive: offer.isActive,
     });
+    setDraft({
+      currency: nextCurrency,
+      value: '',
+    });
     setFormOpen(true);
+  };
+
+  const addCurrencyPriceRow = () => {
+    const currencyCode = draft.currency.trim().toUpperCase();
+    const numericVal = Number(draft.value);
+
+    if (!currencyCode) {
+      showToast('Select a currency first', 'error');
+      return;
+    }
+    if (form.pricingMode === 'FIXED_PRICE') {
+      if (draft.value.trim() === '' || !Number.isFinite(numericVal) || numericVal < 1) {
+        showToast('Enter a valid bundle price (1 or more)', 'error');
+        return;
+      }
+    } else {
+      if (draft.value.trim() === '' || !Number.isFinite(numericVal) || numericVal <= 0) {
+        showToast('Enter a valid discount value above 0', 'error');
+        return;
+      }
+      if (form.pricingMode === 'PERCENTAGE_DISCOUNT' && numericVal > 95) {
+        showToast('Percentage discount cannot exceed 95%', 'error');
+        return;
+      }
+    }
+
+    const nextEntry: OfferCurrencyPrice = {
+      currency: currencyCode,
+      bundlePrice: form.pricingMode === 'FIXED_PRICE' ? numericVal : null,
+      discountValue: form.pricingMode !== 'FIXED_PRICE' ? numericVal : null,
+    };
+
+    const existingIdx = form.currencyPrices.findIndex(
+      (item) => item.currency.toUpperCase() === currencyCode,
+    );
+    const updatedList =
+      existingIdx >= 0
+        ? form.currencyPrices.map((item, idx) => (idx === existingIdx ? nextEntry : item))
+        : [...form.currencyPrices, nextEntry];
+
+    const usedCurrencies = new Set(updatedList.map((item) => item.currency.toUpperCase()));
+    const nextCurrency =
+      CURRENCY_OPTIONS.find((opt) => !usedCurrencies.has(opt.value))?.value ?? currencyCode;
+
+    setForm((prev) => ({ ...prev, currencyPrices: updatedList }));
+    setDraft({ currency: nextCurrency, value: '' });
+  };
+
+  const editCurrencyPriceRow = (entry: OfferCurrencyPrice) => {
+    const rawVal = form.pricingMode === 'FIXED_PRICE' ? entry.bundlePrice : entry.discountValue;
+    setDraft({
+      currency: entry.currency,
+      value: rawVal != null ? String(rawVal) : '',
+    });
+  };
+
+  const removeCurrencyPriceRow = (currencyCode: string) => {
+    setForm((prev) => ({
+      ...prev,
+      currencyPrices: prev.currencyPrices.filter(
+        (item) => item.currency.toUpperCase() !== currencyCode.toUpperCase(),
+      ),
+    }));
   };
 
   const toggleVaultSelection = (vaultId: string) => {
@@ -303,15 +527,8 @@ export default function AdminOffersPage() {
       showToast('Select at least 1 vault for this offer', 'error');
       return;
     }
-    if (form.pricingMode === 'FIXED_PRICE' && (!form.bundlePrice || Number(form.bundlePrice) <= 0)) {
-      showToast('Enter a valid bundle price', 'error');
-      return;
-    }
-    if (
-      form.pricingMode !== 'FIXED_PRICE' &&
-      (!form.discountValue || Number(form.discountValue) <= 0)
-    ) {
-      showToast('Enter a valid discount value', 'error');
+    if (form.currencyPrices.length === 0) {
+      showToast('Add at least one currency price using the + button', 'error');
       return;
     }
 
@@ -332,6 +549,10 @@ export default function AdminOffersPage() {
       }
     }
 
+    const primaryEntry =
+      form.currencyPrices.find((item) => item.currency.toUpperCase() === 'INR') ??
+      form.currencyPrices[0];
+
     const payload: Record<string, unknown> = {
       title: form.title.trim(),
       code: form.code.trim() ? form.code.trim().toUpperCase() : null,
@@ -339,15 +560,22 @@ export default function AdminOffersPage() {
       badgeText: form.badgeText.trim() || null,
       type: form.type,
       pricingMode: form.pricingMode,
-      bundlePrice: form.pricingMode === 'FIXED_PRICE' ? Number(form.bundlePrice) : null,
-      discountValue: form.pricingMode !== 'FIXED_PRICE' ? Number(form.discountValue) : null,
-      currency: form.currency,
+      bundlePrice: form.pricingMode === 'FIXED_PRICE' ? primaryEntry.bundlePrice : null,
+      discountValue: form.pricingMode !== 'FIXED_PRICE' ? primaryEntry.discountValue : null,
+      currency: primaryEntry.currency,
+      currencyPrices: form.currencyPrices.map((item) => ({
+        currency: item.currency,
+        bundlePrice: form.pricingMode === 'FIXED_PRICE' ? item.bundlePrice : null,
+        discountValue: form.pricingMode !== 'FIXED_PRICE' ? item.discountValue : null,
+      })),
       durationDays: Number(form.durationDays) || 30,
       minVaults: Math.max(1, Number(form.minVaults) || 2),
       maxVaults: form.maxVaults ? Math.max(1, Number(form.maxVaults)) : null,
       vaultIds: form.vaultIds,
       validFrom: form.validFrom ? new Date(`${form.validFrom}T00:00:00.000Z`).toISOString() : null,
-      validUntil: form.validUntil ? new Date(`${form.validUntil}T23:59:59.999Z`).toISOString() : null,
+      validUntil: form.validUntil
+        ? new Date(`${form.validUntil}T23:59:59.999Z`).toISOString()
+        : null,
       usageLimit: form.usageLimit ? Number(form.usageLimit) : null,
       perUserUsageLimit: Math.max(1, Number(form.perUserUsageLimit) || 1),
       allowCouponStacking: form.allowCouponStacking,
@@ -390,6 +618,7 @@ export default function AdminOffersPage() {
   const handleDuplicate = async (offer: AdminBundleOffer) => {
     setBusyId(offer.id);
     try {
+      const rows = resolveOfferCurrencyRows(offer);
       const copyPayload: Record<string, unknown> = {
         title: `${offer.title} (Copy)`,
         code: offer.code ? `${offer.code}-COPY-${Math.floor(100 + Math.random() * 900)}` : null,
@@ -400,6 +629,11 @@ export default function AdminOffersPage() {
         bundlePrice: offer.pricingMode === 'FIXED_PRICE' ? offer.bundlePrice : null,
         discountValue: offer.pricingMode !== 'FIXED_PRICE' ? offer.discountValue : null,
         currency: offer.currency,
+        currencyPrices: rows.map((r) => ({
+          currency: r.currency,
+          bundlePrice: offer.pricingMode === 'FIXED_PRICE' ? r.bundlePrice : null,
+          discountValue: offer.pricingMode !== 'FIXED_PRICE' ? r.discountValue : null,
+        })),
         durationDays: offer.durationDays,
         minVaults: offer.minVaults,
         maxVaults: offer.maxVaults,
@@ -506,26 +740,35 @@ export default function AdminOffersPage() {
       label: 'Bundle Pricing',
       render: (row) => {
         const calc = computeOfferSummary(row);
+        const rows = resolveOfferCurrencyRows(row);
         return (
-          <div className="text-xs">
+          <div className="text-xs space-y-1">
             <div className="flex items-baseline gap-1.5">
               {calc.individualSum > calc.finalPrice && (
                 <span className="text-content-faint line-through">
-                  {formatMoney(calc.individualSum, row.currency)}
+                  {formatOfferMoney(calc.individualSum, calc.currency)}
                 </span>
               )}
               <span className="text-sm font-bold text-content">
                 {row.pricingMode === 'FIXED_PRICE'
-                  ? formatMoney(calc.finalPrice, row.currency)
+                  ? formatOfferMoney(calc.finalPrice, calc.currency)
                   : row.pricingMode === 'PERCENTAGE_DISCOUNT'
-                    ? `${row.discountValue}% Off Sum`
-                    : `${formatMoney(row.discountValue ?? 0, row.currency)} Off`}
+                    ? `${row.discountValue}% Off Sum (${formatOfferMoney(calc.finalPrice, calc.currency)})`
+                    : `${formatOfferMoney(row.discountValue ?? 0, calc.currency)} Off`}
               </span>
             </div>
             {calc.savings > 0 && (
-              <span className="mt-0.5 inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-400">
-                Save {formatMoney(calc.savings, row.currency)} ({calc.savingsPct}%)
+              <span className="inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-400">
+                Save {formatOfferMoney(calc.savings, calc.currency)} ({calc.savingsPct}%)
               </span>
+            )}
+            {rows.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1">
+                <Badge variant="neutral">{rows.length} currencies</Badge>
+                <span className="text-[11px] text-content-muted">
+                  {rows.map((r) => r.currency).join(', ')}
+                </span>
+              </div>
             )}
           </div>
         );
@@ -551,13 +794,28 @@ export default function AdminOffersPage() {
           <Button size="sm" variant="outline" onClick={() => openEditModal(row)}>
             Edit
           </Button>
-          <Button size="sm" variant="ghost" disabled={busyId === row.id} onClick={() => handleToggleActive(row)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busyId === row.id}
+            onClick={() => handleToggleActive(row)}
+          >
             {row.isActive ? 'Pause' : 'Activate'}
           </Button>
-          <Button size="sm" variant="ghost" disabled={busyId === row.id} onClick={() => handleDuplicate(row)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busyId === row.id}
+            onClick={() => handleDuplicate(row)}
+          >
             Duplicate
           </Button>
-          <Button size="sm" variant="ghost" disabled={busyId === row.id} onClick={() => setDeleteTarget(row)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busyId === row.id}
+            onClick={() => setDeleteTarget(row)}
+          >
             Delete
           </Button>
         </div>
@@ -570,11 +828,7 @@ export default function AdminOffersPage() {
       <PageHeader
         title="Bundles & Offers"
         subtitle="Configure multi-vault bundle pricing, Pick-Any-N combos, and promotional offers — synced against live Vaults & Plans."
-        actions={
-          <Button onClick={openCreateModal}>
-            + Create Bundle / Offer
-          </Button>
-        }
+        actions={<Button onClick={openCreateModal}>+ Create Bundle / Offer</Button>}
       />
 
       {/* Filters & Offers Table */}
@@ -624,7 +878,9 @@ export default function AdminOffersPage() {
           <ErrorState message={error} onRetry={loadData} />
         ) : filteredOffers.length === 0 ? (
           <EmptyState
-            title={offers.length === 0 ? 'No bundle offers created yet' : 'No offers match your filter'}
+            title={
+              offers.length === 0 ? 'No bundle offers created yet' : 'No offers match your filter'
+            }
             description={
               offers.length === 0
                 ? 'Create your first fixed bundle, Pick-Any-N combo, or promotional discount to show it live on the website.'
@@ -642,11 +898,11 @@ export default function AdminOffersPage() {
         isOpen={formOpen}
         onClose={() => setFormOpen(false)}
         title={editing ? 'Edit Bundle / Offer' : 'Create Bundle / Offer'}
-        maxWidth="max-w-4xl"
+        maxWidth="max-w-5xl"
       >
         <form onSubmit={handleSaveOffer} className="space-y-5">
-          <div className="grid gap-5 lg:grid-cols-12">
-            {/* Left 7 cols: Form Controls */}
+          <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+            {/* Left 7 cols: Core Offer Details */}
             <div className="space-y-4 lg:col-span-7">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Input
@@ -702,8 +958,8 @@ export default function AdminOffersPage() {
                 placeholder="Unlock both included vaults simultaneously at one discounted price."
               />
 
-              {/* Pricing Configuration */}
-              <div className="grid gap-3 sm:grid-cols-3">
+              {/* Duration & Pricing Mode */}
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Select
                   label="Duration"
                   value={form.durationDays}
@@ -713,226 +969,20 @@ export default function AdminOffersPage() {
                 <Select
                   label="Pricing Mode"
                   value={form.pricingMode}
-                  onChange={(e) =>
-                    setForm({ ...form, pricingMode: e.target.value as OfferPricingMode })
-                  }
+                  onChange={(e) => {
+                    const nextMode = e.target.value as OfferPricingMode;
+                    setForm((prev) => ({
+                      ...prev,
+                      pricingMode: nextMode,
+                      currencyPrices:
+                        (prev.pricingMode === 'FIXED_PRICE') !== (nextMode === 'FIXED_PRICE')
+                          ? []
+                          : prev.currencyPrices,
+                    }));
+                    setDraft((d) => ({ ...d, value: '' }));
+                  }}
                   options={PRICING_MODE_OPTIONS}
                 />
-                {form.pricingMode === 'FIXED_PRICE' ? (
-                  <Input
-                    label={`Bundle Price (${form.currency})`}
-                    type="number"
-                    min={1}
-                    required
-                    value={form.bundlePrice}
-                    onChange={(e) => setForm({ ...form, bundlePrice: e.target.value })}
-                    placeholder="e.g. 4599"
-                  />
-                ) : (
-                  <Input
-                    label={
-                      form.pricingMode === 'PERCENTAGE_DISCOUNT'
-                        ? 'Discount (%)'
-                        : `Flat Discount (${form.currency})`
-                    }
-                    type="number"
-                    min={1}
-                    max={form.pricingMode === 'PERCENTAGE_DISCOUNT' ? 95 : undefined}
-                    required
-                    value={form.discountValue}
-                    onChange={(e) => setForm({ ...form, discountValue: e.target.value })}
-                    placeholder={form.pricingMode === 'PERCENTAGE_DISCOUNT' ? '15' : '400'}
-                  />
-                )}
-              </div>
-
-              {/* Pick Any N Rules + Usage Caps */}
-              {form.type === 'PICK_N_BUNDLE' && (
-                <div className="rounded-xl border border-brand-400/35 bg-brand-50/40 p-3 space-y-2.5 dark:border-brand-400/25 dark:bg-brand-950/25">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-content">
-                      Pick Any N Rule Configuration
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { label: 'Pick Any 2', min: '2', max: '2' },
-                        { label: 'Pick Any 3', min: '3', max: '3' },
-                        { label: 'Pick 2–3', min: '2', max: '3' },
-                        { label: 'Pick 2+', min: '2', max: '' },
-                      ].map((preset) => (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          onClick={() =>
-                            setForm((prev) => ({
-                              ...prev,
-                              minVaults: preset.min,
-                              maxVaults: preset.max,
-                            }))
-                          }
-                          className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
-                            form.minVaults === preset.min && form.maxVaults === preset.max
-                              ? 'border-brand-500 bg-brand-500 text-white'
-                              : 'border-line bg-surface text-content-muted hover:border-brand-400'
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Input
-                      label="Minimum Vaults Customer Must Pick"
-                      type="number"
-                      min={2}
-                      value={form.minVaults}
-                      onChange={(e) => setForm({ ...form, minVaults: e.target.value })}
-                    />
-                    <Input
-                      label="Maximum Vaults (Empty = No Cap)"
-                      type="number"
-                      min={2}
-                      value={form.maxVaults}
-                      onChange={(e) => setForm({ ...form, maxVaults: e.target.value })}
-                      placeholder="e.g. 2 or leave blank for 2+"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input
-                  label="Global Cap (Optional)"
-                  type="number"
-                  min={1}
-                  value={form.usageLimit}
-                  onChange={(e) => setForm({ ...form, usageLimit: e.target.value })}
-                  placeholder="Unlimited"
-                />
-                <Input
-                  label="Per-User Limit"
-                  type="number"
-                  min={1}
-                  value={form.perUserUsageLimit}
-                  onChange={(e) => setForm({ ...form, perUserUsageLimit: e.target.value })}
-                />
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input
-                  label="Valid From (Optional)"
-                  type="date"
-                  value={form.validFrom}
-                  onChange={(e) => setForm({ ...form, validFrom: e.target.value })}
-                />
-                <Input
-                  label="Valid Until (Optional)"
-                  type="date"
-                  value={form.validUntil}
-                  onChange={(e) => setForm({ ...form, validUntil: e.target.value })}
-                />
-              </div>
-
-              {/* Vaults Selection */}
-              <div>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-content">
-                    {form.type === 'PICK_N_BUNDLE'
-                      ? 'Eligible Vaults Pool (Users pick from these)'
-                      : 'Included Vaults (Unlocked together on purchase)'}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm((prev) => ({
-                          ...prev,
-                          vaultIds: vaults.filter((v) => v.status === 'ACTIVE').map((v) => v.id),
-                        }))
-                      }
-                      className="text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-300 cursor-pointer"
-                    >
-                      Select All
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setForm((prev) => ({ ...prev, vaultIds: [] }))}
-                      className="text-[11px] font-semibold text-content-muted hover:underline cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                    <span className="text-xs font-semibold text-content-muted">
-                      ({form.vaultIds.length} selected)
-                    </span>
-                  </div>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2 max-h-52 overflow-y-auto rounded-xl border border-line p-2.5">
-                  {vaults
-                    .filter((v) => v.status === 'ACTIVE')
-                    .map((v) => {
-                      const checked = form.vaultIds.includes(v.id);
-                      const unitPrice = getVaultPriceForDuration(
-                        v.id,
-                        Number(form.durationDays) || 30,
-                      );
-                      return (
-                        <label
-                          key={v.id}
-                          className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition ${
-                            checked
-                              ? 'border-brand-500 bg-brand-50/70 font-semibold text-content dark:bg-brand-950/50'
-                              : 'border-line bg-surface hover:bg-surface-muted'
-                          }`}
-                        >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleVaultSelection(v.id)}
-                              className="h-4 w-4 rounded accent-brand-500"
-                            />
-                            <span className="truncate">{v.name}</span>
-                          </span>
-                          <span className="shrink-0 font-bold text-content-muted">
-                            {unitPrice > 0 ? formatMoney(unitPrice, form.currency) : '—'}
-                          </span>
-                        </label>
-                      );
-                    })}
-                </div>
-              </div>
-
-              {/* Toggles */}
-              <div className="flex flex-wrap gap-4 pt-1 text-xs font-medium text-content">
-                <label className="flex cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={form.isActive}
-                    onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                    className="h-4 w-4 rounded accent-brand-500"
-                  />
-                  <span>Active (visible to customers)</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={form.isFeatured}
-                    onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
-                    className="h-4 w-4 rounded accent-brand-500"
-                  />
-                  <span>Featured Spotlight</span>
-                </label>
-                <label className="flex cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={form.allowCouponStacking}
-                    onChange={(e) => setForm({ ...form, allowCouponStacking: e.target.checked })}
-                    className="h-4 w-4 rounded accent-brand-500"
-                  />
-                  <span>Allow Coupon Stacking</span>
-                </label>
               </div>
             </div>
 
@@ -940,21 +990,25 @@ export default function AdminOffersPage() {
             <div className="space-y-4 lg:col-span-5">
               <div className="rounded-2xl border border-line bg-surface-muted p-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-content-faint">
-                  Live Price Breakdown
+                  Live Price Breakdown ({modalPreview.currency})
                 </p>
                 <dl className="mt-3 space-y-2 text-xs">
                   <div className="flex justify-between">
                     <dt className="text-content-muted">
-                      Individual Vaults Sum ({form.type === 'PICK_N_BUNDLE' ? `any ${form.minVaults}` : form.vaultIds.length})
+                      Individual Vaults Sum (
+                      {form.type === 'PICK_N_BUNDLE'
+                        ? `any ${form.minVaults}`
+                        : form.vaultIds.length}
+                      )
                     </dt>
                     <dd className="font-semibold text-content">
-                      {formatMoney(modalPreview.individualSum, form.currency)}
+                      {formatOfferMoney(modalPreview.individualSum, modalPreview.currency)}
                     </dd>
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-content-muted">Customer Bundle Price</dt>
                     <dd className="text-base font-extrabold text-brand-600 dark:text-brand-300">
-                      {formatMoney(modalPreview.finalPrice, form.currency)}
+                      {formatOfferMoney(modalPreview.finalPrice, modalPreview.currency)}
                     </dd>
                   </div>
                   <div className="flex justify-between border-t border-line pt-2">
@@ -962,14 +1016,16 @@ export default function AdminOffersPage() {
                       Customer Savings
                     </dt>
                     <dd className="font-extrabold text-emerald-700 dark:text-emerald-400">
-                      {formatMoney(modalPreview.savings, form.currency)} ({modalPreview.savingsPct}% off)
+                      {formatOfferMoney(modalPreview.savings, modalPreview.currency)} (
+                      {modalPreview.savingsPct}% off)
                     </dd>
                   </div>
                 </dl>
                 {modalPreview.individualSum > 0 &&
                   modalPreview.finalPrice >= modalPreview.individualSum && (
                     <p className="mt-2.5 rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                      Tip: Bundle price is equal to or higher than buying vaults individually. Lower it so customers see savings.
+                      Tip: Bundle price is equal to or higher than buying vaults individually. Lower
+                      it so customers see savings.
                     </p>
                   )}
               </div>
@@ -990,7 +1046,8 @@ export default function AdminOffersPage() {
                   {form.title || 'Untitled Bundle Offer'}
                 </h4>
                 <p className="mt-1 text-xs text-[#C9D3EA] line-clamp-2">
-                  {form.subtitle || 'Unlock multiple Opportunity Vaults together at one discounted price.'}
+                  {form.subtitle ||
+                    'Unlock multiple Opportunity Vaults together at one discounted price.'}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {form.vaultIds.slice(0, 4).map((vid) => (
@@ -1006,22 +1063,403 @@ export default function AdminOffersPage() {
                   <div>
                     {modalPreview.individualSum > modalPreview.finalPrice && (
                       <span className="mr-1.5 text-xs text-slate-400 line-through">
-                        {formatMoney(modalPreview.individualSum, form.currency)}
+                        {formatOfferMoney(modalPreview.individualSum, modalPreview.currency)}
                       </span>
                     )}
                     <span className="text-xl font-extrabold text-[#F0C27B]">
-                      {formatMoney(modalPreview.finalPrice, form.currency)}
+                      {formatOfferMoney(modalPreview.finalPrice, modalPreview.currency)}
                     </span>
-                    <span className="ml-1 text-[11px] text-slate-300">
-                      / {form.durationDays}d
-                    </span>
+                    <span className="ml-1 text-[11px] text-slate-300">/ {form.durationDays}d</span>
                   </div>
                   <span className="rounded-lg bg-[#D6952F] px-3 py-1 text-[11px] font-bold text-[#061B36]">
-                    {form.type === 'PICK_N_BUNDLE' ? `Pick Any ${form.minVaults || 2}` : 'Unlock Bundle'}
+                    {form.type === 'PICK_N_BUNDLE'
+                      ? `Pick Any ${form.minVaults || 2}`
+                      : 'Unlock Bundle'}
                   </span>
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Full-width sections below */}
+          {/* Multi-Currency Pricing Builder & Table */}
+          <div className="rounded-xl border border-line bg-surface-muted/40 p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-content">Currency Pricing</p>
+                <p className="text-xs text-content-muted">
+                  Choose a currency, enter{' '}
+                  {form.pricingMode === 'FIXED_PRICE'
+                    ? 'bundle price'
+                    : form.pricingMode === 'PERCENTAGE_DISCOUNT'
+                      ? 'discount %'
+                      : 'flat discount'}
+                  , and click + to add it to the final price table below.
+                </p>
+              </div>
+              <Badge variant="info">
+                {form.currencyPrices.length}{' '}
+                {form.currencyPrices.length === 1 ? 'currency' : 'currencies'}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+              <div className="sm:col-span-5">
+                <Select
+                  label="Currency"
+                  value={draft.currency}
+                  onChange={(e) => setDraft((d) => ({ ...d, currency: e.target.value }))}
+                  options={CURRENCY_OPTIONS.map((c) => {
+                    const added = form.currencyPrices.some(
+                      (item) => item.currency.toUpperCase() === c.value,
+                    );
+                    return {
+                      value: c.value,
+                      label: added ? `${c.label} ✓` : c.label,
+                    };
+                  })}
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <Input
+                  label={
+                    form.pricingMode === 'FIXED_PRICE'
+                      ? `Bundle Price (${draft.currency})`
+                      : form.pricingMode === 'PERCENTAGE_DISCOUNT'
+                        ? 'Discount (%)'
+                        : `Flat Off (${draft.currency})`
+                  }
+                  type="number"
+                  min={form.pricingMode === 'FIXED_PRICE' ? 1 : 0.01}
+                  max={form.pricingMode === 'PERCENTAGE_DISCOUNT' ? 95 : undefined}
+                  step="any"
+                  value={draft.value}
+                  onChange={(e) => setDraft((d) => ({ ...d, value: e.target.value }))}
+                  placeholder={
+                    form.pricingMode === 'FIXED_PRICE'
+                      ? 'e.g. 59'
+                      : form.pricingMode === 'PERCENTAGE_DISCOUNT'
+                        ? '15'
+                        : '10'
+                  }
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <Input
+                  label="Final Price"
+                  readOnly
+                  tabIndex={-1}
+                  value={formatOfferMoney(draftPreview.finalPrice, draft.currency)}
+                />
+              </div>
+              <div className="sm:col-span-1">
+                <Button
+                  type="button"
+                  onClick={addCurrencyPriceRow}
+                  title="Add currency price"
+                  aria-label="Add currency price"
+                  className="w-full px-0 text-lg font-bold"
+                >
+                  +
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex min-h-5 flex-wrap items-center gap-2 text-xs text-content-muted">
+              <span>
+                Vaults sum in {draft.currency}:{' '}
+                <strong className="text-content">
+                  {formatOfferMoney(draftPreview.individualSum, draft.currency)}
+                </strong>
+              </span>
+              {draft.value.trim() !== '' && draftPreview.savings > 0 && (
+                <>
+                  <span>·</span>
+                  <Badge variant="success">{draftPreview.savingsPct}% OFF</Badge>
+                  <span>Saves {formatOfferMoney(draftPreview.savings, draft.currency)}</span>
+                </>
+              )}
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+              <table className="min-w-full divide-y divide-line text-xs">
+                <thead className="bg-surface-muted/70 text-left text-[11px] font-semibold uppercase tracking-wide text-content-muted">
+                  <tr>
+                    <th className="px-3 py-2">Currency</th>
+                    <th className="px-3 py-2">Vaults Sum</th>
+                    <th className="px-3 py-2">Rule / Value</th>
+                    <th className="px-3 py-2">Final Price</th>
+                    <th className="px-3 py-2">Savings</th>
+                    <th className="px-3 py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {form.currencyPrices.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-3 py-4 text-center text-content-muted">
+                        No currency prices added yet. Select a currency, enter the price or
+                        discount, and click +.
+                      </td>
+                    </tr>
+                  ) : (
+                    form.currencyPrices.map((entry) => {
+                      const rowSummary = computeOfferSummary(
+                        {
+                          type: form.type,
+                          pricingMode: form.pricingMode,
+                          bundlePrice: entry.bundlePrice,
+                          discountValue: entry.discountValue,
+                          currency: entry.currency,
+                          durationDays: Number(form.durationDays) || 30,
+                          minVaults: Number(form.minVaults) || 2,
+                          vaultIds: form.vaultIds,
+                        },
+                        entry.currency,
+                      );
+                      return (
+                        <tr key={entry.currency} className="hover:bg-surface-muted/40">
+                          <td className="px-3 py-2">
+                            <div className="flex items-center gap-1.5">
+                              <Badge variant="neutral">{entry.currency}</Badge>
+                              <span className="text-content-muted">
+                                {getCurrencyCountry(entry.currency)}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 text-content-muted">
+                            {formatOfferMoney(rowSummary.individualSum, entry.currency)}
+                          </td>
+                          <td className="px-3 py-2 text-content">
+                            {form.pricingMode === 'FIXED_PRICE'
+                              ? formatOfferMoney(entry.bundlePrice ?? 0, entry.currency)
+                              : form.pricingMode === 'PERCENTAGE_DISCOUNT'
+                                ? `${entry.discountValue ?? 0}% Off`
+                                : `${formatOfferMoney(entry.discountValue ?? 0, entry.currency)} Off`}
+                          </td>
+                          <td className="px-3 py-2 font-bold text-content">
+                            {formatOfferMoney(rowSummary.finalPrice, entry.currency)}
+                          </td>
+                          <td className="px-3 py-2">
+                            {rowSummary.savingsPct > 0 ? (
+                              <Badge variant="success">{rowSummary.savingsPct}% OFF</Badge>
+                            ) : (
+                              <span className="text-content-faint">—</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => editCurrencyPriceRow(entry)}
+                                className="font-medium text-brand-600 hover:underline dark:text-brand-300"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeCurrencyPriceRow(entry.currency)}
+                                className="font-medium text-red-600 hover:underline dark:text-red-400"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Pick Any N Rules + Usage Caps */}
+          {form.type === 'PICK_N_BUNDLE' && (
+            <div className="rounded-xl border border-brand-400/35 bg-brand-50/40 p-3 space-y-2.5 dark:border-brand-400/25 dark:bg-brand-950/25">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-content">
+                  Pick Any N Rule Configuration
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: 'Pick Any 2', min: '2', max: '2' },
+                    { label: 'Pick Any 3', min: '3', max: '3' },
+                    { label: 'Pick 2–3', min: '2', max: '3' },
+                    { label: 'Pick 2+', min: '2', max: '' },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          minVaults: preset.min,
+                          maxVaults: preset.max,
+                        }))
+                      }
+                      className={`rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                        form.minVaults === preset.min && form.maxVaults === preset.max
+                          ? 'border-brand-500 bg-brand-500 text-white'
+                          : 'border-line bg-surface text-content-muted hover:border-brand-400'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input
+                  label="Minimum Vaults Customer Must Pick"
+                  type="number"
+                  min={2}
+                  value={form.minVaults}
+                  onChange={(e) => setForm({ ...form, minVaults: e.target.value })}
+                />
+                <Input
+                  label="Maximum Vaults (Empty = No Cap)"
+                  type="number"
+                  min={2}
+                  value={form.maxVaults}
+                  onChange={(e) => setForm({ ...form, maxVaults: e.target.value })}
+                  placeholder="e.g. 2 or leave blank for 2+"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Input
+              label="Global Cap (Optional)"
+              type="number"
+              min={1}
+              value={form.usageLimit}
+              onChange={(e) => setForm({ ...form, usageLimit: e.target.value })}
+              placeholder="Unlimited"
+            />
+            <Input
+              label="Per-User Limit"
+              type="number"
+              min={1}
+              value={form.perUserUsageLimit}
+              onChange={(e) => setForm({ ...form, perUserUsageLimit: e.target.value })}
+            />
+            <Input
+              label="Valid From (Optional)"
+              type="date"
+              value={form.validFrom}
+              onChange={(e) => setForm({ ...form, validFrom: e.target.value })}
+            />
+            <Input
+              label="Valid Until (Optional)"
+              type="date"
+              value={form.validUntil}
+              onChange={(e) => setForm({ ...form, validUntil: e.target.value })}
+            />
+          </div>
+
+          {/* Vaults Selection */}
+          <div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium text-content">
+                {form.type === 'PICK_N_BUNDLE'
+                  ? 'Eligible Vaults Pool (Users pick from these)'
+                  : 'Included Vaults (Unlocked together on purchase)'}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      vaultIds: vaults.filter((v) => v.status === 'ACTIVE').map((v) => v.id),
+                    }))
+                  }
+                  className="text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-300 cursor-pointer"
+                >
+                  Select All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, vaultIds: [] }))}
+                  className="text-[11px] font-semibold text-content-muted hover:underline cursor-pointer"
+                >
+                  Clear
+                </button>
+                <span className="text-xs font-semibold text-content-muted">
+                  ({form.vaultIds.length} selected)
+                </span>
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 max-h-52 overflow-y-auto rounded-xl border border-line p-2.5">
+              {vaults
+                .filter((v) => v.status === 'ACTIVE')
+                .map((v) => {
+                  const checked = form.vaultIds.includes(v.id);
+                  const unitPrice = getVaultPriceForDuration(
+                    v.id,
+                    Number(form.durationDays) || 30,
+                    activePreviewEntry.currency,
+                  );
+                  return (
+                    <label
+                      key={v.id}
+                      className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition ${
+                        checked
+                          ? 'border-brand-500 bg-brand-50/70 font-semibold text-content dark:bg-brand-950/50'
+                          : 'border-line bg-surface hover:bg-surface-muted'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleVaultSelection(v.id)}
+                          className="h-4 w-4 rounded accent-brand-500"
+                        />
+                        <span className="truncate">{v.name}</span>
+                      </span>
+                      <span className="shrink-0 font-bold text-content-muted">
+                        {unitPrice > 0
+                          ? formatOfferMoney(unitPrice, activePreviewEntry.currency)
+                          : '—'}
+                      </span>
+                    </label>
+                  );
+                })}
+            </div>
+          </div>
+
+          {/* Toggles */}
+          <div className="flex flex-wrap gap-4 pt-1 text-xs font-medium text-content">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={form.isActive}
+                onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                className="h-4 w-4 rounded accent-brand-500"
+              />
+              <span>Active (visible to customers)</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={form.isFeatured}
+                onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
+                className="h-4 w-4 rounded accent-brand-500"
+              />
+              <span>Featured Spotlight</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={form.allowCouponStacking}
+                onChange={(e) => setForm({ ...form, allowCouponStacking: e.target.checked })}
+                className="h-4 w-4 rounded accent-brand-500"
+              />
+              <span>Allow Coupon Stacking</span>
+            </label>
           </div>
 
           <div className="flex justify-end gap-2 border-t border-line pt-4">
@@ -1042,147 +1480,212 @@ export default function AdminOffersPage() {
         title={viewTarget ? `Offer Details — ${viewTarget.title}` : 'Offer Details'}
         maxWidth="max-w-2xl"
       >
-        {viewTarget && (() => {
-          const summary = computeOfferSummary(viewTarget);
-          return (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={viewTarget.type === 'FIXED_BUNDLE' ? 'info' : 'warning'}>
-                    {OFFER_TYPE_LABELS[viewTarget.type]}
-                  </Badge>
-                  <Badge variant={viewTarget.isActive ? 'success' : 'warning'}>
-                    {viewTarget.isActive ? 'ACTIVE' : 'PAUSED'}
-                  </Badge>
-                  {viewTarget.isFeatured && <Badge variant="premium">Featured</Badge>}
-                  {viewTarget.code && (
-                    <span className="rounded bg-surface-muted px-2 py-0.5 font-mono text-xs font-semibold text-content">
-                      {viewTarget.code}
-                    </span>
-                  )}
+        {viewTarget &&
+          (() => {
+            const summary = computeOfferSummary(viewTarget);
+            const currencyRows = resolveOfferCurrencyRows(viewTarget);
+            return (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={viewTarget.type === 'FIXED_BUNDLE' ? 'info' : 'warning'}>
+                      {OFFER_TYPE_LABELS[viewTarget.type]}
+                    </Badge>
+                    <Badge variant={viewTarget.isActive ? 'success' : 'warning'}>
+                      {viewTarget.isActive ? 'ACTIVE' : 'PAUSED'}
+                    </Badge>
+                    {viewTarget.isFeatured && <Badge variant="premium">Featured</Badge>}
+                    {viewTarget.code && (
+                      <span className="rounded bg-surface-muted px-2 py-0.5 font-mono text-xs font-semibold text-content">
+                        {viewTarget.code}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-xs text-content-muted">
+                    Duration:{' '}
+                    <strong className="text-content">{viewTarget.durationDays} days</strong>
+                  </span>
                 </div>
-                <span className="text-xs text-content-muted">
-                  Duration: <strong className="text-content">{viewTarget.durationDays} days</strong>
-                </span>
-              </div>
 
-              {viewTarget.subtitle && (
-                <p className="text-sm text-content-muted leading-relaxed">{viewTarget.subtitle}</p>
-              )}
-
-              {/* Included / Eligible Vaults with Individual Prices */}
-              <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-content-faint">
-                  {viewTarget.type === 'PICK_N_BUNDLE'
-                    ? `Eligible Vaults Pool (Customer picks ${viewTarget.minVaults}${
-                        viewTarget.maxVaults && viewTarget.maxVaults > viewTarget.minVaults
-                          ? `–${viewTarget.maxVaults}`
-                          : ''
-                      } from ${viewTarget.vaultIds.length})`
-                    : `Included Vaults (${viewTarget.vaultIds.length} unlocked together)`}
-                </p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {viewTarget.vaultIds.map((vid) => {
-                    const v = vaultMap.get(vid);
-                    const unitPrice = getVaultPriceForDuration(vid, viewTarget.durationDays);
-                    return (
-                      <div
-                        key={vid}
-                        className="flex items-center justify-between rounded-xl border border-line bg-surface-muted px-3 py-2 text-xs"
-                      >
-                        <span className="font-semibold text-content truncate">
-                          {v?.name || vid}
-                        </span>
-                        <span className="font-bold text-content-muted shrink-0 ml-2">
-                          {unitPrice > 0 ? formatMoney(unitPrice, viewTarget.currency) : '—'}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Pricing & Configuration Summary */}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-line bg-surface-muted p-3.5 text-xs space-y-1.5">
-                  <p className="font-bold uppercase tracking-wider text-[10.5px] text-content-faint">
-                    Pricing Breakdown
+                {viewTarget.subtitle && (
+                  <p className="text-sm text-content-muted leading-relaxed">
+                    {viewTarget.subtitle}
                   </p>
-                  <div className="flex justify-between">
-                    <span className="text-content-muted">Combined Individual Sum</span>
-                    <span className="line-through text-content-faint">
-                      {formatMoney(summary.individualSum, viewTarget.currency)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-content-muted">Offer Price</span>
-                    <span className="text-sm font-extrabold text-brand-600 dark:text-brand-300">
-                      {formatMoney(summary.finalPrice, viewTarget.currency)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                      Customer Savings
-                    </span>
-                    <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                      {formatMoney(summary.savings, viewTarget.currency)} ({summary.savingsPct}%)
-                    </span>
+                )}
+
+                {/* Included / Eligible Vaults with Individual Prices */}
+                <div>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-content-faint">
+                    {viewTarget.type === 'PICK_N_BUNDLE'
+                      ? `Eligible Vaults Pool (Customer picks ${viewTarget.minVaults}${
+                          viewTarget.maxVaults && viewTarget.maxVaults > viewTarget.minVaults
+                            ? `–${viewTarget.maxVaults}`
+                            : ''
+                        } from ${viewTarget.vaultIds.length})`
+                      : `Included Vaults (${viewTarget.vaultIds.length} unlocked together)`}
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {viewTarget.vaultIds.map((vid) => {
+                      const v = vaultMap.get(vid);
+                      const unitPrice = getVaultPriceForDuration(
+                        vid,
+                        viewTarget.durationDays,
+                        summary.currency,
+                      );
+                      return (
+                        <div
+                          key={vid}
+                          className="flex items-center justify-between rounded-xl border border-line bg-surface-muted px-3 py-2 text-xs"
+                        >
+                          <span className="font-semibold text-content truncate">
+                            {v?.name || vid}
+                          </span>
+                          <span className="font-bold text-content-muted shrink-0 ml-2">
+                            {unitPrice > 0 ? formatOfferMoney(unitPrice, summary.currency) : '—'}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-line bg-surface-muted p-3.5 text-xs space-y-1.5">
-                  <p className="font-bold uppercase tracking-wider text-[10.5px] text-content-faint">
-                    Limits &amp; Settings
-                  </p>
-                  <div className="flex justify-between">
-                    <span className="text-content-muted">Redemptions Used</span>
-                    <span className="font-semibold text-content">
-                      {viewTarget.usageCount ?? 0}
-                      {viewTarget.usageLimit ? ` / ${viewTarget.usageLimit}` : ''}
-                    </span>
+                {/* Currency Pricing Entries Table */}
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-xs font-bold uppercase tracking-wider text-content-faint">
+                      Currency Pricing Entries
+                    </p>
+                    <Badge variant="neutral">{currencyRows.length} configured</Badge>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-content-muted">Global Cap</span>
-                    <span className="font-semibold text-content">
-                      {viewTarget.usageLimit ? `${viewTarget.usageLimit} uses` : 'Unlimited'}
-                    </span>
+                  <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+                    <table className="min-w-full divide-y divide-line text-xs">
+                      <thead className="bg-surface-muted/70 text-left text-[11px] font-semibold uppercase tracking-wide text-content-muted">
+                        <tr>
+                          <th className="px-3 py-2">Currency</th>
+                          <th className="px-3 py-2">Vaults Sum</th>
+                          <th className="px-3 py-2">Final Price</th>
+                          <th className="px-3 py-2">Savings</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {currencyRows.map((entry) => {
+                          const rowSummary = computeOfferSummary(viewTarget, entry.currency);
+                          return (
+                            <tr key={entry.currency}>
+                              <td className="px-3 py-2">
+                                <div className="flex items-center gap-1.5">
+                                  <Badge variant="neutral">{entry.currency}</Badge>
+                                  <span className="text-content-muted">
+                                    {getCurrencyCountry(entry.currency)}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="px-3 py-2 text-content-muted line-through">
+                                {formatOfferMoney(rowSummary.individualSum, entry.currency)}
+                              </td>
+                              <td className="px-3 py-2 font-bold text-content">
+                                {formatOfferMoney(rowSummary.finalPrice, entry.currency)}
+                              </td>
+                              <td className="px-3 py-2">
+                                {rowSummary.savingsPct > 0 ? (
+                                  <Badge variant="success">
+                                    Save {formatOfferMoney(rowSummary.savings, entry.currency)} (
+                                    {rowSummary.savingsPct}%)
+                                  </Badge>
+                                ) : (
+                                  <span className="text-content-faint">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-content-muted">Per-User Limit</span>
-                    <span className="font-semibold text-content">
-                      {viewTarget.perUserUsageLimit}x
-                    </span>
-                  </div>
-                  {(viewTarget.validFrom || viewTarget.validUntil) && (
+                </div>
+
+                {/* Pricing & Configuration Summary */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-line bg-surface-muted p-3.5 text-xs space-y-1.5">
+                    <p className="font-bold uppercase tracking-wider text-[10.5px] text-content-faint">
+                      Pricing Breakdown ({summary.currency})
+                    </p>
                     <div className="flex justify-between">
-                      <span className="text-content-muted">Active Window</span>
-                      <span className="font-semibold text-content">
-                        {viewTarget.validFrom ? viewTarget.validFrom.slice(0, 10) : 'Now'} →{' '}
-                        {viewTarget.validUntil ? viewTarget.validUntil.slice(0, 10) : 'Ongoing'}
+                      <span className="text-content-muted">Combined Individual Sum</span>
+                      <span className="line-through text-content-faint">
+                        {formatOfferMoney(summary.individualSum, summary.currency)}
                       </span>
                     </div>
-                  )}
+                    <div className="flex justify-between">
+                      <span className="text-content-muted">Offer Price</span>
+                      <span className="text-sm font-extrabold text-brand-600 dark:text-brand-300">
+                        {formatOfferMoney(summary.finalPrice, summary.currency)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                        Customer Savings
+                      </span>
+                      <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                        {formatOfferMoney(summary.savings, summary.currency)} ({summary.savingsPct}
+                        %)
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-line bg-surface-muted p-3.5 text-xs space-y-1.5">
+                    <p className="font-bold uppercase tracking-wider text-[10.5px] text-content-faint">
+                      Limits &amp; Settings
+                    </p>
+                    <div className="flex justify-between">
+                      <span className="text-content-muted">Redemptions Used</span>
+                      <span className="font-semibold text-content">
+                        {viewTarget.usageCount ?? 0}
+                        {viewTarget.usageLimit ? ` / ${viewTarget.usageLimit}` : ''}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-content-muted">Global Cap</span>
+                      <span className="font-semibold text-content">
+                        {viewTarget.usageLimit ? `${viewTarget.usageLimit} uses` : 'Unlimited'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-content-muted">Per-User Limit</span>
+                      <span className="font-semibold text-content">
+                        {viewTarget.perUserUsageLimit}x
+                      </span>
+                    </div>
+                    {(viewTarget.validFrom || viewTarget.validUntil) && (
+                      <div className="flex justify-between">
+                        <span className="text-content-muted">Active Window</span>
+                        <span className="font-semibold text-content">
+                          {viewTarget.validFrom ? viewTarget.validFrom.slice(0, 10) : 'Now'} →{' '}
+                          {viewTarget.validUntil ? viewTarget.validUntil.slice(0, 10) : 'Ongoing'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-line pt-4">
+                  <Button type="button" variant="outline" onClick={() => setViewTarget(null)}>
+                    Close
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      const target = viewTarget;
+                      setViewTarget(null);
+                      openEditModal(target);
+                    }}
+                  >
+                    Edit Offer
+                  </Button>
                 </div>
               </div>
-
-              <div className="flex justify-end gap-2 border-t border-line pt-4">
-                <Button type="button" variant="outline" onClick={() => setViewTarget(null)}>
-                  Close
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    const target = viewTarget;
-                    setViewTarget(null);
-                    openEditModal(target);
-                  }}
-                >
-                  Edit Offer
-                </Button>
-              </div>
-            </div>
-          );
-        })()}
+            );
+          })()}
       </Modal>
 
       <ConfirmDialog

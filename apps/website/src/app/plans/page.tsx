@@ -58,12 +58,12 @@ export default function PlansPage() {
   const [buyingPlanId, setBuyingPlanId] = useState<string | null>(null);
   const {
     currency: displayCurrency,
-    rateDate,
     formatPrice: formatPlanPrice,
+    resolveVaultPlans,
   } = useCurrency();
 
   const baseCurrency = useMemo(
-    () => (groups[0]?.plans[0]?.currency ?? 'INR').toUpperCase(),
+    () => (groups[0]?.plans[0]?.currency ?? 'USD').toUpperCase(),
     [groups],
   );
 
@@ -80,8 +80,8 @@ export default function PlansPage() {
   };
 
   const resolvedOffers = useMemo(
-    () => resolveBundleOffers(offers, groups),
-    [offers, groups],
+    () => resolveBundleOffers(offers, groups, displayCurrency),
+    [offers, groups, displayCurrency],
   );
   const topSavingsPct = useMemo(() => {
     if (resolvedOffers.length === 0) return 0;
@@ -156,33 +156,72 @@ export default function PlansPage() {
             </h1>
 
             <p className="mt-5 max-w-3xl text-base leading-relaxed text-[#C9D3EA] sm:text-lg">
-              Explore seven curated opportunity collections organized by geographic coverage and leadership seniority. Connect with relevant hiring managers and executive search partners to discover verified career opportunities, including confidential and pre-market openings.
+              Explore seven curated opportunity collections organized by geographic coverage and
+              leadership seniority. Connect with relevant hiring managers and executive search
+              partners to discover verified career opportunities, including confidential and
+              pre-market openings.
             </p>
 
             {/* Trust Badges Strip (matching redesign prototype) */}
             <div className="mt-8 flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-3 text-xs text-white/90">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
-                <svg className="h-3.5 w-3.5 text-[#F0C27B]" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                <svg
+                  className="h-3.5 w-3.5 text-[#F0C27B]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"
+                  />
                 </svg>
                 Trusted by Professionals
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
-                <svg className="h-3.5 w-3.5 text-[#F0C27B]" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                <svg
+                  className="h-3.5 w-3.5 text-[#F0C27B]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                >
                   <circle cx="12" cy="12" r="9" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3.6 9h16.8M3.6 15h16.8" />
                 </svg>
                 Global Opportunities
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
-                <svg className="h-3.5 w-3.5 text-[#F0C27B]" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                <svg
+                  className="h-3.5 w-3.5 text-[#F0C27B]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"
+                  />
                 </svg>
                 Secure Payments
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
-                <svg className="h-3.5 w-3.5 text-[#F0C27B]" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                <svg
+                  className="h-3.5 w-3.5 text-[#F0C27B]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                  />
                 </svg>
                 Instant Digital Activation
               </span>
@@ -207,7 +246,8 @@ export default function PlansPage() {
                   <strong className="font-bold text-[#061B36] dark:text-white">
                     Unlock Protected Roles:
                   </strong>{' '}
-                  You don&apos;t have an active Vault subscription yet. Choose any plan below to unlock full unredacted contact details and verified application routes.
+                  You don&apos;t have an active Vault subscription yet. Choose any plan below to
+                  unlock full unredacted contact details and verified application routes.
                 </div>
               </div>
             </div>
@@ -250,59 +290,73 @@ export default function PlansPage() {
             </ScrollReveal>
           )}
 
-          {/* Custom Currency Exchange Component (Frankfurter Live FX — synced with Header) */}
-          <CurrencyExchangeBar
-            baseCurrency={baseCurrency}
-            className="mb-6"
-          />
+          {/* Regional Currency Selector Bar (Backend Pricing — synced with Header) */}
+          <CurrencyExchangeBar baseCurrency={baseCurrency} className="mb-6" />
 
           {/* Section Controls Bar */}
           <ScrollReveal>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E9E5DC] pb-5 dark:border-[#1E3557]">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-[#061B36] dark:text-white">
-                Available Opportunity Tiers
-              </h2>
-              <p className="mt-1 text-xs sm:text-sm text-[#5B6479] dark:text-slate-300">
-                Explore plan options with transparent pricing. Expand any vault to review durations and discount savings.
-              </p>
-            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E9E5DC] pb-5 dark:border-[#1E3557]">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#061B36] dark:text-white">
+                  Available Opportunity Tiers
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm text-[#5B6479] dark:text-slate-300">
+                  Explore plan options with transparent pricing. Expand any vault to review
+                  durations and discount savings.
+                </p>
+              </div>
 
-            {/* View Mode Toggle: Cards vs Side-by-Side Comparison Table */}
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#E9E5DC] bg-white p-1 shadow-xs dark:border-[#1E3557] dark:bg-[#0D2038] self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={() => setViewMode('cards')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                  viewMode === 'cards'
-                    ? 'bg-[#061B36] text-white shadow-xs dark:bg-[#1E3557]'
-                    : 'text-[#5B6479] hover:text-[#061B36] dark:text-slate-300 dark:hover:text-white'
-                }`}
-              >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                </svg>
-                <span>Cards View</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                  viewMode === 'table'
-                    ? 'bg-[#061B36] text-white shadow-xs dark:bg-[#1E3557]'
-                    : 'text-[#5B6479] hover:text-[#061B36] dark:text-slate-300 dark:hover:text-white'
-                }`}
-              >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                </svg>
-                <span>Side-by-Side Comparison</span>
-              </button>
+              {/* View Mode Toggle: Cards vs Side-by-Side Comparison Table */}
+              <div className="flex items-center gap-1.5 rounded-xl border border-[#E9E5DC] bg-white p-1 shadow-xs dark:border-[#1E3557] dark:bg-[#0D2038] self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('cards')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                    viewMode === 'cards'
+                      ? 'bg-[#061B36] text-white shadow-xs dark:bg-[#1E3557]'
+                      : 'text-[#5B6479] hover:text-[#061B36] dark:text-slate-300 dark:hover:text-white'
+                  }`}
+                >
+                  <svg
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={2}
+                    stroke="currentColor"
+                  >
+                    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                    <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                  </svg>
+                  <span>Cards View</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                    viewMode === 'table'
+                      ? 'bg-[#061B36] text-white shadow-xs dark:bg-[#1E3557]'
+                      : 'text-[#5B6479] hover:text-[#061B36] dark:text-slate-300 dark:hover:text-white'
+                  }`}
+                >
+                  <svg
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={2}
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+                    />
+                  </svg>
+                  <span>Side-by-Side Comparison</span>
+                </button>
+              </div>
             </div>
-          </div>
           </ScrollReveal>
 
           {/* MAIN CONTENT AREA */}
@@ -343,11 +397,14 @@ export default function PlansPage() {
                     </thead>
                     <tbody className="divide-y divide-[#E9E5DC] dark:divide-[#1E3557]">
                       {groups.map((group) => {
-                        const fromMonthly = lowestMonthlyEquivalent(group.plans);
-                        const currency = group.plans[0]?.currency ?? 'INR';
+                        const resolvedPlans = resolveVaultPlans(group.plans);
+                        const fromMonthly = lowestMonthlyEquivalent(resolvedPlans);
+                        const currency = resolvedPlans[0]?.currency ?? 'USD';
                         const cov = vaultCoverage(group.vault.name);
                         const exp = vaultExperience(group.vault.name);
-                        const sortedPlans = group.plans.slice().sort((a, b) => a.durationDays - b.durationDays);
+                        const sortedPlans = resolvedPlans
+                          .slice()
+                          .sort((a, b) => a.durationDays - b.durationDays);
                         const primaryPlan = sortedPlans[0];
 
                         return (
@@ -386,7 +443,9 @@ export default function PlansPage() {
                                   <span className="text-base font-extrabold text-[#061B36] dark:text-white">
                                     {formatPlanPrice(fromMonthly, currency)}
                                   </span>
-                                  <span className="text-xs text-[#7E889E] dark:text-slate-400">/mo</span>
+                                  <span className="text-xs text-[#7E889E] dark:text-slate-400">
+                                    /mo
+                                  </span>
                                 </div>
                               ) : (
                                 <span className="text-xs text-[#7E889E]">Pricing soon</span>
@@ -441,46 +500,45 @@ export default function PlansPage() {
 
           {/* Billing Transparency Note */}
           <ScrollReveal delay={100}>
-          <div className="mt-8 text-center text-xs text-[#7E889E] dark:text-slate-400">
-            {displayCurrency === baseCurrency
-              ? `Prices shown in ${baseCurrency} for billing addresses. Applicable taxes are shown at checkout. Your billing country, not your physical location, sets the price.`
-              : `Display prices converted to ${displayCurrency} using live Frankfurter exchange rates${
-                  rateDate ? ` (${rateDate})` : ''
-                } for estimation. Exact checkout currency and applicable taxes are confirmed at checkout.`}
-          </div>
+            <div className="mt-8 text-center text-xs text-[#7E889E] dark:text-slate-400">
+              Showing pricing for {displayCurrency} (defaults to USD where a regional currency is
+              not configured). Exact checkout currency and applicable taxes are confirmed at
+              checkout.
+            </div>
           </ScrollReveal>
 
           {/* SECTION 4 — ADVISORY & ASSISTANCE CALLOUT */}
           <ScrollReveal delay={120}>
-          <div className="mt-10 rounded-3xl border border-[#E9E5DC] bg-white p-7 sm:p-9 text-center shadow-sm dark:border-[#1E3557] dark:bg-[#0D2038]">
-            <h3 className="text-lg sm:text-xl font-bold text-[#061B36] dark:text-white">
-              Have Questions or Need Enterprise Assistance?
-            </h3>
-            <p className="mx-auto mt-2 max-w-xl text-xs sm:text-sm text-[#5B6479] dark:text-slate-300">
-              Our executive advisory team is available to help match you with the ideal Opportunity Vault for your leadership seniority and target geography.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="mailto:enquiry@gravitasedgeconsulting.com"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#061B36] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#0A2645] transition dark:bg-[#1E3557] dark:hover:bg-[#25426B]"
-              >
-                <span>Email Advisory Support</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-              <Link
-                href="/faq"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#061B36] hover:bg-white transition dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white"
-              >
-                <span>Browse FAQ Knowledge Base</span>
-              </Link>
-              <Link
-                href="/opportunities?freePreview=true"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#D6952F]/40 bg-[#D6952F]/10 px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#8A6524] hover:bg-[#D6952F]/20 transition dark:text-[#F0C27B]"
-              >
-                <span>Explore Free Preview</span>
-              </Link>
+            <div className="mt-10 rounded-3xl border border-[#E9E5DC] bg-white p-7 sm:p-9 text-center shadow-sm dark:border-[#1E3557] dark:bg-[#0D2038]">
+              <h3 className="text-lg sm:text-xl font-bold text-[#061B36] dark:text-white">
+                Have Questions or Need Enterprise Assistance?
+              </h3>
+              <p className="mx-auto mt-2 max-w-xl text-xs sm:text-sm text-[#5B6479] dark:text-slate-300">
+                Our executive advisory team is available to help match you with the ideal
+                Opportunity Vault for your leadership seniority and target geography.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  href="mailto:enquiry@gravitasedgeconsulting.com"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#061B36] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-[#0A2645] transition dark:bg-[#1E3557] dark:hover:bg-[#25426B]"
+                >
+                  <span>Email Advisory Support</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+                <Link
+                  href="/faq"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#E9E5DC] bg-[#FAF8F5] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#061B36] hover:bg-white transition dark:border-[#1E3557] dark:bg-[#081B33] dark:text-white"
+                >
+                  <span>Browse FAQ Knowledge Base</span>
+                </Link>
+                <Link
+                  href="/opportunities?freePreview=true"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#D6952F]/40 bg-[#D6952F]/10 px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#8A6524] hover:bg-[#D6952F]/20 transition dark:text-[#F0C27B]"
+                >
+                  <span>Explore Free Preview</span>
+                </Link>
+              </div>
             </div>
-          </div>
           </ScrollReveal>
         </div>
       </section>

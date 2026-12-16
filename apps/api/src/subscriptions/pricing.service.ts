@@ -102,7 +102,13 @@ export class PricingService {
       include: {
         plans: {
           where: { plan: { deletedAt: null, isActive: true } },
-          include: { plan: true },
+          include: {
+            plan: {
+              include: {
+                currencyPrices: { orderBy: { currency: 'asc' } },
+              },
+            },
+          },
         },
       },
     });
@@ -113,7 +119,7 @@ export class PricingService {
         const plans = v.plans
           .map((row) => row.plan)
           .sort((a, b) => a.durationDays - b.durationDays)
-          .map((p) => ({
+          .map((p: any) => ({
             id: p.id,
             name: p.name,
             price: Number(p.price),
@@ -123,6 +129,16 @@ export class PricingService {
             currency: p.currency,
             durationDays: p.durationDays,
             durationLabel: durationLabel(p.durationDays),
+            ...(p.currencyPrices && p.currencyPrices.length > 0
+              ? {
+                  currencyPrices: p.currencyPrices.map((cp: any) => ({
+                    currency: cp.currency,
+                    price: Number(cp.price),
+                    regularPrice: Number(cp.regularPrice),
+                    discountPercentage: cp.discountPercentage,
+                  })),
+                }
+              : {}),
           }));
         return {
           vault: { id: v.id, name: v.name, description: v.description },

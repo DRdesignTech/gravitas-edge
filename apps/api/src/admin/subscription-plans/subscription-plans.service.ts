@@ -13,7 +13,7 @@ import {
   buildPaginationParams,
   PaginatedResult,
 } from '../../common/pagination/pagination.util';
-import { CreatePlanDto } from './dto/create-plan.dto';
+import { CreatePlanDto, PlanCurrencyPriceDto } from './dto/create-plan.dto';
 import { UpdatePlanDto } from './dto/update-plan.dto';
 import { QueryPlansDto } from './dto/query-plans.dto';
 
@@ -79,6 +79,84 @@ export class SubscriptionPlansService {
     };
   }
 
+  private resolveCurrencyPricesInput(entries: PlanCurrencyPriceDto[], preferredCurrency?: string) {
+    if (!Array.isArray(entries) || entries.length === 0) {
+      throw new BadRequestException('At least one currency pricing entry is required');
+    }
+
+    const seen = new Set<string>();
+    const normalized = entries.map((entry) => {
+      const currency = (entry.currency || '').trim().toUpperCase();
+      this.assertCurrency(currency);
+      if (seen.has(currency)) {
+        throw new BadRequestException(`Duplicate currency pricing entry for ${currency}`);
+      }
+      seen.add(currency);
+      const pricing = this.resolvePricing(
+        entry.price,
+        entry.regularPrice,
+        entry.discountPercentage,
+      );
+      return {
+        currency,
+        price: pricing.price,
+        regularPrice: pricing.regularPrice,
+        discountPercentage: pricing.discountPercentage,
+      };
+    });
+
+    const preferred = preferredCurrency?.trim().toUpperCase();
+    const primary =
+      (preferred && normalized.find((item) => item.currency === preferred)) ||
+      normalized.find((item) => item.currency === 'INR') ||
+      normalized[0];
+
+    return { entries: normalized, primary };
+  }
+
+  private normalizeCurrencyPrices(
+    rows?: Array<{
+      id?: string;
+      currency: string;
+      price: unknown;
+      regularPrice: unknown;
+      discountPercentage: number;
+    }>,
+  ) {
+    return (rows ?? []).map((cp) => ({
+      ...(cp.id ? { id: cp.id } : {}),
+      currency: cp.currency,
+      price: Number(cp.price),
+      regularPrice: Number(cp.regularPrice),
+      discountPercentage: cp.discountPercentage,
+    }));
+  }
+
+  private async syncCurrencyPrices(
+    planId: string,
+    entries: Array<{
+      currency: string;
+      price: number;
+      regularPrice: number;
+      discountPercentage: number;
+    }>,
+  ) {
+    const repo = (this.prisma as any).subscriptionPlanPrice;
+    if (!repo) return;
+    await repo.deleteMany({ where: { planId } });
+    if (entries.length > 0) {
+      await repo.createMany({
+        data: entries.map((entry) => ({
+          planId,
+          currency: entry.currency,
+          price: entry.price,
+          regularPrice: entry.regularPrice,
+          discountPercentage: entry.discountPercentage,
+        })),
+      });
+    }
+  }
+
   async list(query: QueryPlansDto): Promise<PaginatedResult<any>> {
     const params = buildPaginationParams(query.page, query.limit);
     const where: Prisma.SubscriptionPlanWhereInput =
@@ -105,32 +183,62 @@ export class SubscriptionPlansService {
           vaults: {
             select: { vault: { select: { id: true, name: true, type: true, status: true } } },
           },
+          currencyPrices: {
+            orderBy: { currency: 'asc' },
+          },
           _count: { select: { subscriptions: true } },
         },
       }),
       this.prisma.subscriptionPlan.count({ where }),
     ]);
 
-    const normalized = items.map((p) => ({
+    const normalized = items.map((p: any) => ({
       ...p,
       status: p.deletedAt ? 'ARCHIVED' : p.isActive ? 'ACTIVE' : 'INACTIVE',
-      vaults: p.vaults.map((v) => v.vault),
+      vaults: p.vaults.map((v: any) => v.vault),
+      currencyPrices: this.normalizeCurrencyPrices(p.currencyPrices),
     }));
 
     return buildPaginationMeta(normalized, totalItems, params);
   }
 
   async findOne(id: string) {
-    const plan = await this.findPlan(id);
-    return { ...plan, vaults: plan.vaults.map((v) => v.vault) };
+    const plan: any = await this.findPlan(id);
+    return {
+      ...plan,
+      vaults: plan.vaults.map((v: any) => v.vault),
+      currencyPrices: this.normalizeCurrencyPrices(plan.currencyPrices),
+    };
   }
 
   async create(dto: CreatePlanDto, adminUserId: string, ipAddress?: string) {
-    this.assertCurrency(dto.currency);
     if (dto.durationDays <= 0) {
       throw new BadRequestException('Duration must be greater than 0');
     }
-    const pricing = this.resolvePricing(dto.price, dto.regularPrice, dto.discountPercentage);
+
+    let primaryPricing: { price: number; regularPrice: number; discountPercentage: number };
+    let primaryCurrency: string;
+    let resolvedEntries: Array<{
+      currency: string;
+      price: number;
+      regularPrice: number;
+      discountPercentage: number;
+    }>;
+
+    if (dto.currencyPrices && dto.currencyPrices.length > 0) {
+      const resolved = this.resolveCurrencyPricesInput(dto.currencyPrices, dto.currency);
+      primaryPricing = resolved.primary;
+      primaryCurrency = resolved.primary.currency;
+      resolvedEntries = resolved.entries;
+    } else {
+      if (!dto.currency) {
+        throw new BadRequestException('Currency or currencyPrices is required');
+      }
+      this.assertCurrency(dto.currency);
+      primaryCurrency = dto.currency.toUpperCase();
+      primaryPricing = this.resolvePricing(dto.price, dto.regularPrice, dto.discountPercentage);
+      resolvedEntries = [{ currency: primaryCurrency, ...primaryPricing }];
+    }
 
     const existing = await this.prisma.subscriptionPlan.findUnique({
       where: { name: dto.name },
@@ -146,10 +254,10 @@ export class SubscriptionPlansService {
         data: {
           name: dto.name,
           description: dto.description ?? null,
-          price: pricing.price,
-          regularPrice: pricing.regularPrice,
-          discountPercentage: pricing.discountPercentage,
-          currency: dto.currency.toUpperCase(),
+          price: primaryPricing.price,
+          regularPrice: primaryPricing.regularPrice,
+          discountPercentage: primaryPricing.discountPercentage,
+          currency: primaryCurrency,
           durationDays: dto.durationDays,
           isActive: dto.isActive ?? true,
           deletedAt: null,
@@ -160,15 +268,17 @@ export class SubscriptionPlansService {
         data: {
           name: dto.name,
           description: dto.description ?? null,
-          price: pricing.price,
-          regularPrice: pricing.regularPrice,
-          discountPercentage: pricing.discountPercentage,
-          currency: dto.currency.toUpperCase(),
+          price: primaryPricing.price,
+          regularPrice: primaryPricing.regularPrice,
+          discountPercentage: primaryPricing.discountPercentage,
+          currency: primaryCurrency,
           durationDays: dto.durationDays,
           isActive: dto.isActive ?? true,
         },
       });
     }
+
+    await this.syncCurrencyPrices(plan.id, resolvedEntries);
 
     await this.audit.record({
       action: 'PLAN_CREATED',
@@ -182,6 +292,7 @@ export class SubscriptionPlansService {
         regularPrice: plan.regularPrice,
         discountPercentage: plan.discountPercentage,
         durationDays: plan.durationDays,
+        currencyCount: resolvedEntries.length,
       },
     });
 
@@ -193,8 +304,11 @@ export class SubscriptionPlansService {
   }
 
   async update(id: string, dto: UpdatePlanDto, adminUserId: string, ipAddress?: string) {
-    const current = await this.findPlan(id);
+    const current: any = await this.findPlan(id);
 
+    if (dto.durationDays !== undefined && dto.durationDays <= 0) {
+      throw new BadRequestException('Duration must be greater than 0');
+    }
     if (dto.currency) {
       this.assertCurrency(dto.currency);
     }
@@ -205,31 +319,61 @@ export class SubscriptionPlansService {
       }
     }
 
-    const pricing = this.resolvePricing(dto.price, dto.regularPrice, dto.discountPercentage, {
-      price: Number(current.price),
-      regularPrice: Number(current.regularPrice),
-    });
+    let nextPrice: number | undefined;
+    let nextRegularPrice: number | undefined;
+    let nextDiscountPercentage: number | undefined;
+    let nextCurrency: string | undefined = dto.currency ? dto.currency.toUpperCase() : undefined;
+    let currencyPricesToSync: Array<{
+      currency: string;
+      price: number;
+      regularPrice: number;
+      discountPercentage: number;
+    }> | null = null;
 
-    // The stored discount is derived, so it has to be rewritten whenever either
-    // price changes - not only when the client happens to send the percentage.
-    const pricingChanged = dto.price !== undefined || dto.regularPrice !== undefined;
+    if (dto.currencyPrices !== undefined) {
+      const resolved = this.resolveCurrencyPricesInput(
+        dto.currencyPrices,
+        dto.currency ?? current.currency,
+      );
+      nextPrice = resolved.primary.price;
+      nextRegularPrice = resolved.primary.regularPrice;
+      nextDiscountPercentage = resolved.primary.discountPercentage;
+      nextCurrency = resolved.primary.currency;
+      currencyPricesToSync = resolved.entries;
+    } else {
+      const pricing = this.resolvePricing(dto.price, dto.regularPrice, dto.discountPercentage, {
+        price: Number(current.price),
+        regularPrice: Number(current.regularPrice),
+      });
+
+      // The stored discount is derived, so it has to be rewritten whenever either
+      // price changes - not only when the client happens to send the percentage.
+      const pricingChanged = dto.price !== undefined || dto.regularPrice !== undefined;
+      nextPrice = dto.price !== undefined ? pricing.price : undefined;
+      nextRegularPrice = dto.regularPrice !== undefined ? pricing.regularPrice : undefined;
+      nextDiscountPercentage =
+        pricingChanged || dto.discountPercentage !== undefined
+          ? pricing.discountPercentage
+          : undefined;
+    }
 
     const plan = await this.prisma.subscriptionPlan.update({
       where: { id },
       data: {
         name: dto.name,
         description: dto.description,
-        price: dto.price !== undefined ? pricing.price : undefined,
-        regularPrice: dto.regularPrice !== undefined ? pricing.regularPrice : undefined,
-        discountPercentage:
-          pricingChanged || dto.discountPercentage !== undefined
-            ? pricing.discountPercentage
-            : undefined,
-        currency: dto.currency ? dto.currency.toUpperCase() : undefined,
+        price: nextPrice,
+        regularPrice: nextRegularPrice,
+        discountPercentage: nextDiscountPercentage,
+        currency: nextCurrency,
         durationDays: dto.durationDays,
         isActive: dto.isActive,
       },
     });
+
+    if (currencyPricesToSync) {
+      await this.syncCurrencyPrices(id, currencyPricesToSync);
+    }
 
     await this.audit.record({
       action: 'PLAN_UPDATED',
@@ -237,7 +381,7 @@ export class SubscriptionPlansService {
       entityId: id,
       adminUserId,
       ipAddress,
-      details: { changes: dto as Prisma.InputJsonObject },
+      details: { changes: dto as unknown as Prisma.InputJsonObject },
     });
 
     if (dto.vaultId) {
@@ -392,6 +536,10 @@ export class SubscriptionPlansService {
         vaults: {
           select: { vault: { select: { id: true, name: true, type: true, status: true } } },
         },
+        currencyPrices: {
+          orderBy: { currency: 'asc' },
+        },
+        _count: { select: { subscriptions: true } },
       },
     });
     if (!plan) {

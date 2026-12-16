@@ -203,11 +203,17 @@ export function purchaseBundleOffer(payload: {
   offerId: string;
   selectedVaultIds?: string[];
   durationDays?: number;
+  currency?: string;
 }) {
   return api.post<PurchaseResult>('/subscriptions/offers/purchase', payload);
 }
 
-export function purchasePlan(planId: string, vaultId?: string, couponCode?: string, recurring?: boolean) {
+export function purchasePlan(
+  planId: string,
+  vaultId?: string,
+  couponCode?: string,
+  recurring?: boolean,
+) {
   return api.post<PurchaseResult>('/subscriptions/purchase', {
     planId,
     ...(vaultId ? { vaultId } : {}),
@@ -234,10 +240,7 @@ export function verifyPayment(payload: {
 }
 
 export function verifySubscriptionPayment(payload: VerifySubscriptionPayload) {
-  return api.post<VerifySubscriptionResult>(
-    '/subscriptions/purchase/verify-subscription',
-    payload,
-  );
+  return api.post<VerifySubscriptionResult>('/subscriptions/purchase/verify-subscription', payload);
 }
 
 export function confirmPurchase(paymentId: string) {
@@ -344,25 +347,32 @@ export function stopRvaAutoPay(subscriptionId: string) {
   );
 }
 
-export function purchaseRvaPlan(planId: string, couponCode?: string, recurring = false) {
+export function purchaseRvaPlan(
+  planId: string,
+  couponCode?: string,
+  recurring = false,
+  currency?: string,
+) {
   return api.post<RvaPurchaseResult>('/recruitment-vendor/purchase', {
     planId,
     ...(recurring ? { recurring: true } : {}),
     ...(couponCode ? { couponCode } : {}),
+    ...(currency ? { currency } : {}),
   });
 }
 
-export function validateRvaCoupon(couponCode: string, planId: string) {
+export function validateRvaCoupon(couponCode: string, planId: string, currency?: string) {
   return api.post<CouponValidationResult>('/recruitment-vendor/coupons/validate', {
     couponCode,
     planId,
+    ...(currency ? { currency } : {}),
   });
 }
 
-export function fetchAvailableRvaCoupons(planId: string) {
-  return api.get<AvailableCouponsResult>(
-    `/recruitment-vendor/coupons/available?planId=${encodeURIComponent(planId)}`,
-  );
+export function fetchAvailableRvaCoupons(planId: string, currency?: string) {
+  const qs = new URLSearchParams({ planId });
+  if (currency) qs.set('currency', currency);
+  return api.get<AvailableCouponsResult>(`/recruitment-vendor/coupons/available?${qs.toString()}`);
 }
 
 export function fetchRvaPaymentSession(paymentId: string) {
@@ -505,4 +515,3 @@ export async function fetchPublicRecentActivity(): Promise<PublicActivityToastIt
     return [];
   }
 }
-

@@ -18,17 +18,13 @@ import {
 import { fetchPublicOffers, fetchPublicPricing, fetchVaults } from '@/lib/services';
 import { BundleOfferRecord, PricingGroup, Vault } from '@/lib/types';
 import { resolveBundleOffers } from '@/lib/offers';
-import {
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  Skeleton,
-} from '@/components/ui';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
+import { Button, Card, EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { VaultCard } from '@/components/cards';
 import { getErrorMessage } from '@/lib/errors';
 
 export default function VaultsPage() {
+  const { currency: displayCurrency } = useCurrency();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [pricing, setPricing] = useState<PricingGroup[]>([]);
   const [offers, setOffers] = useState<BundleOfferRecord[]>([]);
@@ -82,8 +78,8 @@ export default function VaultsPage() {
   }, []);
 
   const resolvedOffers = useMemo(
-    () => resolveBundleOffers(offers, pricing),
-    [offers, pricing],
+    () => resolveBundleOffers(offers, pricing, displayCurrency),
+    [offers, pricing, displayCurrency],
   );
   const topSavingsPct = useMemo(() => {
     if (resolvedOffers.length === 0) return 0;
@@ -126,9 +122,7 @@ export default function VaultsPage() {
         const nameMatch = v.name.toLowerCase().includes(q);
         const descMatch = (v.description || '').toLowerCase().includes(q);
         const typeMatch = (v.type || '').toLowerCase().includes(q);
-        const expMatch = (v.experienceLevels || []).some((el) =>
-          el.name.toLowerCase().includes(q),
-        );
+        const expMatch = (v.experienceLevels || []).some((el) => el.name.toLowerCase().includes(q));
         return nameMatch || descMatch || typeMatch || expMatch;
       });
     }
@@ -191,8 +185,8 @@ export default function VaultsPage() {
               Opportunity Vaults Directory
             </h1>
             <p className="mt-1 text-xs sm:text-sm font-medium text-[#334155] dark:text-slate-300 max-w-2xl">
-              Explore regional and functional candidate vaults holding unadvertised pre-market executive
-              roles with unmasked direct recruiter contacts.
+              Explore regional and functional candidate vaults holding unadvertised pre-market
+              executive roles with unmasked direct recruiter contacts.
             </p>
           </div>
 
@@ -308,9 +302,7 @@ export default function VaultsPage() {
           <p className="mt-3 font-sans text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F0C27B]">
             100% Retained
           </p>
-          <p className="mt-1 text-xs text-[#B6C4DA]">
-            Pre-market executive requisitions
-          </p>
+          <p className="mt-1 text-xs text-[#B6C4DA]">Pre-market executive requisitions</p>
         </div>
       </div>
 
@@ -555,8 +547,12 @@ export default function VaultsPage() {
       {!loading && !error && vaults.length > 0 && (
         <div className="flex items-center justify-between px-1">
           <p className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
-            Showing <span className="font-bold text-[#061B36] dark:text-white">{filteredVaults.length}</span> of{' '}
-            <span className="font-bold text-[#061B36] dark:text-white">{vaults.length}</span> opportunity vaults
+            Showing{' '}
+            <span className="font-bold text-[#061B36] dark:text-white">
+              {filteredVaults.length}
+            </span>{' '}
+            of <span className="font-bold text-[#061B36] dark:text-white">{vaults.length}</span>{' '}
+            opportunity vaults
           </p>
         </div>
       )}
@@ -618,9 +614,9 @@ export default function VaultsPage() {
               Why Subscribe to an Opportunity Vault?
             </h3>
             <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-              Executive appointments are rarely listed on public portals. Gravitas Edge Opportunity Vaults
-              curate verified requisitions 10–14 days prior to public disclosure, providing you direct,
-              unmasked contact access to the corporate search committee.
+              Executive appointments are rarely listed on public portals. Gravitas Edge Opportunity
+              Vaults curate verified requisitions 10–14 days prior to public disclosure, providing
+              you direct, unmasked contact access to the corporate search committee.
             </p>
           </div>
 

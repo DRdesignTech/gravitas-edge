@@ -50,7 +50,9 @@ function SummaryRow({ label, value }: { label: string; value: React.ReactNode })
   return (
     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-4 py-2.5 border-b border-[#E9E5DC]/70 dark:border-[#1E3557]/70 text-xs sm:text-sm last:border-b-0">
       <dt className="shrink-0 text-[#7E889E] dark:text-slate-400 font-medium sm:w-44">{label}</dt>
-      <dd className="min-w-0 break-words text-left sm:text-right font-medium text-[#061B36] dark:text-white leading-relaxed">{value}</dd>
+      <dd className="min-w-0 break-words text-left sm:text-right font-medium text-[#061B36] dark:text-white leading-relaxed">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -63,7 +65,7 @@ export default function VaultDetailPage() {
   const hasPrevPage = useCanGoBack();
   const { user } = useAuth();
   const { showToast } = useToast();
-  const { formatPrice } = useCurrency();
+  const { formatPrice, resolveVaultPlans } = useCurrency();
 
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [pricing, setPricing] = useState<PricingGroup[]>([]);
@@ -108,10 +110,11 @@ export default function VaultDetailPage() {
   }, [loading, vault, user, router]);
 
   const vaultPlans = useMemo<PricingPlan[]>(() => {
-    return (pricing.find((g) => g.vault.id === vaultId)?.plans ?? [])
+    const rawPlans = (pricing.find((g) => g.vault.id === vaultId)?.plans ?? [])
       .slice()
       .sort((a, b) => a.durationDays - b.durationDays);
-  }, [pricing, vaultId]);
+    return resolveVaultPlans(rawPlans);
+  }, [pricing, vaultId, resolveVaultPlans]);
 
   useEffect(() => {
     if (vaultPlans.length > 0 && !selectedPlanId) {
@@ -259,27 +262,58 @@ export default function VaultDetailPage() {
 
             {vault.description && (
               <p className="mt-3 sm:mt-4 max-w-3xl text-sm leading-relaxed text-[#C9D3EA] sm:text-lg">
-                {vault.description}. Your subscription unlocks the protected details inside this Vault.
+                {vault.description}. Your subscription unlocks the protected details inside this
+                Vault.
               </p>
             )}
 
             {/* Quick Trust Badges Strip */}
             <div className="mt-7 flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs text-white/90">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
-                <svg className="h-3.5 w-3.5 text-[#F0C27B]" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                <svg
+                  className="h-3.5 w-3.5 text-[#F0C27B]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"
+                  />
                 </svg>
                 Verified Decision-Maker Contacts
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
-                <svg className="h-3.5 w-3.5 text-[#F0C27B]" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                <svg
+                  className="h-3.5 w-3.5 text-[#F0C27B]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                  />
                 </svg>
                 Instant Digital Activation
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
-                <svg className="h-3.5 w-3.5 text-[#F0C27B]" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                <svg
+                  className="h-3.5 w-3.5 text-[#F0C27B]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"
+                  />
                 </svg>
                 Zero Auto-Renew Lock-In
               </span>
@@ -352,10 +386,7 @@ export default function VaultDetailPage() {
                           : []),
                       ].join(' · ')}
                     />
-                    <SummaryRow
-                      label="Subscription duration"
-                      value={selectedPlan.durationLabel}
-                    />
+                    <SummaryRow label="Subscription duration" value={selectedPlan.durationLabel} />
                     {(selectedPlan.discountPercentage ?? 0) > 0 && (
                       <>
                         <SummaryRow
@@ -591,16 +622,41 @@ export default function VaultDetailPage() {
                   >
                     {purchasing ? (
                       <>
-                        <svg className="h-4 w-4 animate-spin text-white" viewBox="0 0 24 24" fill="none">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                        <svg
+                          className="h-4 w-4 animate-spin text-white"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          />
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8v8H4z"
+                          />
                         </svg>
                         <span>Connecting to Checkout...</span>
                       </>
                     ) : (
                       <>
-                        <svg className="h-4 w-4 text-white/90" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                        <svg
+                          className="h-4 w-4 text-white/90"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={2}
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"
+                          />
                         </svg>
                         <span>Continue to Payment</span>
                         <span aria-hidden="true">→</span>
@@ -610,8 +666,8 @@ export default function VaultDetailPage() {
 
                   {selectedPlan && !checkoutConsent && (
                     <p className="mt-2 text-center text-xs text-[#7E889E] dark:text-slate-400">
-                      Please accept the Terms &amp; Conditions and Refund &amp; Cancellation Policy to
-                      continue.
+                      Please accept the Terms &amp; Conditions and Refund &amp; Cancellation Policy
+                      to continue.
                     </p>
                   )}
                 </div>
@@ -619,11 +675,7 @@ export default function VaultDetailPage() {
 
               {/* CONTEXTUAL BUNDLE UPSELL BANNER */}
               {pricing.length >= 2 && offers.length > 0 && (
-                <VaultBundleUpsellBanner
-                  vaultId={vault.id}
-                  pricing={pricing}
-                  offers={offers}
-                />
+                <VaultBundleUpsellBanner vaultId={vault.id} pricing={pricing} offers={offers} />
               )}
 
               {/* REASSURANCE / FREE PREVIEW CARD */}
@@ -631,7 +683,8 @@ export default function VaultDetailPage() {
                 <div className="flex items-start gap-3">
                   <span className="text-base">💡</span>
                   <p className="text-xs sm:text-sm leading-relaxed text-[#5B6479] dark:text-slate-300">
-                    <strong className="text-[#061B36] dark:text-white">Still deciding?</strong> Open the{' '}
+                    <strong className="text-[#061B36] dark:text-white">Still deciding?</strong> Open
+                    the{' '}
                     <Link
                       href="/opportunities?freePreview=true"
                       className="font-semibold text-[#8A6524] underline underline-offset-2 hover:text-[#5B3E12] dark:text-[#F0C27B]"
@@ -653,9 +706,9 @@ export default function VaultDetailPage() {
                   website.
                 </p>
                 <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#5B6479] dark:text-slate-300 border-t border-[#E9E5DC]/70 pt-3 dark:border-[#1E3557]/70">
-                  <strong className="text-[#061B36] dark:text-white">Subscriber benefit:</strong> your account will also include a referral section where
-                  successful referrals can earn rewards redeemable against future subscriptions or
-                  eligible for withdrawal.
+                  <strong className="text-[#061B36] dark:text-white">Subscriber benefit:</strong>{' '}
+                  your account will also include a referral section where successful referrals can
+                  earn rewards redeemable against future subscriptions or eligible for withdrawal.
                 </p>
               </div>
             </div>

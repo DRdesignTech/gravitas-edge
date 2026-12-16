@@ -1,5 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsBoolean,
   IsInt,
   IsOptional,
@@ -9,7 +11,9 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import { PlanCurrencyPriceDto } from './create-plan.dto';
 
 export class UpdatePlanDto {
   @ApiPropertyOptional({ example: 'India Access Plan' })
@@ -57,6 +61,16 @@ export class UpdatePlanDto {
   @IsString()
   @MaxLength(3)
   currency?: string;
+
+  @ApiPropertyOptional({
+    type: [PlanCurrencyPriceDto],
+    description: 'Full list of per-currency pricing entries for this plan duration.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => PlanCurrencyPriceDto)
+  currencyPrices?: PlanCurrencyPriceDto[];
 
   @ApiPropertyOptional({ example: 30, description: 'Subscription duration in days (> 0)' })
   @IsOptional()

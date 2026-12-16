@@ -44,6 +44,7 @@ export interface BusinessVaultDefinition {
 export const MONTHLY = { label: 'Monthly', durationDays: 30 };
 export const THREE_MONTHS = { label: '3 Months', durationDays: 90 };
 export const SIX_MONTHS = { label: '6 Months', durationDays: 180 };
+export const TWELVE_MONTHS = { label: '12 Months', durationDays: 365 };
 
 export const PLAN_LABELS = [MONTHLY.label, THREE_MONTHS.label, SIX_MONTHS.label];
 
@@ -51,6 +52,7 @@ export const DURATION_LABELS: Record<number, string> = {
   30: MONTHLY.label,
   90: THREE_MONTHS.label,
   180: SIX_MONTHS.label,
+  365: TWELVE_MONTHS.label,
 };
 
 /** Human-readable duration label for a duration in days (30/90/180 = catalog). */

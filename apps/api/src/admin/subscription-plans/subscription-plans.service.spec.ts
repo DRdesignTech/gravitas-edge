@@ -20,6 +20,10 @@ function mockPrismaService() {
       create: jest.fn(),
       deleteMany: jest.fn(),
     },
+    subscriptionPlanPrice: {
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
     subscription: { count: jest.fn().mockResolvedValue(0) },
     payment: { count: jest.fn().mockResolvedValue(0) },
     vault: { findFirst: jest.fn() },
@@ -345,6 +349,74 @@ describe('SubscriptionPlansService', () => {
             discountPercentage: 2.5,
             currency: 'INR',
             durationDays: 30,
+          },
+          'admin-1',
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('creates a 12-month (365 days) plan with multiple currencyPrices and derives per-currency discounts', async () => {
+      prisma.subscriptionPlan.findUnique.mockResolvedValue(null);
+      prisma.subscriptionPlan.create.mockImplementation(async (args: any) => {
+        expect(args.data.durationDays).toBe(365);
+        expect(args.data.currency).toBe('INR');
+        expect(args.data.price).toBe(9999);
+        expect(args.data.regularPrice).toBe(14999);
+        expect(args.data.discountPercentage).toBe(33);
+        return { id: 'p-12m', ...args.data };
+      });
+      prisma.subscriptionPlan.findFirst.mockResolvedValue({
+        id: 'p-12m',
+        name: 'Global · 12 Months',
+        durationDays: 365,
+        currency: 'INR',
+        price: 9999,
+        regularPrice: 14999,
+        discountPercentage: 33,
+        currencyPrices: [
+          { id: 'cp-1', currency: 'INR', price: 9999, regularPrice: 14999, discountPercentage: 33 },
+          { id: 'cp-2', currency: 'USD', price: 120, regularPrice: 160, discountPercentage: 25 },
+        ],
+        vaults: [],
+      });
+
+      const result = await service.create(
+        {
+          name: 'Global · 12 Months',
+          durationDays: 365,
+          currencyPrices: [
+            { currency: 'usd', price: 120, regularPrice: 160 },
+            { currency: 'INR', price: 9999, regularPrice: 14999 },
+          ],
+        },
+        'admin-1',
+      );
+
+      expect(prisma.subscriptionPlanPrice.createMany).toHaveBeenCalledWith({
+        data: [
+          { planId: 'p-12m', currency: 'USD', price: 120, regularPrice: 160, discountPercentage: 25 },
+          {
+            planId: 'p-12m',
+            currency: 'INR',
+            price: 9999,
+            regularPrice: 14999,
+            discountPercentage: 33,
+          },
+        ],
+      });
+      expect(result.currencyPrices).toHaveLength(2);
+    });
+
+    it('rejects duplicate currencies inside currencyPrices', async () => {
+      await expect(
+        service.create(
+          {
+            name: 'Duplicate',
+            durationDays: 365,
+            currencyPrices: [
+              { currency: 'USD', price: 100, regularPrice: 120 },
+              { currency: 'usd', price: 110, regularPrice: 130 },
+            ],
           },
           'admin-1',
         ),
